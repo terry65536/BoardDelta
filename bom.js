@@ -16,7 +16,7 @@ const BoardBom=(()=>{
     const vf=files.filter(f=>/\.evar$/i.test(f.name));
     const va=vf.length?variants.analyze(files):null;
     const base=va?va.base:cross.analyze(files);
-    const plans=va?.report.variants||[];
+    const plans=va?.report.variants||[],snapshot=Symbol('project');
     function reconcile(input,{variant=null,columns}={}){
       const data=typeof input?.raw==='string'?table.parse(input):input;
       const map=table.columns(data,columns),project=base.report;
@@ -81,6 +81,7 @@ const BoardBom=(()=>{
         if(values.dnp&&!disabled(values.dnp)&&!['n','否','装','装配'].includes(values.dnp.toLowerCase()))warnings.push('有不贴装标记或状态不明，请人工确认');
         if(!values.sku&&!values.mpn)warnings.push('该行没有可比较的料号');
         const line={index:lines.length,line:src.line,end:src.end,values,quantity,unique:unique.size,mentions:refs.length,qtyIssue,warnings};
+        if(errors.length)line.invalidRef=true;
         if(data.sheet){
           const book=typeof module==='undefined'?BoardWorkbook:require('./xlsx');
           line.addresses=Object.fromEntries(Object.entries(map).filter(([,i])=>i>=0).map(([k,i])=>[k,book.column(i)+src.line]));
@@ -175,7 +176,7 @@ const BoardBom=(()=>{
         });
         return {status,scope,total:list.length,offset,items:page,nextOffset:offset+page.length<list.length?offset+page.length:null};
       }
-      return {report,evidence,lineAt,query};
+      return {report,evidence,lineAt,query,snapshot};
     }
     return {plans,reconcile,board:base.report.board,coverage:base.report.coverage};
   }

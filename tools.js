@@ -132,4 +132,20 @@ function bom(audit){
     return audit.query(args);
   };
 }
-module.exports={tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+const recheckTools=[
+  tool('boarddelta_summary','查看同一工程下两次物料核对的来源、方案、待查数量和复验分类。',{}),
+  tool('boarddelta_recheck','只读复验。默认分页列出涉及问题的记录。introduced 新增，changed 问题有变，persisting 未变，unpaired 无法配对，corrected 已修正，removed 多余移除，stable 持续通过。单独传 index 查看前后表行和位置。',{
+    scope:choices(['attention','all',...Object.keys(require('./bom-recheck').labels)],'attention'),
+    index:{type:'integer',minimum:0,maximum:100000000},ref:short,...paging})
+];
+function recheck(audit){
+  const {schema,status,summary,before,after,notes}=audit.report;
+  return function invoke(name,args){
+    const t=recheckTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {schema,status,summary,board:after.board,variant:after.variant,
+      before:before.source,after:after.source,notes:notes.slice(0,12)};
+    return audit.query(args);
+  };
+}
+module.exports={recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

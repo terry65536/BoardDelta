@@ -14,6 +14,9 @@ const BoardBomCases=(()=>{
   const files={
     errors:{name:'Orbit-review.csv',raw:[head,'C1,1,C-0410,CAP-10N,10nF,C0402',clean[3],
       '"R1,R2,R3",2,R-2100,RES-10K,10kΩ,R0603',clean[5],clean[6],clean[3],'R8,1,R-2100,RES-10K,10kΩ,R0603'].join('\n')+'\n'},
+    revised:{name:'Orbit-revised.csv',raw:[head,clean[2],clean[1],clean[3],
+      'R1-R2,2,R-2100,RES-10K,10kΩ,R0603','R3,1,R-2110,RES-10K,10kΩ,R0603',
+      'U1,1,P-8802,REG-33,3.3V,SOT-23-5',clean[6],clean[3]].join('\n')+'\n'},
     clean:{name:'Orbit-clean.tsv',raw:clean.map(s=>s.replace('"R1,R2,R3"','R1-R3').replaceAll(',','\t')).join('\n')+'\n'},
     custom:{name:'Manual.csv',raw:['位置;片数;仓库编号','C1;1;C-0421','D1;1;L-3060','J1;1;J-1120','"R1、R2、R3";3;R-2100','U1;1;P-8812','U2;1;U-4384'].join('\n')+'\n'},
     example:{name:'Reference-test.csv',raw:['Designator,Quantity,LCSC Part #,Manufacturer Part,Value,Footprint',

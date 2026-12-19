@@ -5,6 +5,12 @@ function load(args){
     const s=require('./bom-cases').sample();
     return bom.prepare(s.files).reconcile(s.table);
   }
+  const {paths,data,columns,variant}=read(args);
+  if(!paths.length)throw Error('请提供工程目录，或原理图和 PCB 文件');
+  const files=open.inputFiles(paths,variant!==null||paths.some(f=>/\.evar$/i.test(f)));
+  return bom.prepare(files).reconcile(data,{variant,columns});
+}
+function read(args){
   const [file,...other]=args;
   if(!/\.(csv|tsv|xlsx)$/i.test(file))throw Error('先指定单板 BOM 的 XLSX、CSV 或 TSV 文件');
   const stat=fs.lstatSync(file);
@@ -31,11 +37,10 @@ function load(args){
       }
     }else paths.push(a);
   }
-  if(!paths.length)throw Error('请提供工程目录，或原理图和 PCB 文件');
   const name=path.basename(file),xlsx=/\.xlsx$/i.test(file);
   if(!xlsx&&(sheet!==undefined||header!==undefined))throw Error('--sheet 与 --header 仅适用于 XLSX');
   const data=xlsx?require('./xlsx').openSync(name,fs.readFileSync(file)).sheet(sheet).select(header):{name,raw:fs.readFileSync(file,'utf8')};
-  const files=open.inputFiles(paths,variant!==null||paths.some(f=>/\.evar$/i.test(f)));
-  return bom.prepare(files).reconcile(data,{variant,columns});
+  return {paths,data,variant,columns};
 }
 module.exports=load;
+module.exports.read=read;
