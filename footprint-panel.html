@@ -1,0 +1,27 @@
+<section id="footprints" hidden>
+  <div class="line fhead">
+    <div class="line"><h2>封装焊盘核对</h2><small id="fpCount"></small></div>
+    <div class="line ftools" id="fpNav"><button id="fpPrev" aria-label="上一项封装变化">‹</button><select id="fpSelect" aria-label="选择封装变化"></select><button id="fpNext" aria-label="下一项封装变化">›</button></div>
+  </div>
+  <div id="fpAlerts" hidden></div>
+  <div id="fpGrid">
+    <div class="fpCanvas">
+      <div class="line"><strong id="fpTitle"></strong><div id="fpModes"></div></div>
+      <div id="fpPlot"></div>
+      <div class="line fpKey"><span><i></i>旧版　<b></b>新版　<em></em>其余焊盘</span><span id="fpMapNote"></span></div>
+    </div>
+    <div class="fpReadout">
+      <div id="fpInfo" aria-live="polite"></div>
+      <div id="fpFields"></div>
+      <div id="fpFieldNav" class="line"><button id="fpFieldsPrev">上一页</button><small id="fpFieldRange"></small><button id="fpFieldsNext">下一页</button></div>
+      <div class="line fpActions"><button id="fpPick" aria-pressed="false">选入清单</button><button id="fpSave">导出本项证据</button></div>
+    </div>
+  </div>
+  <div id="fpRefs">
+    <div class="line"><div class="line"><strong id="fpRefTitle"></strong><small>按封装 UUID 关联</small></div>
+    <div class="line" id="fpRefNav"><button id="fpRefsPrev">上一页</button><small id="fpRefRange"></small><button id="fpRefsNext">下一页</button></div></div>
+    <div id="fpMembers"></div>
+  </div>
+  <details id="fpSummary"><summary>封装目录与核对范围</summary><div id="fpLibraries"></div>
+  <p>仅比较内嵌 FOOTPRINT 内的 PAD 正文。位置图按封装局部中心、角度和默认尺寸示意，复杂形状以记录为准。图示单位为 mil。引用数按两版元件 ID 并集去重，未核实的网络不会凭焊盘号猜测。</p></details>
+</section>

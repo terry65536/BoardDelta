@@ -31,6 +31,14 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 const detail=()=>el('trace').innerHTML;
 (async()=>{
   await vm.runInContext('initialAudit',context);
+  assert(!el('footprints').hidden);assert.match(el('fpMembers').innerHTML,/IN4/);
+  assert.match(el('fpFields').innerHTML,/焊盘宽度/);
+  el('fpNext').onclick();assert.match(el('fpFields').innerHTML,/ELLIPSE/);
+  hit('list',{row:'2'});assert.match(el('fpFields').innerHTML,/孔宽/);
+  el('fpSave').onclick();assert.equal(downloaded,'boarddelta-footprint.json');
+  const fp=JSON.parse(await blob.text());assert.equal(fp.after.body.hole.width,38);
+  await sample('lostpad');assert.match(el('fpAlerts').innerHTML,/找不到物理焊盘/);
+  await sample('edited');assert(el('footprints').hidden);assert.equal(el('fpPlot').innerHTML,'');
   assert(!el('records').hidden);assert.match(el('recDetail').innerHTML,/stroMin/);
   el('recPick').onclick();assert.match(el('selected').textContent,/已勾选 1/);
   el('recNext').onclick();assert.match(el('recDetail').innerHTML,/permittivity/);

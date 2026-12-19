@@ -45,10 +45,10 @@ code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 /*LAYOUTCSS*/
 </style><style id="zstyles">/*POURCSS*/</style></head>
 <body>
-<header><i></i><b>板差</b><span>BoardDelta / 0.6</span><small>● 离线运行　只读</small></header>
+<header><i></i><b>板差</b><span>BoardDelta / 0.7</span><small>● 离线运行　只读</small></header>
 <main>
 <nav><h1>PCB 改版核对</h1><div class="line"><select id="case" aria-label="切换案例">
-<option value="edited">工程　规则、叠层和板框变化</option><option value="lifecycle">工程　移除与新增过孔记录</option><option value="reorder">工程　仅调整字段顺序</option><option value="repour">铺铜　定义与填充各自变化</option><option value="orphan">铺铜　填充缺少定义</option><option value="reordered">铺铜　只换字段顺序</option><option value="rework">走线　线宽改动与局部缺段</option><option value="split">走线　只拆段和反向</option><option value="shift">布局　网络没变，元件动了</option><option value="drift">布局　整板平移后找偏移</option><option value="extra">案例 01　多改了一根线</option><option value="planned">案例 02　符合改版清单</option><option value="rename">案例 03　网络整体改名</option><option value="missing">案例 04　焊盘记录消失</option><option value="swapped">案例 05　两根信号交换</option><option value="blank">载入自己的文件</option>
+<option value="resized">封装　共享焊盘的尺寸变化</option><option value="lostpad">封装　焊盘删除后仍有引用</option><option value="samepad">封装　重复写入相同焊盘</option><option value="edited">工程　规则、叠层和板框变化</option><option value="lifecycle">工程　移除与新增过孔记录</option><option value="reorder">工程　仅调整字段顺序</option><option value="repour">铺铜　定义与填充各自变化</option><option value="orphan">铺铜　填充缺少定义</option><option value="reordered">铺铜　只换字段顺序</option><option value="rework">走线　线宽改动与局部缺段</option><option value="split">走线　只拆段和反向</option><option value="shift">布局　网络没变，元件动了</option><option value="drift">布局　整板平移后找偏移</option><option value="extra">案例 01　多改了一根线</option><option value="planned">案例 02　符合改版清单</option><option value="rename">案例 03　网络整体改名</option><option value="missing">案例 04　焊盘记录消失</option><option value="swapped">案例 05　两根信号交换</option><option value="blank">载入自己的文件</option>
 </select><button id="reset">清空文件</button></div></nav>
 <div id="picks">
 <label class="drop"><span>选择</span><small>01　改版前 · .epcb2</small><b>选择旧版 PCB</b><input type="file" aria-label="旧版" accept=".epcb2"></label>
@@ -73,7 +73,7 @@ code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 <footer>从工程目录的 pcb 子目录各选一份同源 .epcb2，最大 32 MiB。导入第一个文件会清空全部示例。所有数据仅保存在当前页面内存。
 <details><summary>如何核对下一版，以及哪些变化不在范围内</summary>
 <p>点击一行查看证据。勾选确认要保留的变更，再导出 JSON 清单。下次以同一旧版为基准并载入清单，核对新增改动或未落地的目标。勾选本身不会改变本次核对结果。</p>
-<p>比对元件原点、角度、层号、逻辑焊盘的网络分组、位号、元件增删和指定器件属性。仅核对有网名的 LINE 直线区间、线宽、网名和层号。单独核对 POUR 和 POURED 记录。其他有效 PCB 记录按类型与 ID 比较原始字段，包括设计规则、板框、圆弧、过孔等。未检查内嵌封装外形、实际铺铜面积、完整 BOM 和电气连通性。网络同组改名仍需复核。没有差异仅指这些字段。</p>
+<p>比对元件原点、角度、层号、逻辑焊盘的网络分组、位号、元件增删和指定器件属性。仅核对有网名的 LINE 直线区间、线宽、网名和层号。单独核对 POUR 和 POURED 记录。其他有效 PCB 记录按类型与 ID 比较原始字段，包括设计规则、板框、圆弧、过孔等。内嵌封装按 UUID 与焊盘 ID 核对 PAD 正文。未检查其他封装外形、实际铺铜面积、完整 BOM 和电气连通性。网络同组改名仍需复核。没有差异仅指这些字段。</p>
 </details></footer>
 </main>
 <script>/*CORE*/</script>
@@ -94,6 +94,10 @@ const recView=recordPanel($,esc,download,selected,i=>{
   if(selected.has(i))selected.delete(i);else selected.add(i);
   render();
 });
+const fpView=footprintPanel($,esc,download,selected,i=>{
+  if(selected.has(i))selected.delete(i);else selected.add(i);
+  render();
+});
 function init(mode) {
   rev++;files=[];$('#case').value=mode;
   drops.forEach((d,i)=>{d.querySelector('b').textContent=uiNames[i];d.querySelector('input').value=''});
@@ -102,15 +106,17 @@ function init(mode) {
     const copper=['rework','split'].includes(mode);
     const zone=['repour','orphan','reordered'].includes(mode);
     const records=['edited','lifecycle','reorder'].includes(mode);
-    files=records?[recordCases.project,recordCases[mode]]:zone?[pourCases.zones,pourCases[mode]]:copper?[routeCases.traces,routeCases[mode]]:geo?[layoutCases.origin,layoutCases[mode]]:[examples.base,examples[mode]];
+    const pads=['resized','lostpad','samepad'].includes(mode);
+    files=pads?[footprintCases.library,footprintCases[mode]]:records?[recordCases.project,recordCases[mode]]:zone?[pourCases.zones,pourCases[mode]]:copper?[routeCases.traces,routeCases[mode]]:geo?[layoutCases.origin,layoutCases[mode]]:[examples.base,examples[mode]];
     if(mode==='rework')files.push(JSON.stringify(routeCases.permit));
     if(mode==='shift')files.push(JSON.stringify(layoutCases.plan));
     if(['planned','extra'].includes(mode))files.push(JSON.stringify(examples.intent));
-    files.forEach((f,i)=>drops[i].querySelector('b').textContent=[records?'project.epcb2':zone?'zones.epcb2':copper?'traces.epcb2':geo?'origin.epcb2':'base.epcb2',mode+'.epcb2',copper?'permit.json':geo?'plan.json':'intent.json'][i]);
+    files.forEach((f,i)=>drops[i].querySelector('b').textContent=[pads?'library.epcb2':records?'project.epcb2':zone?'zones.epcb2':copper?'traces.epcb2':geo?'origin.epcb2':'base.epcb2',mode+'.epcb2',copper?'permit.json':geo?'plan.json':'intent.json'][i]);
   }
   return checkNow()
 }
 function displayError(t){
+  fpView.update(null);
   impactView.update(null);layoutView.update(null);routesView.update(null);pourView.update(null);recView.update(null);
   $('#verdict').className='banner error';$('#verdict').textContent='无法核对 · '+t;$('#sheet').hidden=true;$('#metrics').textContent='';report=null;
 }
@@ -126,7 +132,7 @@ drops.forEach((d,i)=>d.querySelector('input').onchange=async e=>{
   }catch(err){if(generation!==rev||token!==serial[i])return;d.querySelector('b').textContent='读取失败';displayError(err.message)}
 });
 async function checkNow(){
-  const serialNow=++auditSerial;rowPage=0;recView.update(null);
+  const serialNow=++auditSerial;rowPage=0;recView.update(null);fpView.update(null);
   impactView.update(null);layoutView.update(null);routesView.update(null);pourView.update(null);
   report=null;selected.clear();focus=-1;$('#only').checked=false;$('#filter').value='';$('#metrics').textContent='';$('#sheet').hidden=true;
   const v=$('#verdict');v.className='banner';v.textContent='请选择同一张 PCB 的前后两个版本';
@@ -141,7 +147,7 @@ async function checkNow(){
       audit=await audit;
       if(serialNow!==auditSerial)return;
     }
-    report=audit.report;impactView.update(audit);layoutView.update(audit);routesView.update(audit);pourView.update(audit);recView.update(audit);
+    report=audit.report;impactView.update(audit);layoutView.update(audit);routesView.update(audit);pourView.update(audit);recView.update(audit);fpView.update(audit);
     let r=report;
     v.className='banner'+(r.status==='match'?' good':'');
     let title=r.status==='match'?(a?'与预期清单一致':'检查范围内未发现变化'):'需要复核';
@@ -157,7 +163,7 @@ function render(){
   if(!report)return;
   const q=$('#filter').value.trim().toLowerCase(),rows=report.rows.map((r,i)=>({...r,i})).filter(r=>(!$('#only').checked||!r.approved)&&[r.label,val(r.before),val(r.after),BoardDelta.kinds[r.kind]].join(' ').toLowerCase().includes(q));
   rows.sort((x,y)=>Number(x.approved)-Number(y.approved));
-  const field=(r,k)=>r.kind==='record'?recView.field(r,k):r.kind==='pour'?pourView.field(r,k):r[k];
+  const field=(r,k)=>r.kind==='footpad'?fpView.field(r,k):r.kind==='record'?recView.field(r,k):r.kind==='pour'?pourView.field(r,k):r[k];
   const size=100;rowPage=Math.min(rowPage,Math.max(0,Math.ceil(rows.length/size)-1));
   const start=rowPage*size,visible=rows.slice(start,start+size);
   if(!visible.some(r=>r.i===focus))focus=visible[0]?.i??-1;
@@ -169,17 +175,17 @@ function render(){
   const r=report.rows[focus],detail=$('#detail');detail.hidden=!r;
   if(r){
     const box=(title,number,value)=>'<div class="box"><p>'+title+(number?' · L'+number:'')+'</p><b>'+txt(value)+'</b></div>';
-    const note={record:'此处预览首处差异，整条记录共同匹配清单。可在工程记录核对区查看每一处变化，导出完整证据。',pour:'清单同时匹配定义及填充记录的完整摘要。请在铺铜核对中查阅前后行号与差异路径。',route:'直线覆盖范围或线宽发生了变化，单位为 mil。增减只描述日志中的几何区间。请对照区间图核对，不可据此认定开路或短路。',placement:'元件原点、角度、层号或记录完整性发生改变。请在布局核对中查看坐标与行号。',pin:'该逻辑焊盘的网络名发生变化，请核对原理图和同网成员。',pad:'记录发生增删。请检查引脚、器件或日志来源，单凭缺失不能断言开路。',net_name:'相同的一组 '+r.count+' 个焊盘使用了新网名，请核对跨板接口。',net_reuse:'成员分组保持一致，但网名在其他组复用，请重点检查。',part:'检查选型、规格与采购记录。',open:'记录在有名网络与空网之间切换。',ref:'相同元件标识，位号变化。',component:'元件标识出现或消失，请核对是否重新实例化。'}[r.kind];
+    const note={footpad:'内嵌封装焊盘发生变化。可在封装焊盘核对中查看其他字段、引用位号和网络行号。',record:'此处预览首处差异，整条记录共同匹配清单。可在工程记录核对区查看每一处变化，导出完整证据。',pour:'清单同时匹配定义及填充记录的完整摘要。请在铺铜核对中查阅前后行号与差异路径。',route:'直线覆盖范围或线宽发生了变化，单位为 mil。增减只描述日志中的几何区间。请对照区间图核对，不可据此认定开路或短路。',placement:'元件原点、角度、层号或记录完整性发生改变。请在布局核对中查看坐标与行号。',pin:'该逻辑焊盘的网络名发生变化，请核对原理图和同网成员。',pad:'记录发生增删。请检查引脚、器件或日志来源，单凭缺失不能断言开路。',net_name:'相同的一组 '+r.count+' 个焊盘使用了新网名，请核对跨板接口。',net_reuse:'成员分组保持一致，但网名在其他组复用，请重点检查。',part:'检查选型、规格与采购记录。',open:'记录在有名网络与空网之间切换。',ref:'相同元件标识，位号变化。',component:'元件标识出现或消失，请核对是否重新实例化。'}[r.kind];
     detail.innerHTML='<h2>'+esc(r.label)+'　<code>'+BoardDelta.kinds[r.kind]+'</code></h2><div class="wires">'+box('改版前',r.src,field(r,'before'))+'<div class="arrow">→</div>'+box('改版后',r.dst,field(r,'after'))+'</div><p>'+esc(note)+'</p>'
   }
   sync()
 }
-function sync(){recView.refresh();$('#selected').textContent='共 '+report.rows.length+' 项变化，已勾选 '+selected.size+' 项';$('#allow').disabled=!selected.size}
+function sync(){recView.refresh();fpView.refresh();$('#selected').textContent='共 '+report.rows.length+' 项变化，已勾选 '+selected.size+' 项';$('#allow').disabled=!selected.size}
 $('#list').onclick=e=>{
   const row=e.target.closest('tr[data-row]');if(!row)return;
   let i=+row.dataset.row;
   if(e.target.matches('input')){if(e.target.checked)selected.add(i);else selected.delete(i);sync();return}
-  focus=i;render();impactView.focus(report.rows[i]);layoutView.focusRow(report.rows[i]);routesView.focusRow(report.rows[i]);pourView.focusRow(report.rows[i]);recView.focusRow(report.rows[i]);if(['pin','pad','open'].includes(report.rows[i].kind))$('#impact').scrollIntoView({block:'start'})
+  focus=i;render();impactView.focus(report.rows[i]);layoutView.focusRow(report.rows[i]);routesView.focusRow(report.rows[i]);pourView.focusRow(report.rows[i]);recView.focusRow(report.rows[i]);fpView.focusRow(report.rows[i]);if(['pin','pad','open'].includes(report.rows[i].kind))$('#impact').scrollIntoView({block:'start'})
 };
 function download(name,obj){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
@@ -189,5 +195,5 @@ $('#allow').onclick=()=>download('intent.json',BoardDelta.contract(report,report
 $('#filter').oninput=$('#only').onchange=()=>{rowPage=0;render()};
 $('#rowPrev').onclick=()=>{rowPage=Math.max(0,rowPage-1);render()};
 $('#rowNext').onclick=()=>{rowPage++;render()};
-$('#case').onchange=e=>init(e.target.value);$('#reset').onclick=()=>init('blank');const initialAudit=init('edited');
+$('#case').onchange=e=>init(e.target.value);$('#reset').onclick=()=>init('blank');const initialAudit=init('resized');
 </script></body></html>
