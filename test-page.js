@@ -31,6 +31,12 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 const detail=()=>el('trace').innerHTML;
 (async()=>{
   await vm.runInContext('initialAudit',context);
+  assert.match(el('rvdetail').innerHTML,/P-8802/);
+  el('rvjson').onclick();assert.equal(downloaded,'boarddelta-recheck.json');
+  assert.equal(JSON.parse(await blob.text()).summary.counts.corrected,4);
+  el('rvprint').onclick();assert.equal(downloaded,'boarddelta-recheck.html');
+  assert.match(await blob.text(),/多余已移除/);
+  el('bcase').onchange({target:{value:'located'}});
   assert.match(el('bdiff').innerHTML,/C-0410/);
   el('bone').onclick();assert.equal(downloaded,'boarddelta-bom-item.json');
   assert.equal(JSON.parse(await blob.text()).item.ref,'C1');

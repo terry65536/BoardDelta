@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--bom':
+            if args[0]=='--recheck':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_recheck'}
+            elif args[0]=='--bom':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_bom'}
             elif args[0]=='--variants':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_variants'}
@@ -212,6 +214,31 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def recheck(call):
+    s=await call('summary')
+    assert s['summary']['before']==7 and s['summary']['after']==3
+    assert (await call('recheck',scope='introduced'))['items'][0]['ref']=='U1'
+    assert (await call('recheck',scope='changed'))['items'][0]['ref']=='R3'
+    dup=(await call('recheck',ref='J1'))['items'][0]
+    ev=await call('recheck',index=dup['index'],limit=1,offset=1)
+    assert ev['before']['records'][0]['line']==7 and ev['after']['records'][0]['line']==9
+    assert ev['after']['location']['source']['line']==24
+    other=await call('recheck',index=0)
+    assert other['before']['records'][0]['values']['sku']=='P-8812'
+    assert other['after']['records'][0]['values']['sku']=='P-8802'
+    for bad in [dict(path='other'),dict(scope='bad'),dict(index=0,ref='R1'),dict(limit=51)]:
+        await call('recheck',True,**bad)
+
+async def recheck_excel(call):
+    s=await call('summary')
+    assert s['status']=='match' and s['summary']['resolved']==7
+    assert s['before']['sheet']=='试产复核' and s['after']['sheet']=='已校正'
+    entry=(await call('recheck',ref='C1'))['items'][0]
+    assert entry['kind']=='corrected'
+    ev=await call('recheck',index=entry['index'])
+    assert ev['before']['records'][0]['addresses']['sku']=='D6'
+    assert ev['after']['records'][0]['values']['sku']=='C-0421'
+
 async def bom_workbook(call):
     s=await call('summary')
     assert s['source']['sheet']=='试产复核' and s['source']['header']==5
@@ -230,6 +257,8 @@ async def bom_variant(call):
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--recheck'],recheck)
+    await session(['--recheck',samples/'Orbit.xlsx',samples/'Orbit.xlsx','--old-sheet=试产复核','--sheet=已校正',samples/'Orbit.eprj3',samples/'Located.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2'],recheck_excel)
     await session(['--bom'],bom)
     await session(['--bom',samples/'Orbit.xlsx','--sheet=试产复核',samples/'Orbit.eprj3',samples/'Located.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2'],bom_locations)
     await session(['--bom',samples/'Orbit.xlsx','--sheet=试产复核','--header=5',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2'],bom_workbook)

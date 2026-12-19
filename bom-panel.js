@@ -11,6 +11,15 @@ function bomPanel($,esc,download){
   const limit=6;
   let bomFile=null,manual=[[],[],[],[]],generation=0,project=null,parsed=null,columns=null,editMap=null;
   let audit=null,report=null,active=null,view=[],offset=0,rowIndex=0;
+  let fieldMismatch=false;
+  const revision=bomRecheckPanel($,esc,download,(i,j)=>{
+    jumpTo(i);
+    if(j&&active?.records[j]){rowIndex=j;detail()}
+  },()=>audit,()=>{
+    if(project&&parsed&&(audit||fieldMismatch)){
+      $('#bplan').disabled=!project.plans.length;compareNow();
+    }
+  });
   const locator=bomLocator($,esc,jumpTo,()=>{
     if(!report?.positions.summary.unplaced)return;
     $('#bscope').value='unplaced';$('#bfind').value='';filter();
@@ -24,7 +33,7 @@ function bomPanel($,esc,download){
   }
   function close(){$('#braw').hidden=true;$('#borigin').textContent=$('#bsrc').textContent=''}
   function clear(s='',error=false){
-    locator.reset();close();audit=report=active=null;view=[];offset=rowIndex=0;
+    fieldMismatch=false;revision.invalidate();locator.reset();close();audit=report=active=null;view=[];offset=rowIndex=0;
     $('#bmsg').hidden=!s;$('#bmsg').className=error?'berr':'';$('#bmsg').textContent=s;$('#bresult').hidden=true;
     for(const id of ['bsummary','bitems','bhero','bdiff','brow','bwarn','bnotes','brange'])$('#'+id).innerHTML='';
   }
@@ -111,7 +120,7 @@ function bomPanel($,esc,download){
       '</select></label>').join('');
   }
   function reset(){
-    generation++;hideBook();folder=upload=borrowed=null;clear();project=parsed=columns=editMap=bomFile=null;manual=[[],[],[],[]];
+    generation++;revision.reset();hideBook();folder=upload=borrowed=null;clear();project=parsed=columns=editMap=bomFile=null;manual=[[],[],[],[]];
     for(const id of [...inputs,'bfolder','btable'])$('#'+id).value='';
     $('#bcase').value='blank';$('#bmanual').open=$('#bmap').open=false;$('#bmap').hidden=true;$('#bmapBody').innerHTML='';
     $('#bplan').innerHTML='<option value="">基础设计</option>';$('#bplan').value='';$('#bplan').disabled=true;
@@ -138,10 +147,13 @@ function bomPanel($,esc,download){
   function compareNow(){
     clear();
     if(!project||!parsed){clear(!project?'请载入原理图和 PCB，也可直接选取单板工程目录。':'请选择与工程对应的单板 BOM。');return}
+    $('#bplan').disabled=revision.pinned()||!project.plans.length;
     const choice=$('#bplan').value,variant=choice===''?null:project.plans[Number(choice)].uuid;
     try{
       audit=project.reconcile(parsed,{variant,columns:columns??undefined});report=audit.report;
     }catch(e){clear(e.message,true);$('#bmap').open=true;return}
+    try{revision.show(audit)}
+    catch(e){clear(e.message,true);fieldMismatch=true;$('#bmap').open=true;return}
     $('#bmsg').hidden=true;$('#bresult').hidden=false;
     const {summary:s,notes,source}=report;
     const stats=[['review','待查项',s.review],['part','字段不符',s.counts.part],['missing','表中缺失',s.counts.missing],['extra','仅物料表',s.counts.extra],['duplicate','位号重复',s.counts.duplicate],['qtyRows','数量异常行',s.quantityRows]];
@@ -214,8 +226,11 @@ function bomPanel($,esc,download){
   function init(mode){
     reset();if(mode==='blank')return;
     if(mode==='xlsx'){$('#bcase').value=mode;return workbookDemo()}
-    const s=BoardBomCases.sample(mode);$('#bcase').value=mode;
+    const s=BoardBomCases.sample(mode==='revision'?'located':mode);$('#bcase').value=mode;
     setProject(s.files,s.variant);setTable(s.table);compareNow();
+    if(mode==='revision'){
+      revision.pin(audit,true);setTable(BoardBomCases.files.revised);compareNow();
+    }
   }
   const startUser=()=>{if($('#bcase').value!=='blank')reset()};
   async function readFiles(list){
@@ -235,22 +250,25 @@ function bomPanel($,esc,download){
   }
   let folder=null,upload=null,borrowed=null;
   async function refresh(retainPlan=false){
+    const keepProject=retainPlan&&revision.pinned()&&project;
+    if(!keepProject)revision.reset();
     const plan=retainPlan&&project?($('#bplan').value===''?null:project.plans[Number($('#bplan').value)]?.uuid):borrowed?.variant;
     const n=++generation,selected=upload&&bomFile===upload?$('#bxsheet').value:null;
     const line=selected?Number($('#bxline').value):null,restored=selected&&line===parsed?.header?columns:null;
     hideBook();
-    clear('正在读取本地文件…');project=bomFile=editMap=columns=parsed=null;
+    clear('正在读取本地文件…');if(!keepProject)project=null;
+    bomFile=editMap=columns=parsed=null;
     $('#bmap').hidden=true;$('#bplan').disabled=true;
     $('#bfileName').textContent=upload?upload.name:'选择单板物料表';
-    $('#bprojectName').textContent=folder?'正在读取目录':manual.flat().length?'已选 '+manual.flat().length+' 个文件':'选择 .eprj3 工程目录';
-    $('#bsourceFiles').textContent=manual.flat().map(f=>f.name).join('、');
+    if(!keepProject)$('#bprojectName').textContent=folder?'正在读取目录':manual.flat().length?'已选 '+manual.flat().length+' 个文件':'选择 .eprj3 工程目录';
+    if(!keepProject)$('#bsourceFiles').textContent=manual.flat().map(f=>f.name).join('、');
     try{
       if(upload&&upload.size>8388608)throw Error('BOM 最多 8 MiB');
       const ready=manual[0].length&&manual[1].length;
       const excel=upload&&/\.xlsx$/i.test(upload.name);
       const chosen=upload;
       const reading=excel?chosen.arrayBuffer().then(b=>BoardWorkbook.open(chosen.name,b)):chosen?.text();
-      const [raw,table]=await Promise.all([folder?folderFiles(folder):borrowed?borrowed.files:ready?readFiles(manual.flat()):null,reading]);
+      const [raw,table]=await Promise.all([keepProject?null:folder?folderFiles(folder):borrowed?borrowed.files:ready?readFiles(manual.flat()):null,reading]);
       if(n!==generation)return;
       if(raw)setProject(raw,plan);
       if(excel)return showBook(upload,table,selected,line,restored);
@@ -265,7 +283,8 @@ function bomPanel($,esc,download){
   };
   $('#btable').onchange=e=>{
     const file=e.target.files[0];if(!file)return;
-    startUser();upload=file;return refresh(true);
+    if(!revision.pinned()||revision.example())startUser();
+    upload=file;return refresh(true);
   };
   inputs.forEach((id,i)=>$('#'+id).onchange=e=>{
     const items=Array.from(e.target.files);if(!items.length)return;
@@ -337,7 +356,7 @@ function bomPanel($,esc,download){
       r.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+cards+'</body></html>';
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='boarddelta-bom.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
-  init('located');
+  init('revision');
   return (files,variant)=>{
     reset();borrowed={files,variant};$('#goBom').onclick();return refresh();
   };

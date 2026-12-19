@@ -1,0 +1,25 @@
+  <div id="rev" class="bbox" hidden>
+    <div class="line rvtitle"><div><h2>改单复验</h2><span id="rvproject"></span></div>
+      <div class="line"><button id="rvload">选择修订后文件</button><button id="rvstop">结束复验</button></div>
+    </div>
+    <div id="rvpair"></div>
+    <div id="rvdata" hidden>
+      <div id="rvstats"></div>
+      <div id="rvnotes" role="status" hidden></div>
+      <div class="rvwork">
+        <div class="rvleft">
+          <div class="rvfilter"><select id="rvscope" aria-label="复验分类"></select><input type="search" id="rvfind" aria-label="按位号查复验" placeholder="查位号"></div>
+          <div id="rvitems"></div>
+          <div class="line rvpage"><small id="rvrange"></small><div><button id="rvprev" aria-label="复验上一页">‹</button> <button id="rvnext" aria-label="复验下一页">›</button></div></div>
+        </div>
+        <div class="rvright">
+          <div id="rvdetail"></div>
+          <button id="rvjump">查看新版板上位置 ↓</button>
+        </div>
+      </div>
+      <div class="line rvsave"><small>复验报告包含两版已映射数据。筛选仅影响当前视图。</small>
+        <div class="line"><button id="rvjson">复验 JSON</button><button id="rvprint" class="ok">导出复验单</button></div>
+      </div>
+    </div>
+  </div>
+  <h2 id="rvcurrent" hidden>修订后单表核对</h2>
