@@ -9,6 +9,11 @@ try{
     const {report:r}=require('./transfer-open')(args.slice(1));
     if(r.summary.blocked){console.error('有未填或超可用记录，不能导出调剂试算');process.exitCode=1;return}
     fs.writeFileSync(file,require('./draft-xlsx').transfer(r),{flag:'wx'});
+    if(r.shelf){
+      const s=r.shelf.summary;
+      console.log('已创建 '+file+'　'+(s.feasible?'联合试算可配 '+s.projected+' 块，最少补领 '+s.withdrawn+' 件。':'仍缺 '+s.missing+' 件，无联合步骤。')+'未扣账。');
+      return;
+    }
     console.log('已创建 '+file+(r.summary.verified===null?'　复点未达保底，已列出缺口。':'　按复点试算可配 '+r.summary.verified+' 块。')+'未移动实物。');
     return;
   }

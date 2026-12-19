@@ -1,0 +1,64 @@
+#sfnav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;padding:10px 17px;background:#f7fafc;border-block:1px solid var(--line)}
+#sfnav>div{display:flex;gap:3px;background:#e4edf0;padding:3px;border-radius:8px}
+#bm #gd #sfnav button{background:transparent;border:0;padding:7px 11px;color:#3f5f71;font-weight:600}
+#bm #gd #sfnav button[aria-pressed=true]{background:#075f58;color:white}
+#sfcontext{line-height:1.6}
+#sfsummary{display:grid;grid-template-columns:1fr 1.13fr;background:#fff7e8;color:#80450c;align-items:center;padding:18px 22px;gap:18px;border-bottom:1px solid var(--line)}
+#sfsummary.sfready{background:#e4f6f1;color:#006353}
+#sfsummary strong{font-size:20px;font-weight:650}
+#sfsummary p{font-size:13px;line-height:1.45;margin:5px 0 0;overflow-wrap:anywhere}
+#sfstats,#sfmath{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#sfstats>div{border-left:1px solid #86a6a95c;text-align:center}
+#sfstats small{color:inherit}
+#sfstats b,#sfmath b{display:block;font:650 27px/1.4 var(--code);margin-top:4px}
+#sfstats em{font:500 13px sans-serif}
+#sfgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr)}
+#sfentry,#sfout{padding:18px 20px;min-width:0}
+#sfentry{border-right:1px solid var(--line)}
+#sfgrid h3{font-size:16px;margin:0}
+#sfempty,#sftip{display:block;line-height:1.65;margin-top:10px;font-size:13px}
+#bm #gd #sfline{max-width:100%;width:100%;font:600 14px var(--code);height:40px;border-radius:7px;padding:8px 10px;background:#fff;color:#102f49;border:1px solid #adcad2;margin:15px 0 12px}
+#sfmath{background:#f1f6f9;padding:12px 6px;text-align:center;border-radius:8px;margin-bottom:18px}
+#sfmath b{font-size:20px}
+#sfmath>div{position:relative;overflow-wrap:anywhere}
+#sfmath>div+div:before{content:'−';position:absolute;left:-6px;top:15px;font-size:17px;color:#7091a1}
+#sfmath>div:last-child:before{content:'='}
+#sfmath>div:last-child b{color:#05725d}
+#sflabel{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+#sfedit{margin-top:9px;gap:7px}
+#sfqty{min-width:0;width:72px;flex:1 1 72px;border:1px solid #acbfcc;padding:8px 11px;border-radius:7px;font:600 16px var(--code)}
+#sfqty[aria-invalid=true]{border-color:#ab4e13}
+#sfform:has([aria-invalid=true]) #sftip{color:#944006}
+#sfsteps{display:grid;gap:7px;margin-top:14px}
+.sfshort{border-radius:8px;border:1px solid #efd0a2;padding:13px 15px;line-height:1.75;background:#fff9f0;color:#874714;overflow-wrap:anywhere;font-size:13px}
+.sfshort b,.sfshort strong{font-size:15px}
+.sfstep{background:#f4f8fc;border:1px solid #dce6ed;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;border-radius:8px;padding:11px 13px;overflow-wrap:anywhere}
+.sfstep b{font:650 15px/1.6 var(--code)}
+.sfstep small{display:block;line-height:1.6}
+.sfstep strong{color:#21567a;font-size:14px}
+.sfstep i{font:600 12px var(--code);color:#426889;background:#dfeef8;padding:5px;border-radius:5px}
+.sfstep.shelf{background:#effbf6;border-color:#acdad1}
+.sfstep.shelf strong,.sfstep.shelf i{color:#056852}
+.sfstep.shelf i{background:#cdeee4}
+#sflots{margin-top:14px}
+#sflots>div{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;text-align:right;gap:4px;padding:8px 11px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#sflots>div:first-child{background:#f1f6f9;color:#455e70;font-size:13px}
+#sflots>div>:first-child{text-align:left}
+#sflots .sffloor{background:#eff8fa;box-shadow:inset 3px 0 #398897}
+@media(max-width:940px){
+ #sfgrid{grid-template-columns:minmax(0,1fr)}
+ #sfentry{border-right:0;border-bottom:1px solid var(--line)}
+}
+@media(max-width:640px){
+ #sfsummary{grid-template-columns:minmax(0,1fr);gap:12px}
+ #sfstats>div:first-child{border-left:none}
+ #sfstats b{font-size:22px}
+ #sfentry,#sfout,#sfnav,#sfsummary{padding:12px}
+ #sfnav>div{width:100%}
+ #bm #gd #sfnav button{flex:1 1 auto;font-size:12px;padding:7px}
+ #sfnav small,#sfmath small,#sfstats small{font-size:11px}
+ .sfstep{padding:8px;gap:7px;font-size:12px}
+ .sfstep small{font-size:11px}
+ .sfstep b,.sfstep strong{font-size:13px}
+ #sflots>div,#sflots>div:first-child{font-size:12px}
+}

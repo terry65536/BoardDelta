@@ -467,6 +467,95 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_shelf():
+        expect(el('#sfview')).to_be_visible()
+        assert el('#bcase').input_value()=='shelf'
+        def save(tag):
+            snap=download('#trsave','boarddelta-transfer-checks.json')
+            book=download('#trexcel','boarddelta-transfer.xlsx')
+            if dest:
+                (dest/('shelf-'+tag+'.json')).write_bytes(snap)
+                (dest/('shelf-'+tag+'.xlsx')).write_bytes(book)
+            return snap,book
+        def restore(data):el('#trfile').set_input_files(dict(name='仓余复点.json',mimeType='application/json',buffer=data))
+        def setqty(n):
+            el('#sfqty').fill(str(n))
+            hit('#sfapply')
+        assert el('#sfline').input_value()=='2'
+        assert '需核实仓余' in content('#sfsummary') and '仍缺 1 件' in content('#sfsteps')
+        assert el('#sfmath b').all_text_contents()==['8','7','1']
+        before,_=save('before')
+        assert json.loads(before)['shelf']==[]
+        if dest:el('#trview').screenshot(path=dest/'shelf-initial.png')
+        el('#sfqty').fill('2')
+        assert el('#sfbase').is_disabled() and el('#trsave').is_disabled() and el('#trexcel').is_disabled()
+        assert el('#qdopen').is_disabled() and el('#qdplan').is_disabled()
+        hit('#sfapply')
+        expect(el('#sftip')).to_contain_text('0 到 1')
+        hit('#sfundo')
+        assert el('#sfqty').input_value()==''
+        setqty(0)
+        assert '仓余仍不足' in content('#sfsummary')
+        zero,_=save('zero')
+        assert json.loads(zero)['shelf']==[[2,0]] and el('.sfstep').count()==0
+        setqty(1)
+        assert '全部保底可满足' in content('#sfsummary') and '最少再补领 1 件' in content('#sfsummary')
+        assert el('.sfstep.transfer').count()==2 and el('.sfstep.shelf').count()==1
+        assert '仓余 → C 批' in content('.sfstep.shelf')
+        assert el('#sfstats b').all_text_contents()==['1 块','1 件','3 块']
+        ok,book=save('checked')
+        assert json.loads(ok)['shelf']==[[2,1]] and json.loads(ok)['schema'].endswith('/3')
+        for width in [1400,320,360,390,540,640,768,940,941,1024,1101,1200]:
+            page.set_viewport_size(dict(width=width,height=1450))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for sel in ['#sfnav','#sfview','#sfsummary','#sfstats','#sfgrid','#sfentry','#sfline','#sfmath','#sfsteps','#sflots']:
+                assert el(sel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(sel,width)
+            if dest and width in [1400,390]:page.screenshot(path=dest/('shelf-'+str(width)+'.png'),full_page=True)
+            if dest and width==1400:el('#trview').screenshot(path=dest/'shelf-result.png')
+        page.set_viewport_size(dict(width=1400,height=1200))
+        hit('#sfbase')
+        assert '争用' in content('#trmoves') and '无法同时满足' in content('#pfresult')
+        hit('#sfjoin')
+        assert el('#sfqty').input_value()=='1'
+        hit('#qdopen')
+        assert json.loads(download('#qdjson','boarddelta-dispatch.json'))==json.loads(ok)['input']
+        hit('#trtab')
+        expect(el('#sfview')).to_be_visible()
+        assert download('#trexcel','boarddelta-transfer.xlsx')==book
+        setqty('')
+        assert download('#trsave','boarddelta-transfer-checks.json')==before
+        restore(ok)
+        expect(el('#trchange')).to_contain_text('1 行仓余')
+        hit('#trcancel')
+        assert download('#trsave','boarddelta-transfer-checks.json')==before
+        page.reload()
+        expect(el('#sfview')).to_be_visible()
+        restore(ok)
+        hit('#trcommit')
+        assert download('#trexcel','boarddelta-transfer.xlsx')==book
+        bad=json.loads(ok)
+        bad['shelf'][0][1]=2
+        restore(json.dumps(bad).encode())
+        expect(el('#trmessage')).to_contain_text('原复点已保留')
+        assert download('#trsave','boarddelta-transfer-checks.json')==ok
+        prior=json.loads(ok)
+        del prior['shelf']
+        prior['schema']='boarddelta.transfer-checks/2'
+        restore(json.dumps(prior).encode())
+        expect(el('#trchange')).to_contain_text('清空当前仓余')
+        hit('#trcommit')
+        expect(el('#pfresult')).to_contain_text('无法同时满足')
+        hit('#sfjoin')
+        assert el('#sfqty').input_value()==''
+        setqty(1)
+        hit('#sfbase')
+        hit('[data-drop-min="C"]')
+        assert el('#sfnav').is_hidden()
+        assert 'shelf' not in json.loads(download('#trsave','boarddelta-transfer-checks.json'))
+        bcase('balance')
+        expect(el('#pfset')).to_be_visible()
+        print('ok shelf UI: 12 widths, zero vs blank, invalid count lock, verified steps, original observations, restore, stale inputs, legacy re-entry, minimum change')
+    check_shelf()
     def check_protection():
         expect(el('#pfset')).to_be_visible()
         def caps():return [t.split('/')[0].strip() for t in el('#trstats b').all_text_contents()]
@@ -536,6 +625,7 @@ with sync_playwright() as pw:
         hit('#trcancel')
         assert download('#trsave','boarddelta-transfer-checks.json')==done
         page.reload()
+        bcase('balance')
         expect(el('#pfset')).to_be_visible()
         restore(clash)
         expect(el('#trchange')).to_contain_text('C 批 ≥ 1 块')
@@ -560,6 +650,7 @@ with sync_playwright() as pw:
         restore(done)
         expect(el('#trmessage')).to_contain_text('实领数量已经改变')
         page.reload()
+        bcase('balance')
         print('ok protection UI: 11 widths, protected tradeoff, shared shortage, donor links, partial, invalid input, removal, archive preview and stale rejection')
     check_protection()
     def check_balance():
@@ -618,6 +709,7 @@ with sync_playwright() as pw:
         hit('#qdopen')
         assert download('#qdjson','boarddelta-dispatch.json')==original
         page.reload()
+        bcase('balance')
         expect(el('#trwork')).to_be_visible()
         assert snapshot('reload')==empty
         el('#trfile').set_input_files(dict(name='复点.json',mimeType='application/json',buffer=done))

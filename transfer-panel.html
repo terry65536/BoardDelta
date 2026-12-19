@@ -9,6 +9,34 @@
               </div>
               <div id="trblocked" hidden><h3>请先完成跨批实领复核</h3><p id="trreason"></p><button id="trback">查看未核实的记录</button></div>
               <div id="trwork" hidden>
+                <div id="sfnav" hidden>
+                  <div role="group" aria-label="选择急单试算方式">
+                    <button id="sfbase">仅跨批调剂</button><button id="sfjoin">调剂＋仓余补领</button>
+                  </div>
+                  <small id="sfcontext"></small>
+                </div>
+                <div id="sfview" hidden>
+                  <div id="sfsummary" aria-live="polite"></div>
+                  <div id="sfgrid">
+                    <div id="sfentry">
+                      <div class="line"><h3>仓余复点</h3><small id="sfprogress"></small></div>
+                      <div id="sfempty" hidden>未找到有明确库位和账面余量的原库存行，请核对调出批次的余料和库存。</div>
+                      <div id="sfform">
+                        <select id="sfline" aria-label="复点原库存行"></select>
+                        <div id="sfmath"></div>
+                        <label for="sfqty" id="sflabel"></label>
+                        <div class="line" id="sfedit"><input id="sfqty" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="未复点"><button id="sfapply" class="ok">更新试算</button><button id="sfundo" hidden>撤销</button></div>
+                        <small id="sftip" role="status"></small>
+                      </div>
+                    </div>
+                    <div id="sfout">
+                      <div class="line"><h3 id="sfhead"></h3><small id="sfcounter"></small></div>
+                      <div id="sfsteps"></div>
+                      <div id="sfpages" class="line gdpage" hidden><button id="sfprev">上一页</button><button id="sfnext">下一页</button></div>
+                      <div id="sflots"></div>
+                    </div>
+                  </div>
+                </div>
                 <div id="trstats" aria-live="polite"></div>
                 <div id="pf">
                   <div id="pfbar">

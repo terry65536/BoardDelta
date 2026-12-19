@@ -260,6 +260,42 @@ const BoardDraftExcel=(()=>{
     ];
     return ready?receipt(r.receipt,extras):assemble(extras);
   }
+  function shelfTrial(r){
+    const {summary:s,rows,materials,steps,lots}=r.shelf;
+    const status=s.feasible?'可满足保底，最少补领 '+s.withdrawn+' 件，试算可配 '+s.projected+' 块':'仍缺 '+s.missing+' 件，暂停输出步骤';
+    const sub=r.board.title+'    ·    排料 '+r.planId.slice(0,12)+'    ·    '+status+'    ·    仅供试算，未扣账';
+    const used=new Map();
+    for(const x of steps)if(x.kind==='transfer'){
+      const k=x.from+':'+x.line;used.set(k,(used.get(k)||0)+x.qty);
+    }
+    return assemble([
+      ['保底复核',sheet('01    急单补领    /    '+status,sub,
+        '只补足已设最低板数，保留原实领可配数。仅调剂缺 '+s.gap+' 件。不能满足时试算结果留空，原实领始终不变。',
+        ['批次','已分配','当前可配','最低板数','联合试算后','增加板数'],[26,19,19,19,21,18],
+        lots.map(t=>[t.lot,t.pick,t.current,t.minimum??'',t.projected??'',s.feasible?t.projected-t.current:'']),
+        ['合计',r.summary.boards,s.current,lots.reduce((n,t)=>n+(t.minimum||0),0),s.projected??'',s.feasible?s.projected-s.current:''],4)],
+      ['仓余复点',sheet('02    仓余复点    /    已核实 '+s.checked+' 行，共 '+rows.length+' 行',sub,
+        '账面仓余为原行初始可用量减全部实领合计。未复点留空，0 是确认不可用。拟补领仅在全部保底可达时给出。',
+        ['库存原行','库位','料号','型号','初始可用','各批实领','账面仓余','核实可用','拟补领','核实量余下'],[15,17,25,23,14,14,14,15,14,16],
+        rows.map(t=>['L'+t.line,t.location,t.sku,t.mpn,t.available,t.counted,t.balance,t.verified??'',s.feasible?t.used:'',
+          s.feasible&&t.verified!==null?t.verified-t.used:'']),null,8)],
+      ['联合步骤',sheet('03    联合步骤    /    '+(s.feasible?'调剂 '+s.transferred+' 件，补领 '+s.withdrawn+' 件':'暂无可行方案'),sub,
+        '请按步骤序号核对。调剂来源是批次实领，补领来源是该行已复点仓余。仅此表内步骤可合并试算，不能另加原调剂方案。',
+        ['步骤','方式','库存原行','库位','料号','来源','接收批次','件数','来源前','来源后','接收前','接收后'],
+        [12,14,15,18,24,20,20,12,13,13,13,13],
+        steps.map((t,i)=>[i+1,t.kind==='shelf'?'补领':'调剂','L'+t.line,t.location||'未标库位',t.sku,t.from??'仓余',t.to,t.qty,
+          t.fromBefore,t.fromAfter,t.toBefore,t.toAfter]),null,7)],
+      ['物料缺口',sheet('04    各料号保底需求与原行可达量',sub,
+        '可覆盖量按各料号单独测算，不能满足全部保底时不生成步骤。末列假设尚未复点行的账面仓余全可用，已核实为 0 的行仍按 0。',
+        ['料号','保底新增需求','批次可调','仅调剂缺件','仓余可覆盖','目前仍缺','未复点全可用时仍缺'],[26,20,18,18,18,16,26],
+        materials.map(t=>[t.sku,t.required,t.donor,t.gap,t.covered,t.missing,t.bestMissing]),
+        ['合计',materials.reduce((n,t)=>n+t.required,0),materials.reduce((n,t)=>n+t.donor,0),s.gap,s.gap-s.missing,s.missing,s.bestMissing],5)],
+      ['批次余料',sheet('05    批次余料复点',sub,'本表是批次多领余料，仓库剩余物料另见“仓余复点”。只有在联合试算可行时才列出拟调出数量。',
+        ['批次','库存原行','库位','料号','应领','实领','行上限','核实可调','拟调出'],[22,16,20,23,13,13,15,17,15],
+        r.sources.map(t=>[t.lot,'L'+t.line,t.location||'未标库位',t.sku,t.take,t.actual,t.limit,t.verified??'',
+          s.feasible?used.get(t.lot+':'+t.line)||0:'']),null,7)]
+    ]);
+  }
   function protectedTransfer(r){
     const {summary:s,protection:p,comparison:c}=r;
     const title=r.board.title+'    ·    排料 '+r.planId.slice(0,12)+'    ·    保底 '+p.targets.length+' 批    ·    仅供试算，未调拨';
@@ -302,6 +338,7 @@ const BoardDraftExcel=(()=>{
   }
   function transfer(r){
     ok(r?.schema==='boarddelta.transfer/1'&&!r.summary.blocked,'请先处理未填或超可用的实领记录');
+    if(r.shelf)return shelfTrial(r);
     if(r.protection)return protectedTransfer(r);
     const {summary:s,lots,sources,estimateMoves,verifiedMoves,comparison:c}=r;
     const proof=t=>t.optimal?'已证最优':'达到搜索上限，未证最优，上界 '+t.upper+' 块';
