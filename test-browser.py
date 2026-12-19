@@ -467,6 +467,89 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_queue():
+        expect(el('#qbody')).to_be_visible()
+        mode=lambda s:hit('[data-strategy="'+s+'"]')
+        def allocations():return el('#qjobs .qout').all_text_contents()
+        def getfile(name):
+            raw=download('#qjson','boarddelta-queue.json')
+            if dest:
+                (dest/(name+'.json')).write_bytes(raw)
+                (dest/(name+'.xlsx')).write_bytes(download('#qexcel','boarddelta-queue.xlsx'))
+            return json.loads(raw)
+        assert el('#bcase').input_value()=='queue' and '多配 2 块' in content('#qexplain')
+        for width in [1400,320,390,680,768,941,1024,1200]:
+            page.set_viewport_size(dict(width=width,height=1230))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for selector in ['.sttabs','#qmodes','#qjobs','#qleft','#qright','#qfilter','#qlist','#qtally']:
+                assert el(selector).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(selector,width)
+            if width in [1400,390] and dest:
+                page.screenshot(path=dest/('queue-'+str(width)+'.png'),full_page=True)
+        page.set_viewport_size(dict(width=1400,height=1010))
+        best=getfile('queue-best')
+        assert best['summary']['required']==98 and best['summary']['buy']==66
+        assert allocations()==['0 / 4','3 / 3','3 / 3']
+        hit('#qnext')
+        assert '6–10 / 12' in content('#qrange')
+        hit('#qprev')
+        el('#qwhich').select_option('YJ-03')
+        el('#qfind').fill('A01')
+        assert el('#qlist .qrow').count()==1 and 'L2' in content('#qlist')
+        assert el('#qlist .qrow>span').all_text_contents()[-3:]==['4','4','0']
+        el('#qscope').select_option('short')
+        el('#qfind').fill('R-2100')
+        assert el('#qwhich').is_hidden() and el('#qlist .qrow>span').all_text_contents()[-2:]==['13','15']
+        el('#qfind').fill('')
+        el('#qscope').select_option('picks')
+        el('#qwhich').select_option('')
+        mode('split')
+        assert allocations()==['4 / 4','2 / 3','0 / 3']
+        assert getfile('queue-split')['summary']['required']==104
+        mode('whole')
+        assert allocations()==['4 / 4','0 / 3','0 / 3']
+        assert getfile('queue-whole')['summary']['boards']==4
+        hit('[data-qi="0"][data-qmove="1"]')
+        hit('[data-qi="1"][data-qmove="1"]')
+        assert allocations()==['3 / 3','3 / 3','0 / 4']
+        assert [x['lot'] for x in getfile('queue-order')['lots']]==['YJ-02','YJ-03','YJ-01']
+        hit('#qadd')
+        assert allocations()==['3 / 3','3 / 3','0 / 2','0 / 2']
+        hit('[data-qi="3"][data-qmove="0"]')
+        assert allocations()==['3 / 3','3 / 3','0 / 4']
+        jobs=el('input[data-qfield="boards"]')
+        jobs.nth(0).fill('4')
+        assert el('#qright').is_hidden() and el('#qexcel').is_disabled() and el('#qjson').is_disabled()
+        hit('#qcalc')
+        expect(el('#qnotice')).to_contain_text('合计 11')
+        jobs.nth(1).fill('2')
+        names=el('input[data-qfield="lot"]')
+        names.nth(0).fill('YJ-03')
+        hit('#qcalc')
+        expect(el('#qnotice')).to_contain_text('重复')
+        hit('#qundo')
+        assert allocations()==['3 / 3','3 / 3','0 / 4']
+        names.nth(0).fill('急单-01')
+        jobs.nth(0).fill('2')
+        jobs.nth(1).fill('4')
+        jobs.nth(1).press('Enter')
+        assert getfile('queue-custom')['lots'][0]['lot']=='急单-01'
+        hit('#ktab')
+        assert '54' in content('#kstats')
+        hit('#qtab')
+        assert names.nth(0).input_value()=='急单-01'
+        el('#gdboards').fill('1')
+        hit('#gdcalc')
+        expect(el('#qnotice')).to_contain_text('至少')
+        assert el('#qbody').is_hidden()
+        el('#gdboards').fill('10')
+        hit('#gdcalc')
+        expect(el('#qbody')).to_be_visible()
+        el('#stfile').set_input_files(dict(name='partial.csv',mimeType='text/csv',buffer=b'SKU,Available\nC-0421,7\n'))
+        expect(el('#qnotice')).to_contain_text('核实')
+        assert el('#qbody').is_hidden()
+        bcase('handoff')
+        print('ok queue UI: 8 widths, 3 strategies, reorder, split, merge, undo, renaming, blocked stock, stale export guard, source balances')
+    check_queue()
     def check_session():
         import subprocess
         def sample(n):
@@ -501,6 +584,7 @@ with sync_playwright() as pw:
         assert raw==sample('session')
         assert json.loads(raw)['decisions']==[[5,2],[7,2]]
         page.reload()
+        bcase('handoff')
         expect(el('#jhcontent')).to_be_visible()
         restore(raw.replace('甲班'.encode(),'丙班'.encode()))
         expect(el('#jhmessage')).to_contain_text('校验失败')
@@ -578,6 +662,7 @@ with sync_playwright() as pw:
             for name,data in [('甲班初填.xlsx',a),('甲班修订.xlsx',c),('session-before.json',raw),('session-revision.json',evidence),('session-after.json',updated),('session-done.json',final)]:
                 (dest/name).write_bytes(data)
         page.reload()
+        bcase('handoff')
         print('ok session UI: reload, byte-identical restore, 7 widths, wrong lot, damaged input, XLSX/JSON revision, cancel, source retention, adoption confirmation')
     check_session()
     def check_handoff():

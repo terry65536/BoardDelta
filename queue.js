@@ -3,7 +3,7 @@
 const BoardQueue=(()=>{
   const draft=typeof module==='undefined'?BoardBomDraft:require('./bom-draft');
   const kit=typeof module==='undefined'?BoardKit:require('./kit');
-  const modes={whole:'顺序整批',split:'允许拆批',best:'整批最多板'};
+  const modes={whole:'顺序整批',split:'允许拆批',best:'整批优选'};
   const ok=(v,m)=>{if(!v)throw Error(m)};
   const sum=a=>a.reduce((n,x)=>n+x,0);
   function example(target){

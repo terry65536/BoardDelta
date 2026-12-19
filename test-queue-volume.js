@@ -1,0 +1,20 @@
+'use strict';
+const a=require('node:assert/strict'),draft=require('./draft-open')(['--boards=12000','--spare=0']).report;
+const raw='SKU,Location,Available\n'+Array.from({length:50000},(_,i)=>
+  draft.groups[[0,1,2,3,4,5,3,3][i%8]].values.sku+',LOC'+(i+1)+',1').join('\n');
+const stock=require('./stock').plan(draft,require('./bom-table').parse({name:'large.csv',raw})).report;
+const q=require('./queue');
+const lots=Array.from({length:12},(_,i)=>({lot:'LOT-'+(i+1),boards:1000}));
+const audit=q.plan(stock,lots);
+a.equal(audit.report.summary.boards,6000);
+a.equal(audit.report.summary.complete,6);
+a.equal(audit.report.summary.take,48000);
+a.equal(audit.report.summary.gap,46000);
+a.equal(audit.query({scope:'picks',offset:47999}).items.length,1);
+a.equal(new Set(audit.report.picks.map(t=>t.line)).size,48000);
+a.equal(audit.report.strategies[1].boards,6250);
+const d=require('./draft-open')(['--boards=12','--spare=0']).report;
+const counts='SKU,Location,Available\n'+d.groups.map((g,i)=>g.values.sku+',L'+i+','+(6*g.perBoard)).join('\n');
+const tie=require('./stock').plan(d,require('./bom-table').parse({name:'tie.csv',raw:counts})).report;
+a.deepEqual(q.plan(tie,[{lot:'a',boards:6},{lot:'b',boards:2},{lot:'c',boards:2},{lot:'d',boards:2}]).report.strategies[2].picks,[0,2,2,2]);
+console.log('ok queue volume: 12 batches, 50000 simulated bins, 48000 distinct allocations, 6000 whole vs 6250 split, tie by completed batches');

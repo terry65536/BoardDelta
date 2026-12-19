@@ -263,7 +263,7 @@ const BoardDraftExcel=(()=>{
   function queue(r){
     ok(r?.schema==='boarddelta.queue/1','缺少分批排料结果');
     const {summary:s,source,strategies,lots,items,picks}=r;
-    const names={whole:'顺序整批',split:'允许拆批',best:'整批最多板'};
+    const names={whole:'顺序整批',split:'允许拆批',best:'整批优选'};
     const title=r.board.title+' / '+(r.variant?.title||'基础设计')+'    ·    '+names[r.mode]+'    ·    备用 '+r.batch.spare+'%    ·    '+source.file+
       (source.sheet?' / '+source.sheet:'')+'    ·    表头 L'+source.header;
     return assemble([
@@ -283,7 +283,7 @@ const BoardDraftExcel=(()=>{
         [22,26,13,14,14,14,12,14,14,14,12,12,13,14],items.map(x=>[x.sku,x.mpn,x.perBoard,x.available,x.single,x.total,x.extra,x.take,x.after,x.later,x.gap,x.moq,x.pack,x.buy]),
         ['合计','','','',s.single,s.required,s.extra,s.take,'',s.later,s.gap,'','',s.buy],13)],
       ['策略比较',sheet('04    策略比较    /    目标 '+s.target+' 块',title,
-        '整批最多板依次比较板数、完整批次数和原顺序。允许拆批按原顺序尽量多配。批次列中的数值均为可配板数。',
+        '整批优选依次比较板数、完整批次数和原顺序。允许拆批按原顺序尽量多配。批次列中的数值均为可配板数。',
         ['策略','已选','可配板数','整批完成',...lots.map(x=>x.lot)],[21,11,14,14,...lots.map(()=>18)],
         strategies.map(x=>[names[x.mode],r.mode===x.mode?'是':'',x.boards,x.complete,...x.picks]),null,2)]
     ]);

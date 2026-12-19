@@ -1,0 +1,32 @@
+        <div id="qpanel" hidden>
+          <div id="qnotice" role="status" hidden></div>
+          <div id="qbody" hidden>
+            <div id="qmodes" aria-label="分批策略"></div>
+            <div id="qexplain" aria-live="polite"></div>
+            <div id="qgrid">
+              <div id="qleft">
+                <div class="line qtitle"><h3>批次与优先级</h3><button id="qadd">＋ 拆分最大批</button></div>
+                <div class="qjob qheading"><span>序</span><span>批次号</span><span>计划板数</span><span>可配 / 计划</span><span>排序和合并</span></div>
+                <div id="qjobs"></div>
+                <div class="line qactions"><small id="qsum"></small><div class="line"><button id="qundo" hidden>撤销编辑</button><button id="qcalc">重算分配</button></div></div>
+                <p class="qtip">上移或下移可调整顺序。点“合”把板数并入上一批，首批并入下一批。分批合计须等于工程目标。</p>
+                <div id="qmath"></div>
+              </div>
+              <div id="qright">
+                <div id="qtally"></div>
+                <div id="qfilter">
+                  <select id="qscope" aria-label="排料查看范围"><option value="picks">库位分配</option><option value="short">合并缺口</option><option value="items">全部物料</option></select>
+                  <select id="qwhich" aria-label="筛选领用批次"></select>
+                  <input id="qfind" type="search" placeholder="查料号、库位" aria-label="查排料记录">
+                </div>
+                <div id="qhead"></div>
+                <div id="qlist"></div>
+                <div class="line gdpage"><small id="qrange"></small><div><button id="qprev" aria-label="排料上一页">‹</button> <button id="qnext" aria-label="排料下一页">›</button></div></div>
+              </div>
+            </div>
+            <div class="line gdsave">
+              <small id="qhint"></small>
+              <div class="line"><button id="qjson">导出排料 JSON</button><button class="ok" id="qexcel">导出排料 Excel</button></div>
+            </div>
+          </div>
+        </div>
