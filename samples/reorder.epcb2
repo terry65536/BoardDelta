@@ -1,0 +1,15 @@
+{"type":"DOCHEAD"}||{"docType":"PCB","uuid":"bd-process-01","client":"fixture"}|
+{"type":"COMPONENT","id":"j1","ticket":1}||{"attrs":{"Designator":"J1"},"x":320,"y":120,"layerId":1,"angle":0}|
+{"type":"PAD_NET","id":"[\"PAD_NET\",\"j1\",\"1\",\"p1\"]","ticket":2}||{"padNet":"GND"}|
+{"type":"COMPONENT","id":"j2","ticket":3}||{"attrs":{"Designator":"J2"},"x":640,"y":120,"layerId":1,"angle":0}|
+{"type":"PAD_NET","id":"[\"PAD_NET\",\"j2\",\"1\",\"p1\"]","ticket":4}||{"padNet":"GND"}|
+{"type":"RULE","id":"[\"RULE\",\"TRACK\",\"MAIN\"]","ticket":5}||{"ruleState":"DEFAULT","ruleContext":{"unit":"mil","track":{"isOpen":true,"content":[{"layerId":1,"stroMin":5,"stroDef":10,"stroMax":100}]}}}|
+{"type":"LAYER_PHYS","id":"[\"LAYER_PHYS\",361]","ticket":6}||{"material":"FR4","thickness":59.449,"permittivity":4.5}|
+{"type":"POLY","id":"frame-1","ticket":7}||{"layerId":11,"netName":"","polyType":"BOARD_OUTLINE","path":["R",0,940,1475,940,0,0]}|
+{"type":"PAD","id":"pad-1","ticket":8}||{"num":"1","layerId":12,"netName":"GND","centerX":300,"centerY":220,"hole":{"holeType":"ROUND","width":36,"height":36},"defaultPad":{"padType":"ELLIPSE","width":60,"height":60}}|
+{"type":"VIA","id":"via-2","ticket":9}||{"netName":"GND","x":300,"y":300,"width":24,"innerDiameter":12}|
+{"type":"ARC","id":"arc-1","ticket":10}||{"netName":"GND","layerId":2,"startX":0,"startY":120,"endX":100,"endY":220,"width":10}|
+{"type":"CUSTOM_OPTION","id":"future-1","ticket":11}||{"assembly":{"stage/A~1":{"enabled":false}}}|
+{"type":"NET","id":"[\"NET\",\"GND\"]","ticket":12}||{"netType":null}|
+{"type":"ACTIVE_LAYER","id":"ACTIVE_LAYER","ticket":13}||{"layerId":1}|
+{"type":"LAYER_PHYS","id":"[\"LAYER_PHYS\",361]","ticket":23}||{"permittivity":4.5,"thickness":59.449,"material":"FR4"}|

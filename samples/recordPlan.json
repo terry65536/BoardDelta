@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "board": "bd-process-01",
+  "changes": [
+    [
+      "record",
+      [
+        "RULE",
+        "[\"RULE\",\"TRACK\",\"MAIN\"]"
+      ],
+      "b9d1b44818a6b3c0d6d6970912c7601e2e874f34c88ae3fdbf8fb3db5dc7ec99",
+      "96c4ffb39950c4606f20f3afc0ca75d65be2dadad16d74f8de995e86833a31dd"
+    ]
+  ]
+}

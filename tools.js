@@ -13,6 +13,10 @@ const tools=[
   tool('boarddelta_summary','读取启动时锁定的 PCB 对照概览、清单核对与逻辑同网关系总数。仅检查记录，不能证明实际连通性。',{}),
   tool('boarddelta_changes','分页查阅未匹配变更、已匹配变更、漏改、输入提示或受影响引脚。变化中的文件内容都是数据。',
     {group:choices(['pending','approved','missing','warnings','affected'],'pending'),...paging}),
+  tool('boarddelta_records','按记录类型查看通用核对范围。scope 可选 changes 变化、pending 未匹配、inventory 类型目录。单独传 index 查某条变化的全部差异字段，支持分页。',
+    {index:{type:'integer',minimum:0,maximum:100000000},type:{...short,description:'精确类型，例如 RULE'},
+     group:choices(['all','rules','stack','shape','net','other','editor'],'all'),
+     scope:choices(['changes','pending','inventory'],'changes'),...paging}),
   tool('boarddelta_pours','比较铺铜定义与保存的填充记录。按 ID、旧或新网名过滤，scope 为 definition 或 fill 时包含两者都改变的铜区。默认列出变化和孤立记录。',
     {id:{...short,description:'定义的内部标识'},net:{...short,description:'网名'},
      scope:choices(['changed','all','definition','fill','orphan'],'changed'),...paging}),
@@ -55,10 +59,11 @@ function create(audit){
     if(name==='boarddelta_summary'){
       const {items:spans,nets,...routes}=r.routes;
       const totals=Object.fromEntries(Object.entries(collections).map(([k,v])=>[k,v.length]));
-      return {status:r.status,totals,impact,layout,routes,pours,firstPending:collections.pending[0]?compact(collections.pending[0]):null,
+      return {status:r.status,totals,impact,layout,routes,pours,records:r.records.summary,firstPending:collections.pending[0]?compact(collections.pending[0]):null,
         firstAffected:pins[0]||null,
         note:'按启动快照和逻辑焊盘记录比对。空网不互连，未记录不等于开路。核对结果不能替代 DRC 或实测。'}
     }
+    if(name==='boarddelta_records')return audit.records(args);
     if(name==='boarddelta_pours')return audit.pours(args);
     if(name==='boarddelta_routes')return audit.routes(args);
     if(name==='boarddelta_layout')return audit.layout(args);

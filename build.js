@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const get=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
-const page=get('view.html').replace('/*CORE*/',()=>get('pours.js')+'\n'+get('routes.js')+'\n'+get('placement.js')+'\n'+get('core.js')).replace('/*CASES*/',()=>get('cases.js')+'\n'+get('layout-cases.js')+'\n'+get('route-cases.js')+'\n'+get('pour-cases.js'))
+const page=get('view.html').replace('/*CORE*/',()=>get('digest.js')+'\n'+get('records.js')+'\n'+get('pours.js')+'\n'+get('routes.js')+'\n'+get('placement.js')+'\n'+get('core.js')).replace('/*CASES*/',()=>get('cases.js')+'\n'+get('layout-cases.js')+'\n'+get('route-cases.js')+'\n'+get('pour-cases.js')+'\n'+get('record-cases.js'))
   .replace('/*IMPACT*/',()=>['impact-panel.js','map.js','layout-panel.js','route-panel.js','pour-panel.js'].map(get).join('\n'))
   .replace('/*POURCSS*/',()=>get('pour.css')).replace('/*LAYOUTCSS*/',()=>get('layout.css')+'\n'+get('route.css')).replace('<!--LAYOUT-->',()=>get('pour-panel.html')+'\n'+get('route-panel.html')+'\n'+get('layout-panel.html'));
 fs.mkdirSync(path.join(__dirname,'build'),{recursive:true});

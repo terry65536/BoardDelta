@@ -2,7 +2,7 @@
 // Independent comparisons of the user-defined POUR and the stored POURED body.
 // The latter is evidence about serialized data only, never a connectivity check.
 const BoardPours=(()=>{
-  const node=typeof module!=='undefined'&&!!module.exports;
+  const digest=typeof module!=='undefined'?require('./digest'):BoardDigest;
   const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
   const title={added:'新增定义',removed:'移除定义',definition:'仅定义变化',fill:'仅填充变化',
     both:'两者均变',same:'记录一致',orphan:'填充缺少定义'};
@@ -12,13 +12,6 @@ const BoardPours=(()=>{
     both:'两份记录都发生变化。可分别查阅定义和填充的第一处差异。',
     same:'两版记录一致。仅比较保存的记录，无法证明填充是最新的。',
     orphan:'至少有一版出现独立填充记录，缺少对应定义。请检查原始工程。'};
-  function canonical(x,depth=0){
-    if(depth>100)throw Error('铺铜记录嵌套超过 100 层');
-    if(typeof x==='number'&&!Number.isFinite(x))throw Error('铺铜记录包含无效数字');
-    if(x===null||typeof x!=='object')return JSON.stringify(x);
-    if(Array.isArray(x))return '['+x.map(t=>canonical(t,depth+1)).join(',')+']';
-    return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k],depth+1)).join(',')+'}';
-  }
   function extract(records){
     const byId=new Map();
     for(const r of records){
@@ -45,21 +38,8 @@ const BoardPours=(()=>{
     return byId;
   }
   const records=pairs=>[...pairs.values()].flatMap(t=>[t.definition,t.fill]).filter(Boolean);
-  function sign(pairs){
-    if(!pairs.size)return;
-    if(!node)throw Error('请使用页面的异步核对入口');
-    const {createHash}=require('node:crypto');
-    for(const rec of records(pairs))rec.hash=createHash('sha256').update(canonical(rec.value),'utf8').digest('hex');
-  }
-  async function webSign(pairs){
-    if(!pairs.size)return;
-    if(!globalThis.crypto?.subtle)throw Error('此浏览器无法本地校验铺铜，请使用离线 CLI 或在支持 Web Crypto 的本地页面打开');
-    const encoder=new TextEncoder(),all=records(pairs);
-    for(let i=0;i<all.length;i+=12)await Promise.all(all.slice(i,i+12).map(async rec=>{
-      const digest=await globalThis.crypto.subtle.digest('SHA-256',encoder.encode(canonical(rec.value)));
-      rec.hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
-    }));
-  }
+  const sign=pairs=>digest.sign(records(pairs));
+  const webSign=pairs=>digest.webSign(records(pairs));
   const preview=v=>v===undefined?'未记录':Array.isArray(v)?'数组（'+v.length+' 项）':
     isObj(v)?'对象（'+Object.keys(v).length+' 个字段）':typeof v==='string'&&v.length>110?v.slice(0,106)+'…':JSON.stringify(v);
   function first(x,y,path=''){

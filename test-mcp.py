@@ -16,7 +16,7 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout','boarddelta_routes','boarddelta_pours'}
+            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout','boarddelta_routes','boarddelta_pours','boarddelta_records'}
             assert all(t.annotations.readOnlyHint and not t.annotations.openWorldHint for t in tools)
             async def call(tool,fail=False,**data):
                 reply=await client.call_tool('boarddelta_'+tool,arguments=data)
@@ -121,6 +121,21 @@ async def orphan(call):
     assert (await call('pours',scope='orphan'))['items'][0]['id']=='za'
     assert (await call('pours',scope='all'))['total']==3
 
+async def records(call):
+    assert (await call('summary'))['records']['fields']==10
+    assert (await call('records',scope='inventory'))['total']==9
+    assert (await call('records',type='PAD'))['items'][0]['index']==3
+    assert (await call('records',group='shape'))['total']==4
+    assert (await call('records',index=0,limit=1))['nextOffset']==1
+    assert (await call('records',index=0,offset=1))['items'][0]['path'].endswith('/stroMin')
+    assert (await call('records',index=6))['items'][0]['before']=='false'
+    for bad in [dict(index=99),dict(limit=51),dict(scope='bogus'),dict(path='other'),dict(index=1,group='rules')]:
+        await call('records',True,**bad)
+
+async def confirmed_rule(call):
+    assert (await call('records',scope='pending'))['total']==6
+    assert (await call('records',index=0))['approved']
+
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
@@ -128,6 +143,8 @@ async def main():
     await session(['--layout'],placement)
     await session(['--routes'],routes)
     await session(['--pours'],pours)
+    await session(['--records'],records)
+    await session([samples/'project.epcb2',samples/'edited.epcb2',samples/'recordPlan.json'],confirmed_rule)
     await session([samples/'zones.epcb2',samples/'orphan.epcb2'],orphan)
     await session([samples/'traces.epcb2',samples/'split.epcb2'],segmented)
     await session([samples/'origin.epcb2',samples/'drift.epcb2'],anchored)

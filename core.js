@@ -4,6 +4,8 @@ const BoardDelta = (() => {
   const placement=typeof module!=='undefined'?require('./placement'):BoardPlacement;
   const routing=typeof module!=='undefined'?require('./routes'):BoardRoutes;
   const copper=typeof module!=='undefined'?require('./pours'):BoardPours;
+  const other=typeof module!=='undefined'?require('./records'):BoardRecords;
+  const digest=typeof module!=='undefined'?require('./digest'):BoardDigest;
   function check(ok, msg) { if (!ok) throw new Error(msg); }
   const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   const word = x => typeof x === 'string' && x.trim().length > 0;
@@ -15,7 +17,13 @@ const BoardDelta = (() => {
     for (let [n, s] of raw.replace(/^\uFEFF/,'').split(/\r?\n/).entries()) {
       const line = n+1; s = s.trim(); if (!s) continue;
       const fail = msg => '第 '+line+' 行 · '+msg;
-      const j = s.indexOf('||');
+      // A record ID can itself contain the delimiter inside a JSON string.
+      let j=-1,quoted=false;
+      for(let k=0;k<s.length-1;k++){
+        if(quoted&&s[k]==='\\'){k++;continue}
+        if(s[k]==='"')quoted=!quoted;
+        if(!quoted&&s[k]==='|'&&s[k+1]==='|'){j=k;break}
+      }
       check(j>0 && s.endsWith('|'), fail('日志分隔符或结尾缺失'));
       const inner = s.slice(j+2,-1);
       let h,v;
@@ -32,13 +40,13 @@ const BoardDelta = (() => {
       }
       check(doc,fail('未找到文档头'));
       if (h.type === 'DELETE_DOC' && (doc.docType==='PCB'||boards.has(h.id))) throw new Error(fail('含整板删除标记，请重新导出'));
-      if (doc.docType!=='PCB' || !['COMPONENT','ATTR','PAD_NET','LINE','ARC','VIA','POUR','POURED'].includes(h.type)) continue;
+      if (doc.docType!=='PCB') continue;
       total++;
       check(word(h.id) && Number.isSafeInteger(h.ticket) && h.ticket>=0,fail('记录身份或 ticket 无效'));
-      check(v===''||obj(v),fail('记录内容异常'));
+      check(inner===''||obj(v),fail('记录内容异常'));
       const id = JSON.stringify([h.type,h.id]), prev = latest.get(id), client=String(doc.client??'');
       if (prev && h.ticket===prev.ticket && client===prev.client) {
-        check(JSON.stringify(v)===JSON.stringify(prev.v),fail('同一版本存在相互冲突的值')); continue;
+        check(digest.canonical(v)===digest.canonical(prev.v),fail('同一版本存在相互冲突的值')); continue;
       }
       if (!prev || h.ticket>prev.ticket || (h.ticket===prev.ticket && client<prev.client)) {
         latest.set(id,{...h,v,line,client});
@@ -89,7 +97,7 @@ const BoardDelta = (() => {
       groups.get(p.net).push(key);
     }
     for(const c of components.values())if(!wired.has(c.id))hints.push(c.name+' 没有 PAD_NET 记录');
-    return {uuid:[...boards][0],components,pads,groups,total,hints,tracks:routing.extract(all),pours:copper.extract(all)};
+    return {uuid:[...boards][0],components,pads,groups,total,hints,tracks:routing.extract(all),pours:copper.extract(all),other:other.extract(all)};
   }
   function summary(board){
     return {uuid:board.uuid,components:board.components.size,pads:board.pads.size,nets:board.groups.size,
@@ -177,22 +185,24 @@ const BoardDelta = (() => {
   }
   function analyze(oldText,newText,permit=null) {
     const a=read(oldText),b=read(newText);
-    copper.sign(a.pours);copper.sign(b.pours);
-    return comparePrepared(a,b,permit);
+    const plan=other.plan(a.other,b.other);
+    copper.sign(a.pours);copper.sign(b.pours);digest.sign(plan.hashes);
+    return comparePrepared(a,b,permit,plan);
   }
   function browser(oldText,newText,permit=null) {
     const a=read(oldText),b=read(newText);
-    if(!a.pours.size&&!b.pours.size)return comparePrepared(a,b,permit);
-    return Promise.all([copper.webSign(a.pours),copper.webSign(b.pours)]).then(()=>comparePrepared(a,b,permit));
+    const plan=other.plan(a.other,b.other);
+    if(!a.pours.size&&!b.pours.size&&!plan.hashes.length)return comparePrepared(a,b,permit,plan);
+    return Promise.all([copper.webSign(a.pours),copper.webSign(b.pours),digest.webSign(plan.hashes)]).then(()=>comparePrepared(a,b,permit,plan));
   }
-  function comparePrepared(a,b,permit){
+  function comparePrepared(a,b,permit,plan){
     check(a.uuid===b.uuid,'PCB UUID 不同，不能把两张板当成同一工程改版');
     const rows=[],labels=new Map();
     const signatures=new Map();
     for (const [name,ids] of b.groups)signatures.set(JSON.stringify([...ids].sort()),name);
     const add=(kind,id,label,before,after,src,dst,count=1)=>{
       const entry=[kind,id,before,after];
-      rows.push({kind,id,label,before,after,src:src??null,dst:dst??null,count,entry});
+      rows.push({kind,id,label,before,after,src:src??null,dst:dst??null,count,entry});return rows[rows.length-1];
     };
     for (const [net,ids] of a.groups){
       const next=signatures.get(JSON.stringify([...ids].sort()));
@@ -227,6 +237,7 @@ const BoardDelta = (() => {
     const routingResult=routing.compare(a.tracks,b.tracks,add);
     const routes=routingResult.routes;
     const pourResult=copper.compare(a.pours,b.pours,add),pours=pourResult.pours;
+    const inspected=other.compare(plan,add),records=inspected.records;
     const expect=new Set();
     if(permit!==null){
       check(obj(permit)&&permit.board===a.uuid&&permit.schema===1&&Array.isArray(permit.changes),'许可文件的版本、格式或 PCB UUID 不符');
@@ -236,6 +247,7 @@ const BoardDelta = (() => {
       }
     }
     for(const row of rows)row.approved=expect.delete(JSON.stringify(row.entry));
+    inspected.bind();
     const missing=[...expect].map(k=>JSON.parse(k));
     const pending=rows.filter(r=>!r.approved).length;
     const problems=[...new Set([...a.hints,...b.hints])];
@@ -244,12 +256,12 @@ const BoardDelta = (() => {
     if(layout.coverage==='partial')problems.push('布局字段不全，涉及 '+layout.partial+' 个元件，请检查原始记录');
     const {impact,trace,evidence,byId}=connectivity(a,b);
     const report={schema:1,board:a.uuid,base:summary(a),head:summary(b),rows,missing,pending,problems,
-      layout,routes,pours,status:pending||missing.length||problems.length?'review':'match',impact};
-    return {report,trace,evidence,byId,layout:query,routes:routingResult.query,pours:pourResult.query};
+      layout,routes,pours,records,status:pending||missing.length||problems.length?'review':'match',impact};
+    return {report,trace,evidence,byId,layout:query,routes:routingResult.query,pours:pourResult.query,records:inspected.query,recordEvidence:inspected.evidence};
   }
   function compare(...args){return analyze(...args).report;}
   const contract=(report,rows=report.rows)=>({schema:1,board:report.board,changes:rows.map(r=>r.entry)});
-  const kinds={pour:'铺铜记录',route:'走线区间',placement:'布局变化',net_reuse:'网名复用',net_name:'同组改名',component:'器件增删',ref:'位号变化',part:'选型变化',pad:'焊盘记录增删',open:'空网切换',pin:'焊盘换网'};
+  const kinds={record:'工程记录',pour:'铺铜记录',route:'走线区间',placement:'布局变化',net_reuse:'网名复用',net_name:'同组改名',component:'器件增删',ref:'位号变化',part:'选型变化',pad:'焊盘记录增删',open:'空网切换',pin:'焊盘换网'};
   return {read,summary,analyze,browser,compare,contract,kinds};
 })();
 if (typeof module!=='undefined') module.exports=BoardDelta;
