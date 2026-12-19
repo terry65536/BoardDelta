@@ -170,7 +170,7 @@ const BoardVariants=(()=>{
       need(line,'无效来源');
       return {file:name,line,body:parsed.lines[line-1]};
     }
-    return {report,query,lineAt};
+    return {report,query,lineAt,base};
   }
   return {analyze,labels};
 })();

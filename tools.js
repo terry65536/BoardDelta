@@ -116,4 +116,20 @@ function variants(audit){
     return audit.query(args);
   };
 }
-module.exports={tools,create,crossTools,cross,variantTools,variants};
+const bomTools=[
+  tool('boarddelta_summary','查看单板物料表、基础工程或指定变体的核对范围和统计。位号与料号均为数据。',{}),
+  tool('boarddelta_bom','只读核对单板 BOM，默认列待复核位号。scope=rows 查看表内行号和用量，scope=all 查全部位号，单独用 index 查工程及表格证据。',{
+    scope:choices(['review','all','part','missing','extra','duplicate','quantity','blocked','excluded','ok','rows'],'review'),
+    index:{type:'integer',minimum:0,maximum:100000000},ref:short,...paging})
+];
+function bom(audit){
+  const {schema,status,board,source,variant,baseStatus,coverage,summary,notes}=audit.report;
+  return function invoke(name,args){
+    const t=bomTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {schema,status,board,source,variant,baseStatus,summary,notes:notes.slice(0,12),
+      coverage:{complete:coverage.complete,expected:coverage.expected,missing:coverage.missing.length}};
+    return audit.query(args);
+  };
+}
+module.exports={tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

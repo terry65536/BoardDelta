@@ -4,7 +4,7 @@
 const BoardCheck=(()=>{
   const digest=typeof module==='undefined'?BoardDigest:require('./digest');
   const fields=['Designator','Device','Footprint','Value','Manufacturer Part','Supplier Part'];
-  const attrs=new Set([...fields,'Unique ID','Convert to PCB']);
+  const attrs=new Set([...fields,'Unique ID','Convert to PCB','Add into BOM']);
   const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   const text=x=>typeof x==='string'&&x.trim().length>0;
   const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -12,7 +12,7 @@ const BoardCheck=(()=>{
   function parse(file,kind){
     const {name,raw}=file;
     let doc=null,uuid=null;
-    const entries=new Map(),documents=new Map(),devices=new Map(),items=[],notes=[],ignored=[];
+    const entries=new Map(),documents=new Map(),devices=new Map(),footprints=new Map(),items=[],notes=[],ignored=[];
     const bad=(i,m)=>name+' · L'+i+'　'+m;
     const lines=raw.replace(/^\uFEFF/,'').split(/\r?\n/);
     for(let n=0;n<lines.length;n++){
@@ -51,7 +51,7 @@ const BoardCheck=(()=>{
       }
       need(doc,bad(line,'文档头缺失'));
       if(h.type==='DELETE_DOC')throw Error(bad(line,'存在整文档删除标记，请提供整理后的日志'));
-      if(kind!=='VARIANT'&&!(doc.docType===kind&&['COMPONENT','ATTR','META'].includes(h.type)||doc.docType==='DEVICE'&&h.type==='META'))continue;
+      if(kind!=='VARIANT'&&!(doc.docType===kind&&['COMPONENT','ATTR','META'].includes(h.type)||['DEVICE','FOOTPRINT'].includes(doc.docType)&&h.type==='META'))continue;
       need(text(h.id)&&Number.isSafeInteger(h.ticket)&&h.ticket>=0&&(v===''||obj(v)),bad(line,'记录 ID、版本或正文无效'));
       const key=JSON.stringify([doc.docType,doc.uuid,h.type,h.id]),old=entries.get(key),client=String(doc.client??'');
       if(old&&h.ticket===old.ticket&&client===old.client){
@@ -68,7 +68,10 @@ const BoardCheck=(()=>{
     const components=new Map(),metadata=[];
     const live=[...entries.values()].filter(r=>r.v!=='');
     for(const r of live){
-      if(r.doc==='DEVICE'){
+      if(r.doc==='FOOTPRINT'){
+        // Repeated META records with different identities have no unique label.
+        footprints.set(r.uuid,footprints.has(r.uuid)?null:r);
+      }else if(r.doc==='DEVICE'){
         need(!devices.has(r.uuid)&&obj(r.v.attributes??{}),bad(r.line,'器件属性重复或格式无效'));
         devices.set(r.uuid,r);
       }else if(r.type==='META')metadata.push(r);
@@ -116,7 +119,7 @@ const BoardCheck=(()=>{
       if(!skip&&text(ref)&&ref.includes('?'))item.alerts.push('待分配位号');
       items.push(item);
     }
-    return {name,uuid,title,items,ignored,notes,lines,devices,board:meta.board||null,schematic:meta.schematic||null};
+    return {name,uuid,title,items,ignored,notes,lines,devices,footprints,board:meta.board||null,schematic:meta.schematic||null};
   }
   function scope(pcb,sheets,idx){
     const found=new Set(sheets.map(s=>s.uuid)),schemes=new Set(sheets.map(s=>s.schematic).filter(Boolean));
@@ -261,7 +264,11 @@ const BoardCheck=(()=>{
       need(t,'未找到页面内器件定义');
       return {file:t.file,line:t.line,body:byPage.get(page).lines[t.line-1]};
     }
-    return {report,query,lineAt,deviceAt,deviceLine};
+    function footprintAt(page,id){
+      const sheet=byPage.get(page),r=sheet?.footprints.get(id);
+      return text(r?.v?.title)?{title:r.v.title,file:sheet.name,line:r.line}:null;
+    }
+    return {report,query,lineAt,deviceAt,deviceLine,footprintAt};
   }
   return {analyze,fields,variantRecords:file=>parse(file,'VARIANT')};
 })();

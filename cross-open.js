@@ -1,9 +1,8 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),core=require('./cross');
 const stop=message=>{throw Error(message)};
-function open(files,variants=false){
-  const analyze=variants?require('./variants').analyze:core.analyze;
-  if(!files.length)return analyze(variants?require('./variant-cases').example():require('./cross-cases').example());
+function inputFiles(files,variants=false){
+  if(!files.length)return variants?require('./variant-cases').example():require('./cross-cases').example();
   let total=0;
   function read(p){
     const s=fs.lstatSync(p);
@@ -27,9 +26,14 @@ function open(files,variants=false){
     const pages=list(folder,/\.esch2$/i);
     if(pages.length>256)stop('原理图页数超过 256');
     const extra=variants?[single(list(folder,/\.evar$/i),'装配变体文件')]:[];
-    return analyze([idx,read(pcb),...pages.map(read),...extra.map(read)]);
+    return [idx,read(pcb),...pages.map(read),...extra.map(read)];
   }
   if(files.length>(variants?259:258)||files.some(f=>!/\.(?:eprj3|epcb2|esch2)$/i.test(f)&&!(variants&&/\.evar$/i.test(f))))stop('需要 .epcb2、.esch2 和可选 .eprj3 文件，变体模式还需要 .evar');
-  return analyze(files.map(read));
+  return files.map(read);
 }
+function open(files,variants=false){
+  const analyze=variants?require('./variants').analyze:core.analyze;
+  return analyze(inputFiles(files,variants));
+}
+open.inputFiles=inputFiles;
 module.exports=open;

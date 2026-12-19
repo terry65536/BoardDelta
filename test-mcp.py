@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--variants':
+            if args[0]=='--bom':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_bom'}
+            elif args[0]=='--variants':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_variants'}
             elif args[0]=='--cross':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_cross'}
@@ -187,9 +189,27 @@ async def collision(call):
     assert (await call('variants',scope='blocked'))['total']==2
     assert (await call('variants',scope='delta'))['total']==0
 
+async def bom(call):
+    s=await call('summary')
+    assert s['summary']['quantityRows']==1 and s['summary']['counts']['duplicate']==1
+    assert (await call('bom',scope='rows',offset=2,limit=1))['items'][0]['unique']==3
+    assert (await call('bom',ref='C1'))['items'][0]['kind']=='part'
+    assert (await call('bom',index=0))['project'][0]['fields']['sku']['value']=='C-0421'
+    assert (await call('bom',scope='duplicate'))['items'][0]['lines']==[3,7]
+    for bad in [dict(path='other'),dict(limit=51),dict(index=200),dict(index=0,ref='C1'),dict(scope='rows',ref='C1')]:
+        await call('bom',True,**bad)
+
+async def bom_variant(call):
+    assert (await call('summary'))['variant']['uuid']=='v-port'
+    assert (await call('bom',scope='blocked'))['total']==2
+    assert (await call('bom',scope='part'))['total']==2
+    assert (await call('bom',index=0))['project'][0]['fields']['sku']['source']=='VARIANT DEVICE'
+
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--bom'],bom)
+    await session(['--bom',samples/'Orbit-clean.tsv','--variant=v-port',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2',samples/'Orbit.evar'],bom_variant)
     await session(['--variants'],variants)
     await session(['--variants',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2',samples/'Duplicate.evar'],collision)
     await session(['--cross'],cross)
@@ -214,5 +234,5 @@ async def main():
     await session([samples/'base.epcb2',samples/'missing.epcb2',samples/'intent.json'],missing)
 
 if __name__=='__main__':
-    asyncio.run(asyncio.wait_for(main(),timeout=110))
+    asyncio.run(asyncio.wait_for(main(),timeout=185))
 
