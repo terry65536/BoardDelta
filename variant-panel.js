@@ -1,5 +1,5 @@
 'use strict';
-function variantPanel($,esc,download,transfer){
+function variantPanel($,esc,download,transfer,useBom){
   const labels=BoardVariants.labels;
   const names={Device:'器件 ID',Footprint:'封装',Value:'标称值','Manufacturer Part':'制造商料号','Supplier Part':'供应商料号'};
   const input=[['vevar','.evar'],['vsch','.esch2'],['vpcb','.epcb2'],['vidx','.eprj3']];
@@ -65,6 +65,7 @@ function variantPanel($,esc,download,transfer){
   function plan(){
     if(!report)return;
     const id=$('#vplan').value;
+    $('#vbom').disabled=!report.variants[Number(id)];
     const all=report.rows.filter(t=>planMatch(t,id));
     const count=all.filter(t=>t.kind!=='same').length;
     $('#vtotal').textContent=report.variants.length+' 个方案　'+all.length+' 条 · '+count+' 待查　基础'+({match:'一致',review:'需复核',partial:'未读全'})[report.baseline.status];
@@ -160,6 +161,7 @@ function variantPanel($,esc,download,transfer){
     $('#vsource').hidden=false;$('#vsource').scrollIntoView({block:'nearest'});
   };
   $('#vclose').onclick=close;
+  $('#vbom').onclick=()=>{const p=report?.variants[Number($('#vplan').value)];if(p)return useBom(files,p.uuid)};
   $('#vbase').onclick=()=>{if(report)transfer(files.filter(t=>!/\.evar$/i.test(t.name)))};
   $('#vsave').onclick=()=>{if(active)download('boarddelta-variant-item.json',{board:report.board,file:report.file,coverage:report.coverage,item:active})};
   $('#vjson').onclick=()=>{if(report)download('boarddelta-variants.json',report)};

@@ -85,8 +85,8 @@ const BoardBom=(()=>{
         }
       }
       function check(ref,candidates,indices,rowOnly=false){
-        const alerts=[],diff=[],single=candidates.length===1?candidates[0]:null;
-        const all=[...new Set(indices)],row=all.length===1?lines[all[0]]:null;
+        const alerts=[],diff=[],discrepancies=[],single=candidates.length===1?candidates[0]:null;
+        const all=[...new Set(indices)];
         const duplicate=indices.length>1;
         const badQuantity=all.some(i=>lines[i].qtyIssue);
         if(rowOnly)alerts.push('没有可使用的位号');
@@ -97,22 +97,27 @@ const BoardBom=(()=>{
         if(!rowOnly&&!candidates.length&&!project.coverage.complete)alerts.push('原理图不完整，不能判定多料');
         if(all.some(i=>lines[i].warnings.length))alerts.push('物料表行存在待查标记');
         if(badQuantity)alerts.push('表内数量与该行去重后的位号数不符或数量无效');
-        if(row&&single&&!single.omit&&!duplicate&&!single.warnings.length){
+        if(single&&!single.omit&&!single.warnings.length)for(const index of all){
+          const bad=[];
           for(const field of Object.keys(compare)){
-            const got=row.values[field];if(got===null)continue;
+            const got=lines[index].values[field];if(got===null)continue;
             const exp=single.fields[field]?.value;
             if(!got&&!exp)continue;
             if(field==='pkg'&&got&&got===single.footprint?.title)continue;
-            if(!exp||!got)alerts.push(table.names[field]+' 缺值，无法核实');
-            else if(exp!==got)diff.push(field);
+            if(!exp||!got){
+              const msg=table.names[field]+' 缺值，无法核实';
+              if(!alerts.includes(msg))alerts.push(msg);
+            }
+            if(exp!==got){bad.push(field);if(!diff.includes(field))diff.push(field)}
           }
+          if(bad.length)discrepancies.push({index,fields:bad});
         }
         const kind=rowOnly?'blocked':duplicate?'duplicate':
           !candidates.length?project.coverage.complete?'extra':'blocked':
           !single||single.warnings.length?'blocked':single.omit?all.length?'blocked':'excluded':
           !all.length?'missing':diff.length?'part':badQuantity?'quantity':alerts.length?'blocked':'ok';
         items.push({index:-1,ref,kind,lines:all,mentions:indices.length,candidates:candidates.map(t=>t.baseIndex),
-          diff,alerts,badQuantity});
+          diff,discrepancies,alerts,badQuantity});
       }
       for(const ref of new Set([...expected.keys(),...dest.keys()]))check(ref,expected.get(ref)||[],dest.get(ref)||[]);
       for(const line of lines)if(!line.unique)check(null,[],[line.index],true);
@@ -137,6 +142,7 @@ const BoardBom=(()=>{
       };
       function lineAt(index,field){
         const item=find(index),e=byId.get(item.candidates[0]);
+        if(field==='pkgTitle'&&item.candidates.length===1&&e.footprint)return base.footprintLine(project.rows[e.baseIndex].left.uuid,e.fields.pkg.value);
         need(item.candidates.length===1&&Object.hasOwn(compare,field)&&e.fields[field],'缺少唯一可查字段');
         if(e.fields[field].source==='VARIANT DEVICE')return va.lineAt(e.override[0].index,'after');
         return base.lineAt(e.baseIndex,'left',compare[field]);

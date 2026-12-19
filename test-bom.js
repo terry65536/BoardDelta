@@ -46,6 +46,8 @@ test('defensive expansion, duplicates inside a row, explicit exclusion, non-inte
   assert.deepEqual(tab.expand('R01-R03; C2~4，U1 U2、D1').refs,['R01','R02','R03','C2','C3','C4','U1','U2','D1']);
   for(const t of ['R1-C2','R5-R2','R1-R99999','R01-R3','??','R001-R0002'])assert.equal(tab.expand(t).errors.length,1);
   const dup=run('Ref,Quantity,MPN\n"R1,R1",2,RES-10K\nC1,0.5,CAP-100N\n,1,unknown');
+  const mixed=run('Ref,Quantity,MPN\nC1,1,CAP-100N\nC1,1,OLD');
+  assert.deepEqual(find(mixed,'C1').discrepancies,[{index:1,fields:['mpn']}]);
   assert.equal(find(dup,'R1').kind,'duplicate');assert.equal(dup.report.summary.quantityRows,3);
   assert.equal(find(dup,null).kind,'blocked');
   const dnp=run('Ref,Quantity,MPN,DNP\nC1,1,CAP-100N,yes\nU1,1,REG-33,no');

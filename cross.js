@@ -268,7 +268,12 @@ const BoardCheck=(()=>{
       const sheet=byPage.get(page),r=sheet?.footprints.get(id);
       return text(r?.v?.title)?{title:r.v.title,file:sheet.name,line:r.line}:null;
     }
-    return {report,query,lineAt,deviceAt,deviceLine,footprintAt};
+    function footprintLine(page,id){
+      const t=footprintAt(page,id);
+      need(t,'当前页找不到唯一的封装名称');
+      return {file:t.file,line:t.line,body:byPage.get(page).lines[t.line-1]};
+    }
+    return {report,query,lineAt,deviceAt,deviceLine,footprintAt,footprintLine};
   }
   return {analyze,fields,variantRecords:file=>parse(file,'VARIANT')};
 })();

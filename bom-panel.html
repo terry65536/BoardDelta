@@ -1,0 +1,41 @@
+<main id="bm">
+  <div class="line btop"><h1>物料表核对</h1><div class="line">
+    <select id="bcase" aria-label="物料表示例"><option value="errors">示例 · 错料、漏项与数量</option><option value="clean">示例 · 一致的分组表</option><option value="plan">示例 · 核对便携版</option><option value="custom">示例 · 自定义列名</option><option value="blank">我的工程</option></select>
+    <button id="bclear">清空文件</button>
+  </div></div>
+  <div id="bfiles">
+    <label><input type="file" id="bfolder" webkitdirectory multiple><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11zM7 12h10m-10 3h6"/></svg><span>工程目录<b id="bprojectName"></b></span><i>选择</i></label>
+    <label><input type="file" id="btable" accept=".csv,.tsv"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11"/></svg><span>单板 CSV / TSV<b id="bfileName"></b></span><i>选择</i></label>
+    <label class="bselect"><span>核对方案<select id="bplan" aria-label="核对方案"><option value="">基础设计</option></select></span></label>
+  </div>
+  <div class="bopts">
+    <details id="bmanual"><summary>逐项选择工程文件</summary><div class="binputs">
+      <label>原理图 · 可多选<input id="bsch" type="file" accept=".esch2" multiple></label><label>PCB<input id="bpcb" type="file" accept=".epcb2"></label>
+      <label>工程索引 · 可选<input id="bidx" type="file" accept=".eprj3"></label><label>装配变体 · 可选<input id="bevar" type="file" accept=".evar"></label></div>
+      <p id="bsourceFiles"></p>
+    </details>
+    <details id="bmap" hidden><summary id="bmapTitle">列映射</summary><div id="bmapBody" class="binputs"></div>
+      <div class="line"><small>位号、单板数量必选。至少映射一列料号，未映射的字段不参与核对。</small><button id="bapply">应用列映射</button></div></details>
+  </div>
+  <div id="bmsg" role="status" hidden></div>
+  <div id="bresult" hidden>
+    <div id="bsummary"></div>
+    <div id="bnotes" hidden></div>
+    <div id="bdesk">
+      <div class="bbox bside"><div class="line bpad"><h2>位号清单</h2><select id="bscope" aria-label="筛选核对结果"></select></div>
+        <div class="bsearch"><input type="search" id="bfind" aria-label="查找位号或料号" placeholder="查找位号或料号"></div>
+        <div id="bitems"></div>
+        <div class="line bpad bpages"><small id="brange"></small><div><button id="bprev" aria-label="上一页位号">‹</button> <button id="bnext" aria-label="下一页位号">›</button></div></div>
+      </div>
+      <div class="bbox bright">
+        <div id="bhero"></div>
+        <div id="bdiff"></div>
+        <div id="bwarn"></div>
+        <div id="brow"></div>
+        <div id="bproof" class="bpad line"><small>点行号查看原文</small><button id="bone">导出单项证据</button></div>
+        <div id="braw" hidden><div class="line"><b id="borigin"></b><button id="bclose">收起原文</button></div><pre id="bsrc" tabindex="0"></pre></div>
+      </div>
+    </div>
+    <div class="line bend"><small>按每块板的位号核对。需核实项和未映射字段请另行检查。</small><div class="line"><button id="bjson">完整报告 JSON</button><button id="bprint" class="ok">导出复核单</button></div></div>
+  </div>
+</main>

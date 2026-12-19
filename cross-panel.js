@@ -13,17 +13,14 @@ function crossPanel($,esc,download){
   const src=c=>c?esc(c.file)+' · L'+c.line:'未配对';
   const tags=r=>'<span class="xb '+r.kind+'">'+kinds[r.kind]+'</span>';
   let rep=null,audit=null,active=null,list=[],offset=0,scope='review',generation=0,chosen=[[],[],[]];
-  function switchPanel(show){
-    $('#vc').hidden=true;$('#goVar').setAttribute('aria-pressed','false');
-    $('#xc').hidden=!show;$('#boardMain').hidden=show;
-    $('#goCross').setAttribute('aria-pressed',String(show));$('#goBoard').setAttribute('aria-pressed',String(!show));
+  const modes=[['goBom','bm'],['goVar','vc'],['goCross','xc'],['goBoard','boardMain']];
+  function switchPanel(panel){
+    for(const [btn,id] of modes){
+      $('#'+id).hidden=id!==panel;
+      $('#'+btn).setAttribute('aria-pressed',String(panel===id));
+    }
   }
-  $('#goVar').onclick=()=>{
-    $('#vc').hidden=false;$('#xc').hidden=$('#boardMain').hidden=true;
-    $('#goCross').setAttribute('aria-pressed','false');$('#goBoard').setAttribute('aria-pressed','false');$('#goVar').setAttribute('aria-pressed','true');
-  };
-  $('#goCross').onclick=()=>switchPanel(true);
-  $('#goBoard').onclick=()=>switchPanel(false);
+  for(const [btn,id] of modes)$('#'+btn).onclick=()=>switchPanel(id);
   function msg(t,err=false){
     audit=null;rep=null;active=null;list=[];closeSource();$('#xresult').hidden=true;
     $('#xmsg').hidden=!t;$('#xmsg').className=err?'xerr':'';
@@ -168,6 +165,6 @@ function crossPanel($,esc,download){
     init('blank');
     const group=ext=>files.filter(t=>t.name.toLowerCase().endsWith(ext)).map(t=>new File([t.raw],t.name,{type:'text/plain'}));
     chosen=[group('.esch2'),group('.epcb2'),group('.eprj3')];
-    labels();render(files);switchPanel(true);
+    labels();render(files);switchPanel('xc');
   };
 }

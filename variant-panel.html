@@ -1,4 +1,4 @@
-<main id="vc">
+<main id="vc" hidden>
   <div class="line vt"><h1>装配变体核对</h1><div class="line">
     <select id="vcase" aria-label="装配案例">
       <option value="mix">示例 · 两种装配方案</option><option value="collision">示例 · 同一元件重复覆盖</option>
@@ -16,7 +16,7 @@
   <div id="vmsg" role="status" hidden></div>
   <div id="vresult" hidden>
     <div class="line vchoose"><div class="line"><b>当前方案</b><select id="vplan" aria-label="装配方案"></select></div>
-      <div class="line"><small id="vtotal"></small><button id="vbase">联查基础图板 ↗</button></div></div>
+      <div class="line"><small id="vtotal"></small><button id="vbom">核对此方案 BOM ↗</button><button id="vbase">联查基础图板 ↗</button></div></div>
     <div id="vwarn" hidden></div>
     <div id="vdesk">
       <div class="vbox vle">
