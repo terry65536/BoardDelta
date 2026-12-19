@@ -5,6 +5,11 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--compare-replay'){
+    const audit=require('./replay-pair-open')(args.slice(1));
+    fs.writeFileSync(file,require('./draft-xlsx').replayPair(audit.report),{flag:'wx'});
+    console.log('已创建双档对照表 '+file+'。原件未修改。');return;
+  }
   if(args[0]==='--replay'){
     const audit=require('./replay-open')(args.slice(1));
     fs.writeFileSync(file,require('./draft-xlsx').rescue(audit.rescue),{flag:'wx'});

@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--replay':
+            if args[0]=='--compare-replay':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_compare_replay'}
+            elif args[0]=='--replay':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_replay'}
             elif args[0]=='--rescue':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_rescue'}
@@ -239,6 +241,21 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def pair_stock(call):
+    m=await call('summary')
+    assert m['summary']['reason']=='stock' and m['left']['boards'] is None and m['right']['boards']==4
+    assert (await call('compare_replay',kind='reserve',line=7))['items'][0]['before']==0
+    assert (await call('compare_replay',scope='cross',limit=2))['nextOffset']==2
+    assert (await call('compare_replay',scope='steps',lot='B'))['items'][0]['after']==1
+    await call('compare_replay',True,scope='cross',lot='B')
+    await call('compare_replay',True,apply=True)
+async def pair_counts(call):
+    assert (await call('summary'))['summary']['reason']=='observations'
+    assert (await call('compare_replay',scope='cross'))['total']==0
+    assert (await call('compare_replay',kind='count',sku='P-8812'))['total']==2
+    assert (await call('compare_replay',scope='steps',lot='A'))['items'][0]['delta']==1
+    await call('compare_replay',True,scope='lots',kind='cap')
 
 async def replay_ready(call):
     m=await call('summary')
@@ -560,6 +577,12 @@ async def main():
             path=Path(tmp)/name
             subprocess.check_output(['node','export-replay.js',path,'--rescue','--case=wrong','--reserve=L7:'+str(amount)],cwd=BASE)
             await session(['--replay',path],probe)
+        await session(['--compare-replay',Path(tmp)/'缺料.json',Path(tmp)/'完成.json'],pair_stock)
+        alt=Path(tmp)/'混合.json'
+        pairfile=Path(tmp)/'双档.json'
+        subprocess.check_output(['node','export-replay.js',alt,'--rescue','--case=mixed','--reserve=L7:1'],cwd=BASE)
+        subprocess.check_output(['node','export-replay.js',pairfile,'--compare-replay',Path(tmp)/'完成.json',alt],cwd=BASE)
+        await session(['--compare-replay',pairfile],pair_counts)
         snapshot=Path(tmp)/'交接中.json'
         patch=Path(tmp)/'甲班修订.xlsx'
         for dest,mode in [(snapshot,'session'),(patch,'3')]:

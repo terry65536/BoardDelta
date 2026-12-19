@@ -372,6 +372,35 @@ const BoardDraftExcel=(()=>{
         moveHeaders,moveWidths,moveRows(estimateMoves),['合计','','','','','',s.estimateQty],6)],...extra
     ]);
   }
+  function replayPair(r){
+    ok(r?.schema==='boarddelta.replay-compare/1','请使用双档复盘对照结果');
+    const api=typeof module==='undefined'?BoardReplayPair:require('./replay-pair');
+    const v=n=>n??'',sub=r.board.title+'   ·   基准 A '+r.left.caseId.slice(0,12)+'   ·   对照 B '+r.right.caseId.slice(0,12);
+    const stat=t=>[api.statusText[t.status],v(t.boards),v(t.held),v(t.transferred),v(t.withdrawn),t.missing,t.bestMissing];
+    const titles=['可行性','预计板数','预计持有件数','调剂件数','补领件数','仍缺','最乐观缺口'];
+    const widths=[18,16,20,16,16,14,20];
+    return assemble([
+      ['对照结论',sheet('01    双档复盘    /    输入变化 '+r.changes.length+' 条',sub,r.summary.explanation,
+        ['档案',...titles],[23,...widths],[['基准 A',...stat(r.left)],['对照 B',...stat(r.right)]],null,2)],
+      ['输入变化',sheet('02    变动记录',sub,
+        '差值为对照 B 减基准 A。不适用表示该档没有对应的输入行。未复点表示尚未核实，0 表示确认无可用量。',
+        ['类型','批次','库存原行','库位','料号','基准 A','对照 B','差值'],[20,18,15,18,24,19,19,14],
+        r.changes.map(t=>[api.names[t.kind],v(t.lot),'L'+t.line,t.location,t.sku,api.quantity(t,true),api.quantity(t,false),v(t.delta)]),null,7)],
+      ['交叉试算',sheet('03    调出上限与仓余复点',sub,
+        r.cross.length?'使用同一组独立实点。交叉组合仅供判断模型内影响，不是现场记录。不可行时预计数留空。':r.summary.explanation,
+        ['上限来源','复点来源',...titles],[16,16,...widths],
+        r.cross.map(t=>[t.caps,t.stock,...stat(t)]),null,3)],
+      ['批次对照',sheet('04    各批可配板数',sub,'各档保产目标分别按该批当前和原试算板数的较大值计算。横向对比时仅在两侧均可行时列出差值。',
+        ['批次','A 当前','B 当前','A 目标','B 目标','A 预计','B 预计','增减块数'],[21,16,16,16,16,16,16,17],
+        r.lots.map(t=>[t.lot,t.currentLeft,t.currentRight,t.goalLeft,t.goalRight,v(t.left),v(t.right),v(t.delta)]),null,7)],
+      ['保产步骤',sheet('05    同路径数量对照',sub,'按库存原行、方式、来源与接收批次比较。不可行时数量留空。可行但没有这条路径时记为 0。两档步骤不可相加。',
+        ['方式','原行','料号','库位','来源','接收批次','A 件数','B 件数','增减件数'],[14,14,24,16,18,18,15,15,16],
+        r.steps.map(t=>[t.kind==='stock'?'补领':'调剂','L'+t.line,t.sku,t.location,t.from??'仓余',t.to,v(t.before),v(t.after),v(t.delta)]),null,8)],
+      ['物料缺口',sheet('06    各料号需要补足的件数',sub,'按两个输入档案各自重算，不能直接当作采购数。复盘不能证明实际库存或交接事实。',
+        ['料号','A 需求缺口','B 需求缺口','A 纠偏后缺','B 纠偏后缺','A 仍缺','B 仍缺'],[24,18,18,18,18,16,16],
+        r.materials.map(t=>[t.sku,t.needLeft,t.needRight,t.gapLeft,t.gapRight,t.missingLeft,t.missingRight]),null,6)]
+    ]);
+  }
   function rescue(r){
     ok(r?.schema==='boarddelta.rescue/1','请使用保产补料试算报告');
     const s=r.summary,sub=r.board.title+'   ·   方案 '+r.proposalId.slice(0,12)+'   ·   实点 '+s.count+' 件   ·   当前 '+s.current+' 块';
@@ -548,6 +577,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer,reconcile,correct,rescue};
+  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer,reconcile,correct,rescue,replayPair};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;

@@ -70,7 +70,8 @@ const BoardReplay=(()=>{
     const run=rescue.analyze(correction,observed,verified);
     // Strictly round-trip every allowed field, including row order and nulls.
     ok(dig.canonical(record(p,run))===dig.canonical(data),'复盘记录有多余字段、缺项或顺序不符');
-    return {run,observed,correction:correction.report};
+    const evaluate=checked=>rescue.analyze(correction,observed,new Map(checked)).report;
+    return {run,observed,correction:correction.report,evaluate};
   }
   // Only the quantities and identifiers shown by this tool enter the reproduction check.
   function result(run){
@@ -107,7 +108,7 @@ const BoardReplay=(()=>{
     ok(await webHash(result(proof.run))===doc.expected,'重算结果与导出时不一致，未展示结果');
     return audit(doc,p,proof);
   }
-  function audit(doc,p,{run,observed,correction}){
+  function audit(doc,p,{run,observed,correction,evaluate}){
     const z=run.report,s=z.summary,at=observed.summary;
     const lots=z.lots.map((j,i)=>({...j,before:observed.lots[i].before}));
     const origin=observed.steps.map(step=>({...step,phase:'initial'}));
@@ -151,11 +152,12 @@ const BoardReplay=(()=>{
         (sku===undefined||t.sku===sku)&&(line===undefined||t.line===line));
       return {status:z.status,scope,total:list.length,offset,items:list.slice(offset,offset+limit),nextOffset:offset+limit<list.length?offset+limit:null};
     }
-    return {report,query,rescue:run.report};
+    return {report,query,rescue:run.report,evaluate};
   }
   const marker='<'+'script id="boarddelta-replay" type="application/json">';
-  function parse(text){
-    ok(typeof text==='string'&&size(text)<=max+2*1024*1024,'复盘文件为空或过大');
+  function parse(text,pair=false){
+    const bound=pair?max*2+2048:max;
+    ok(typeof text==='string'&&size(text)<=bound+2*1024*1024,'复盘文件为空或过大');
     let raw=text.replace(/^\uFEFF/,'').trim();
     if(raw.startsWith('<')){
       const start=raw.indexOf(marker),end=raw.indexOf('<'+'/script>',start+marker.length);
@@ -163,11 +165,11 @@ const BoardReplay=(()=>{
       raw=raw.slice(start+marker.length,end);
     }
     let doc;try{doc=JSON.parse(raw)}catch{throw Error('无法读取复盘数据')}
-    ok(size(JSON.stringify(doc))<=max,'复盘数据超过 16 MiB');return doc;
+    ok(size(JSON.stringify(doc))<=bound,'复盘数据过大');return doc;
   }
   function page(template,doc){
     const encoded=JSON.stringify(doc).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
-    ok(size(encoded)<=max,'复盘数据超过 16 MiB');
+    ok(size(encoded)<=(doc?.schema==='boarddelta.replay-pair/1'?max*2+2048:max),'复盘数据过大');
     return template.replace('@@REPLAY_'+'INPUT@@',()=>encoded);
   }
   return {record,save,webSave,open,webOpen,parse,page};

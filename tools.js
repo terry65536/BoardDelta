@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const replayPairTools=[
+  tool('boarddelta_summary','同一调剂方案的双档复盘。A 是基准，B 是对照。先看两档可行性、差异分类和交叉试算结论。null 表示没有预计值，不可按零处理。',{}),
+  tool('boarddelta_compare_replay','只读查询 changes 输入变化、cross 整组交叉试算、steps 保产步骤、lots 批次或 materials 缺口。实点不同时不混用上限和复点。仅为模型内的条件比较。',{
+    scope:choices(['changes','cross','steps','lots','materials'],'changes'),kind:{type:'string',enum:['count','cap','reserve']},lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+];
+function replayPair(audit){
+  const {schema,status,pairId,planId,proposalId,board,left,right,summary}=audit.report;
+  return function invoke(name,args){
+    const t=replayPairTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,pairId,planId,proposalId,board,left,right,summary}:audit.query(args);
+  };
+}
 const replayTools=[
   tool('boarddelta_summary','离线复盘五阶段。原实领、原试算和独立实点用于对照，恢复试算和保产补料是从独立实点出发的两套假设。空白表示无法给出结果。',{}),
   tool('boarddelta_replay','只读复盘。differences 为实点差异，remaining 为保产后的预计差异，未达标时无预计值。steps 可指定 initial、restore 或 rescue，另有 lots、rows、stock、sources 与 materials。',{
@@ -339,4 +352,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
