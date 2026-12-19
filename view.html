@@ -1,0 +1,129 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:;connect-src 'none';base-uri 'none'; form-action 'none'">
+<title>板差 · PCB 改版核对</title><style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 "Microsoft YaHei",system-ui,sans-serif;color:#132c3b;background:#f2f6f6}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer;border:1px solid #ccd8dc;border-radius:7px;background:white;padding:9px 14px}button:hover,select:hover{border-color:#098679}button:disabled{opacity:.42;cursor:default}button.ok{color:white;background:#047665;border-color:#047665}header{background:#0d2631;color:white;padding:20px max(4vw,calc((100vw - 1180px)/2));display:flex;align-items:center;gap:16px}header b{font-size:23px}header span{color:#98c9c8;font:14px monospace}header i{width:14px;height:14px;box-shadow:0 0 0 4px #42cfb1;border:2px solid #42cfb1;border-radius:2px;margin:5px}header small{margin-left:auto;color:#a8e7d7}
+main{max-width:1220px;margin:auto;padding:26px 24px}section,.sheet{border:1px solid #d6e1e2;border-radius:12px;background:white;margin-top:20px;overflow:hidden}
+nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:27px}h2{font-size:18px}small,.small{font-size:13px;color:#586e78}
+#picks,.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+label.drop{border:1px dashed #87a4ad;border-radius:9px;background:white;padding:15px 18px;cursor:pointer;position:relative;min-width:0}
+label.drop:hover,label.drop:focus-within{background:#e1f4f2;border-color:#069481}
+.drop input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.drop b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;margin-top:5px}
+.drop span{color:#02776c;font-weight:bold;float:right}
+.banner{background:#fcf3e6;border:1px solid #efd3a8;color:#7c3909;border-radius:9px;padding:16px 21px;margin-top:18px;overflow-wrap:anywhere}.banner.good{color:#075f53;background:#e0f3ec;border-color:#b5e2d8}.banner h2{margin-bottom:3px}.banner.error{background:#fce6e6;color:#8d2822}
+.metrics{display:flex;gap:17px;flex-wrap:wrap;color:#526b76;font-size:14px}.metrics strong{color:#142f3a}
+section>div{padding:15px 20px}#list{padding:0;overflow:auto}table{min-width:730px;width:100%;text-align:left;border-collapse:collapse}th{font-size:13px;color:#516571;font-weight:500;background:#f5f9f9}td,th{padding:13px 18px;border-top:1px solid #e5ebef}td{overflow-wrap:anywhere;max-width:340px}
+tr.chosen{background:#ecf8f6}tr[data-row]{cursor:pointer}tr[data-row]:hover{background:#f3faf8}
+td button{padding:1px 0;border:none;background:none;text-align:left;font-weight:650}
+code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+.tag{display:inline-block;background:#fff1df;border-radius:5px;padding:3px 8px;color:#8b4915;font-size:13px}
+.tag.pass{background:#daf3ed;color:#106b60}
+#detail{background:#102d39;color:#eaf8f5;overflow-wrap:anywhere;padding:22px}#detail p{font-size:14px;color:#a8c7ce}#detail code{color:#75ead2}#detail .wires{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;gap:12px;margin:12px 0}
+.box{border-radius:8px;padding:12px 16px;background:#214451;min-width:0}.box b{font-size:19px;display:block}.box mark{background:transparent;color:#ffcb8b}.arrow{text-align:center;color:#75ead2;font-size:25px}
+.line.bottom{border-top:1px solid #dce5e7}
+#filter{min-width:170px;max-width:100%;border:1px solid #c9d6da;padding:9px;border-radius:6px}footer{padding:20px 0;font-size:13px;color:#536d79}details{margin-top:14px;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold}
+@media(max-width:690px){#picks{grid-template-columns:1fr;gap:7px}main{padding:18px 12px}header{padding:14px}header span{display:none}label.drop{padding:9px 12px}.drop b{margin-top:0}#detail .wires{grid-template-columns:1fr 22px 1fr;gap:2px}.box{padding:10px}h1{font-size:23px}#detail{padding:15px}#filter{width:100%}.metrics{gap:8px}section>div{padding:12px}}
+</style></head>
+<body>
+<header><i></i><b>板差</b><span>BoardDelta / 0.1</span><small>● 离线运行　只读</small></header>
+<main>
+<nav><h1>PCB 改版核对</h1><div class="line"><select id="case" aria-label="切换案例">
+<option value="extra">案例 01　多改了一根线</option><option value="planned">案例 02　符合改版清单</option><option value="rename">案例 03　网络整体改名</option><option value="missing">案例 04　焊盘记录消失</option><option value="swapped">案例 05　两根信号交换</option><option value="blank">载入自己的文件</option>
+</select><button id="reset">清空文件</button></div></nav>
+<div id="picks">
+<label class="drop"><span>选择</span><small>01　改版前 · .epcb2</small><b>选择旧版 PCB</b><input type="file" aria-label="旧版" accept=".epcb2"></label>
+<label class="drop"><span>选择</span><small>02　改版后 · .epcb2</small><b>选择新版 PCB</b><input type="file" aria-label="新版" accept=".epcb2"></label>
+<label class="drop"><span>选择</span><small>03　预期改动 · .json（可选）</small><b>未指定，逐项核对</b><input type="file" aria-label="预期清单" accept=".json"></label>
+</div>
+<div id="verdict" class="banner" role="status"></div>
+<div id="metrics" class="metrics"></div>
+<section id="sheet">
+<div class="line"><h2>变更列表</h2><div class="line"><label><input type="checkbox" id="only"> 只看未匹配</label><input id="filter" placeholder="查找位号、焊盘或网络" aria-label="查找变更"></div></div>
+<div id="list"></div><div id="detail"></div>
+<div class="line bottom"><small id="selected"></small><div class="line"><button id="allow">导出勾选项清单</button><button id="out" class="ok">导出核对报告</button></div></div>
+</section>
+<footer>从工程目录的 pcb 子目录各选一份同源 .epcb2，最大 32 MiB。导入第一个文件会清空全部示例。所有数据仅保存在当前页面内存。
+<details><summary>如何核对下一版，以及哪些变化不在范围内</summary>
+<p>点击一行查看证据。勾选确认要保留的变更，再导出 JSON 清单。下次以同一旧版为基准并载入清单，核对新增改动或未落地的目标。勾选本身不会改变本次核对结果。</p>
+<p>比对逻辑焊盘的网络分组、位号、元件增删和指定器件属性。线宽、布线路径、几何、铺铜、规则、完整 BOM 和实际电气连通性不在范围内。网络同组改名仍需复核。没有差异仅指这些字段。</p>
+</details></footer>
+</main>
+<script>/*CORE*/</script>
+<script>/*CASES*/</script>
+<script>
+const $=s=>document.querySelector(s),drops=[...document.querySelectorAll('.drop')],uiNames=drops.map(d=>d.querySelector('b').textContent);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val=v=>v===null?'未记录':v===''?'空网':typeof v==='object'?JSON.stringify(v):String(v);
+const txt=v=>esc(val(v));
+let files=[],report=null,focus=-1,selected=new Set(),rev=0,serial=[0,0,0];
+function init(mode) {
+  rev++;files=[];$('#case').value=mode;
+  drops.forEach((d,i)=>{d.querySelector('b').textContent=uiNames[i];d.querySelector('input').value=''});
+  if(mode!=='blank'){
+    files=[examples.base,examples[mode]];
+    if(['planned','extra'].includes(mode))files.push(JSON.stringify(examples.intent));
+    files.forEach((f,i)=>drops[i].querySelector('b').textContent=['base.epcb2',mode+'.epcb2','intent.json'][i]);
+  }
+  checkNow()
+}
+function displayError(t){
+  $('#verdict').className='banner error';$('#verdict').textContent='无法核对 · '+t;$('#sheet').hidden=true;$('#metrics').textContent='';report=null;
+}
+drops.forEach((d,i)=>d.querySelector('input').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  if($('#case').value!=='blank')init('blank');
+  const generation=rev,token=++serial[i];
+  files[i]=null;d.querySelector('b').textContent='读取中';checkNow();
+  try{
+    if(f.size>33554432||!f.size)throw Error('文件为空或过大');
+    const t=await f.text();if(generation!==rev||token!==serial[i])return;
+    d.querySelector('b').textContent=f.name;files[i]=t;checkNow()
+  }catch(err){if(generation!==rev||token!==serial[i])return;d.querySelector('b').textContent='读取失败';displayError(err.message)}
+});
+function checkNow(){
+  report=null;selected.clear();focus=-1;$('#only').checked=false;$('#filter').value='';$('#metrics').textContent='';$('#sheet').hidden=true;
+  const v=$('#verdict');v.className='banner';v.textContent='请选择同一张 PCB 的前后两个版本';
+  if(files.includes(null)){v.textContent='有文件正在读取或无效，请检查输入';return}
+  if(!files[0]||!files[1])return;
+  try{
+    let a=files[2]?JSON.parse(files[2].replace(/^\uFEFF/,'')):null;
+    if(files[2]&&!a)throw Error('清单无效');
+    report=BoardDelta.compare(files[0],files[1],a);
+    let r=report;
+    v.className='banner'+(r.status==='match'?' good':'');
+    let title=r.status==='match'?(a?'与预期清单一致':'检查范围内未发现变化'):'需要复核';
+    v.innerHTML='<h2>'+title+'</h2>未匹配 '+r.pending+' 项　·　已匹配 '+(r.rows.length-r.pending)+' 项　·　预期未出现 '+r.missing.length+' 项'+
+    [...r.problems,...r.missing.map(m=>'未出现　'+JSON.stringify(m))].map(t=>'<p>'+esc(t)+'</p>').join('');
+    $('#metrics').innerHTML=[['元件','components'],['逻辑焊盘','pads'],['非空网络','nets'],['所读相关记录','records']].map(([n,k])=>'<span>'+n+'　<strong>'+r.base[k]+' → '+r.head[k]+'</strong></span>').join('');
+    $('#sheet').hidden=false;render()
+  }catch(err){displayError(err.message)}
+}
+function render(){
+  if(!report)return;
+  const q=$('#filter').value.trim().toLowerCase(),rows=report.rows.map((r,i)=>({...r,i})).filter(r=>(!$('#only').checked||!r.approved)&&[r.label,val(r.before),val(r.after),BoardDelta.kinds[r.kind]].join(' ').toLowerCase().includes(q));
+  rows.sort((x,y)=>Number(x.approved)-Number(y.approved));
+  if(!rows.some(r=>r.i===focus))focus=rows[0]?.i??-1;
+  const visible=rows.slice(0,250);
+  $('#list').innerHTML='<table><thead><tr><th>选入</th><th>对象</th><th>变化</th><th>原值</th><th>新值</th><th>清单</th></tr></thead><tbody>'+visible.map(r=>'<tr data-row="'+r.i+'" class="'+(focus===r.i?'chosen':'')+'"><td><input type="checkbox" aria-label="选入 '+esc(r.label)+'" data-index="'+r.i+'" '+(selected.has(r.i)?'checked':'')+'></td><td><button>'+esc(r.label)+'</button></td><td>'+BoardDelta.kinds[r.kind]+'</td><td><code>'+txt(r.before)+'</code></td><td><code>'+txt(r.after)+'</code></td><td><span class="tag '+(r.approved?'pass':'')+'">'+(r.approved?'已匹配':'未匹配')+'</span></td></tr>').join('')+'</tbody></table>'+(!rows.length?'<div style="padding:20px">无符合条件的条目</div>':rows.length>250?'<p>仅显示首 250 项，请搜索或导出全部结果。</p>':'');
+  const r=report.rows[focus],detail=$('#detail');detail.hidden=!r;
+  if(r){
+    const box=(title,number,value)=>'<div class="box"><p>'+title+(number?' · L'+number:'')+'</p><b>'+txt(value)+'</b></div>';
+    const note={pin:'该逻辑焊盘的网络名发生变化，请核对原理图和同网成员。',pad:'记录发生增删。请检查引脚、器件或日志来源，单凭缺失不能断言开路。',net_name:'相同的一组 '+r.count+' 个焊盘使用了新网名，请核对跨板接口。',net_reuse:'成员分组保持一致，但网名在其他组复用，请重点检查。',part:'检查选型、规格与采购记录。',open:'记录在有名网络与空网之间切换。',ref:'相同元件标识，位号变化。',component:'元件标识出现或消失，请核对是否重新实例化。'}[r.kind];
+    detail.innerHTML='<h2>'+esc(r.label)+'　<code>'+BoardDelta.kinds[r.kind]+'</code></h2><div class="wires">'+box('改版前',r.src,r.before)+'<div class="arrow">→</div>'+box('改版后',r.dst,r.after)+'</div><p>'+esc(note)+'</p>'
+  }
+  sync()
+}
+function sync(){$('#selected').textContent='共 '+report.rows.length+' 项变化，已勾选 '+selected.size+' 项';$('#allow').disabled=!selected.size}
+$('#list').onclick=e=>{
+  const row=e.target.closest('tr[data-row]');if(!row)return;
+  let i=+row.dataset.row;
+  if(e.target.matches('input')){if(e.target.checked)selected.add(i);else selected.delete(i);sync();return}
+  focus=i;render()
+};
+function download(name,obj){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('#out').onclick=()=>download('boarddelta-report.json',report);
+$('#allow').onclick=()=>download('intent.json',BoardDelta.contract(report,report.rows.filter((_,i)=>selected.has(i))));
+$('#filter').oninput=render;$('#only').onchange=render;$('#case').onchange=e=>init(e.target.value);$('#reset').onclick=()=>init('blank');init('extra');
+</script></body></html>
