@@ -1,0 +1,85 @@
+"""MCP integration with a short-lived local process. No web listener or model."""
+import asyncio, json, tempfile
+from pathlib import Path
+from importlib.metadata import version
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+BASE = Path(__file__).resolve().parent
+samples = BASE / 'samples'
+
+async def session(args, probe):
+    launch=StdioServerParameters(command='node',args=[str(BASE/'mcp.js'),*list(map(str,args))])
+    async with stdio_client(launch) as (reader,writer):
+        async with ClientSession(reader,writer) as client:
+            handshake=await client.initialize()
+            assert handshake.serverInfo.name=='boarddelta'
+            await client.send_ping()
+            tools=(await client.list_tools()).tools
+            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin'}
+            assert all(t.annotations.readOnlyHint and not t.annotations.openWorldHint for t in tools)
+            async def call(tool,fail=False,**data):
+                reply=await client.call_tool('boarddelta_'+tool,arguments=data)
+                assert reply.isError==fail,reply
+                if fail:
+                    assert reply.structuredContent is None
+                    return reply.content[0].text
+                assert reply.structuredContent==json.loads(reply.content[0].text)
+                return reply.structuredContent
+            await probe(call)
+            print('ok',probe.__name__,handshake.protocolVersion)
+
+async def demo(call):
+    summary=await call('summary')
+    assert summary['status']=='review'
+    assert summary['impact']['affectedPins']==5
+    assert summary['totals']==dict(affected=5,approved=1,pending=1,warnings=0,missing=0)
+    assert (await call('changes'))['items'][0]['label']=='J1.3'
+    assert (await call('changes',group='approved'))['items'][0]['label']=='R1 · Value'
+    for rel,side,names in [('lost','before',['R1.2','U1.3']),('gained','after',['J1.2','U1.1'])]:
+        ids=[]
+        for start in [0,1]:
+            res=await call('pin',ref='J1',pad='3',relation=rel,limit=1,offset=start)
+            item=res['peers'][0][side]
+            ids.append(item['ref']+'.'+item['pad'])
+            assert res['nextOffset']==(1 if start==0 else None)
+        assert sorted(ids)==names
+    assert (await call('pin',ref='U1',pad='1',relation='kept'))['total']==1
+    assert len((await call('changes',group='affected',offset=3,limit=3))['items'])==2
+    for tool,params in [('summary',{'path':'not-allowed'}),('changes',{'group':'other'}),
+                        ('pin',{'ref':'U8','pad':'1'}),('pin',{'ref':'J1','pad':3}),
+                        ('changes',{'limit':51}),('pin',{})]:
+        await call(tool,True,**params)
+    assert await call('summary')==summary
+
+async def locked(call):
+    first=await call('summary')
+    assert first['status']=='match' and first['totals']['approved']==1
+    target.write_bytes((samples/'extra.epcb2').read_bytes())
+    assert await call('summary')==first
+
+async def unchanged_except_name(call):
+    assert (await call('summary'))['impact']['affectedPins']==0
+    assert (await call('changes'))['items'][0]['kind']=='net_name'
+    result=await call('pin',ref='J1',pad='3',relation='kept')
+    assert result['total']==2 and result['pin']['after']['net']=='I2C_D'
+
+async def missing(call):
+    assert (await call('changes',group='missing'))['total']==1
+    assert (await call('pin',ref='J1',pad='3'))['pin']['after'] is None
+
+async def main():
+    global target
+    print('Python MCP SDK',version('mcp'))
+    await session(['--demo'],demo)
+    with tempfile.TemporaryDirectory() as tmp:
+        target=Path(tmp)/'测试 工程.epcb2'
+        target.write_bytes((samples/'planned.epcb2').read_bytes())
+        await session([samples/'base.epcb2',target,samples/'intent.json'],locked)
+        await session([samples/'base.epcb2',target,samples/'intent.json'],demo)
+    await session([samples/'base.epcb2',samples/'rename.epcb2'],unchanged_except_name)
+    await session([samples/'base.epcb2',samples/'missing.epcb2',samples/'intent.json'],missing)
+
+if __name__=='__main__':
+    asyncio.run(asyncio.wait_for(main(),timeout=50))
+
