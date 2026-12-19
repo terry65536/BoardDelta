@@ -171,7 +171,7 @@ const BoardDraftExcel=(()=>{
   function kit(r,checked=new Set()){
     ok(r?.schema==='boarddelta.kit/1'&&r.status==='ready'&&r.summary.pick>0&&r.stock.status==='ready','没有可供领料的齐套方案');
     const {summary:s,items,picks,stock}=r,{draft:d,source}=stock;
-    const sub=d.board.title+'   /   '+(d.variant?.title||'基础设计')+'    ·    目标 '+s.target+' 块    ·    其中可齐套 '+s.capacity+' 块    ·    备用 '+d.batch.spare+'%';
+    const sub=(r.lot?'批次 '+r.lot+'    ·    ':'')+d.board.title+'   /   '+(d.variant?.title||'基础设计')+'    ·    目标 '+s.target+' 块    ·    其中可齐套 '+s.capacity+' 块    ·    备用 '+d.batch.spare+'%';
     const origin=source.file+(source.sheet?' / '+source.sheet:'')+'   ·   表头 L'+source.header;
     const id=x=>'G'+String(x.index+1).padStart(3,'0');
     const rows=picks.map(x=>[x.location||'未标库位',x.sku,x.mpn,id(x),x.available,x.take,x.after,'L'+x.line,checked.has(x.line)?'已核对':'']);
@@ -196,32 +196,32 @@ const BoardDraftExcel=(()=>{
         ['分组','位号','供应商料号','制造商料号','标称值','封装','原理图','PCB'],[14,14,23,26,20,25,29,29],refs)]
     ]);
   }
-  function receipt(r){
+  function receipt(r,extra=[]){
     ok(r?.schema==='boarddelta.receipt/1'&&r.items.length,'缺少实领记录');
     const h=typeof module==='undefined'?BoardReceipt:require('./receipt');
-    const s=r.summary,sub=r.board.title+'  /  '+(r.variant?.title||'基础设计')+'    ·    本次 '+s.boards+' 块    ·    备用 '+r.batch.spare+'%    ·    '+r.source.file;
-    const values=r.items.map(x=>h.cells(x,r.planId,x.actual));
+    const s=r.summary,sub=(r.lot?'批次 '+r.lot+'    ·    ':'')+r.board.title+'  /  '+(r.variant?.title||'基础设计')+'    ·    本次 '+s.boards+' 块    ·    备用 '+r.batch.spare+'%    ·    '+r.source.file;
+    const values=r.items.map(x=>h.cells(x,r.planId,x.actual).concat(r.lot?[r.lot]:[]));
     const lines=r.items.map(x=>[x.location,x.sku,'L'+x.line,x.take,x.actual??'',x.delta??'',h.labels[x.kind]]);
     const parts=r.groups.map(x=>[x.sku,x.mpn,x.perBoard,x.planned,x.counted,x.pending,x.short,x.extra,x.conflicts,x.capacity??'']);
     const detail='已填 '+s.entered+'/'+s.lines+' 行    ·    应领 '+s.planned+' 件    ·    已填实领 '+s.counted+' 件    ·    '+(s.capacity==null?'暂停齐套测算':'实领可配 '+s.capacity+' 块');
     return assemble([
       ['实领回填',sheet('01    实领回填    /    只填写 F 列',sub,
         '实领填非负整数，未核实请留空。请保留所有行和列。填写后导入板差重新复核，后两页为导出时的静态结果。',
-        h.header,[17,24,28,14,12,15,13,25],values,null,5)],
+        h.headers(r.lot),[17,24,28,14,12,15,13,25,...(r.lot?[24]:[])],values,null,5)],
       ['逐行复核',sheet('02    逐行复核    /    导出时快照',detail,
         '差额等于实领减应领。已填行中少领 '+s.short+' 件，多领 '+s.extra+' 件。超出可用的记录也计入多领，需核实库存。',
         ['库位','供应商料号','库存行','应领','实领','差额','复核结果'],[24,33,17,16,16,16,22],lines,null,4)],
       ['按料复核',sheet('03    按料复核    /    导出时快照',sub,
         '同一料号合计计算可配板数，最多为本次计划板数。未填或超可用的组暂停测算。逐行差异单独保留。',
         ['供应商料号','制造商料号','单板','应领','已填实领','未填行','少领','多领','超可用行','可配板数'],
-        [25,28,13,14,16,13,13,13,14,16],parts,null,9)]
+        [25,28,13,14,16,13,13,13,14,16],parts,null,9)],...extra
     ]);
   }
   function recovery(r){
     ok(r?.schema==='boarddelta.recovery/1'&&r.summary.state!=='blocked','请先核实全部实领数量');
     const api=typeof module==='undefined'?BoardRecovery:require('./recovery');
     const {summary:s,receipt:d,groups,lines}=r;
-    const sub=d.board.title+'    /    '+(d.variant?.title||'基础设计')+'    ·    本次 '+s.boards+' 块    ·    备用 '+d.batch.spare+'%    ·    计划 '+d.planId.slice(0,12);
+    const sub=(d.lot?'批次 '+d.lot+'    ·    ':'')+d.board.title+'    /    '+(d.variant?.title||'基础设计')+'    ·    本次 '+s.boards+' 块    ·    备用 '+d.batch.spare+'%    ·    计划 '+d.planId.slice(0,12);
     const actions=lines.filter(t=>t.topUp||t.returnQty||t.paired||t.hold||t.kind==='short').map(t=>
       [t.location||'未标库位',t.sku,t.mpn,'L'+t.line,t.take,t.actual,t.paired,t.topUp,t.returnQty,t.hold,api.reasons[t.reason]]);
     const detail=groups.map(g=>[g.sku,g.mpn,g.planned,g.actual,g.short,g.extra,g.paired,g.topUp,g.returnQty,g.hold,g.unresolved,g.capacity]);
@@ -242,6 +242,24 @@ const BoardDraftExcel=(()=>{
         [17,24,14,14,14,15,15,15,15,15,21],bins,null,6)]
     ]);
   }
+  function handoff(r){
+    ok(r?.schema==='boarddelta.handoff/1','请选择交接记录');
+    const labels=typeof module==='undefined'?BoardHandoff.labels:require('./handoff').labels;
+    const s=r.summary,ready=s.canApply;
+    const sub=(r.lot?'批次 '+r.lot:'未指定批次，请另核对日期及批号')+'   ·   '+r.receipt.board.title+'   ·   实领计划 '+r.planId.slice(0,12);
+    const data=r.rows.map(x=>[x.location,x.sku,'L'+x.line,x.take,x.available,x.actual??'',labels[x.kind],x.selected?'#'+x.selected:'',
+      x.choices.map(c=>c.ids.map(i=>'#'+i).join('、')+' 报 '+c.value+' 件').join(' / ')]);
+    const extras=[
+      ['交接复核',sheet('交接复核    /    '+s.files+' 份记录    ·    '+s.classes.conflict+' 行待选择',sub,
+        ready?'同一库存行的相同数量只计一次。所有选择均保留来源，空白仍须补录。仅记录本次合并时的快照。':
+        '有冲突尚未解决。此文件仅供复核，不能作为实领回填表。请选择相应来源后重新导出。',
+        ['库位','供应商料号','库存行','应领','可用','采用量','处理情况','选定来源','各来源原值'],[15,24,13,12,12,14,17,15,48],data,null,5)],
+      ['交接来源',sheet('交接来源    /    来源序号按导入顺序排列',sub,
+        '文件名仅用于识别，空白表示没有填报。建议将原文件与导出结果一同留存。',
+        ['来源序号','文件或记录','已填行数','空白行数'],[16,66,18,18],r.sources.map(t=>['#'+t.id,t.name,t.filled,s.lines-t.filled]))]
+    ];
+    return ready?receipt(r.receipt,extras):assemble(extras);
+  }
   function assemble(sheets){
     const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
     const links=(rows)=>'<Relationships xmlns="'+pack+'">'+rows.map(([type,target],i)=>
@@ -259,6 +277,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt,recovery};
+  return {build,template,kit,receipt,recovery,handoff};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;

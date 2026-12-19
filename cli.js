@@ -3,7 +3,7 @@
 const open=require('./open');
 try {
   const args=process.argv.slice(2);
-  const {report}=args[0]==='--recover'?require('./receipt-open')(args.slice(1),true):args[0]==='--receipt'?require('./receipt-open')(args.slice(1)):args[0]==='--kit'?require('./kit-open')(args.slice(1)):args[0]==='--stock'?require('./stock-open')(args.slice(1)):args[0]==='--draft'?require('./draft-open')(args.slice(1)):args[0]==='--recheck'?require('./recheck-open')(args.slice(1)):args[0]==='--bom'?require('./bom-open')(args.slice(1)):['--cross','--variants'].includes(args[0])?require('./cross-open')(args.slice(1),args[0]==='--variants'):open(args);
+  const {report}=args[0]==='--handoff'?require('./handoff-open')(args.slice(1)):args[0]==='--recover'?require('./receipt-open')(args.slice(1),true):args[0]==='--receipt'?require('./receipt-open')(args.slice(1)):args[0]==='--kit'?require('./kit-open')(args.slice(1)):args[0]==='--stock'?require('./stock-open')(args.slice(1)):args[0]==='--draft'?require('./draft-open')(args.slice(1)):args[0]==='--recheck'?require('./recheck-open')(args.slice(1)):args[0]==='--bom'?require('./bom-open')(args.slice(1)):['--cross','--variants'].includes(args[0])?require('./cross-open')(args.slice(1),args[0]==='--variants'):open(args);
   process.stdout.write(JSON.stringify(report,null,2)+'\n');
   process.exitCode=['match','ready'].includes(report.status)?0:1;
 }catch(e){console.error(JSON.stringify({status:'invalid',message:e.message}));process.exitCode=2}

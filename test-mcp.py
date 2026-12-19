@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--recover':
+            if args[0]=='--handoff':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_handoff'}
+            elif args[0]=='--recover':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_recover'}
             elif args[0]=='--receipt':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_receipt'}
@@ -224,6 +226,21 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def handoff(call):
+    summary=await call('summary')
+    assert summary['lot']=='YJ-042' and not summary['summary']['canApply']
+    assert summary['summary']['capacity'] is None and len(summary['sources'])==2
+    assert (await call('handoff',scope='conflict'))['items'][0]['choices']==[dict(value=5,ids=[1]),dict(value=7,ids=[2])]
+    assert (await call('handoff',scope='same'))['items'][0]['actual']==10
+    assert (await call('handoff',limit=3))['nextOffset']==3
+    for bad in [dict(scope='approve'),dict(choose=2),dict(limit=51)]:
+        await call('handoff',True,**bad)
+
+async def handoff_chosen(call):
+    s=(await call('summary'))['summary']
+    assert s['capacity']==6 and s['canApply'] and s['total']==54
+    assert (await call('handoff',scope='selected',location='B02'))['items'][0]['selected']==2
+
 async def recover(call):
     s=(await call('summary'))['summary']
     assert s['projected']==4 and s['unresolved']==2 and s['paired']==1 and s['returnQty']==1
@@ -343,6 +360,8 @@ async def bom_variant(call):
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--handoff'],handoff)
+    await session(['--handoff','--choose=L7:2'],handoff_chosen)
     await session(['--recover'],recover)
     await session(['--recover','--recount=L7:2'],recovered)
     await session(['--receipt'],receipt)

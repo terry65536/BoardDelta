@@ -10,7 +10,10 @@ module.exports=function load(args,recover=false){
     overrides.set(+m[1],m[2]==='clear'?null:+m[2]);
     return false;
   });
-  const [file,...rest]=args;
+  const lots=args.filter(p=>p.startsWith('--lot='));
+  const [file,...rest]=args.filter(p=>!p.startsWith('--lot='));
+  if(lots.length&&!file)throw Error('请指定回填文件或 --blank');
+  rest.push(...lots);
   const k=require('./kit-open')(rest).report;
   const key=receipt.id(k);
   let counts;

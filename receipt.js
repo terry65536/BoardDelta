@@ -9,7 +9,7 @@ const BoardReceipt=(()=>{
   function payload(k){
     ok(k?.schema==='boarddelta.kit/1'&&k.status==='ready'&&k.picks.length,'请先生成可领料的齐套计划');
     const {stock,summary,picks}=k;
-    return {value:JSON.parse(JSON.stringify({stock,summary,picks:[...picks].sort((a,b)=>a.line-b.line)}))};
+    return {value:JSON.parse(JSON.stringify({...(k.lot?{lot:k.lot}:{}),stock,summary,picks:[...picks].sort((a,b)=>a.line-b.line)}))};
   }
   function id(k){const t=payload(k);digest.sign([t]);return t.hash}
   async function webId(k){const t=payload(k);await digest.webSign([t]);return t.hash}
@@ -58,7 +58,7 @@ const BoardReceipt=(()=>{
     }
     if(!summary.counts.pending&&!summary.counts.conflict)summary.capacity=cap;
     const status=summary.counts.match===summary.lines?'match':'review';
-    const report={schema:'boarddelta.receipt/1',planId,status,board:d.board,variant:d.variant,batch:d.batch,source:stock.source,summary,items,groups};
+    const report={schema:'boarddelta.receipt/1',...(k.lot?{lot:k.lot}:{}),planId,status,board:d.board,variant:d.variant,batch:d.batch,source:stock.source,summary,items,groups};
     function query({scope='all',sku,location,offset=0,limit=12}={}){
       ok(['all','groups','attention',...Object.keys(labels)].includes(scope),'实领分类无效');
       ok(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=50,'分页无效');
@@ -78,6 +78,7 @@ const BoardReceipt=(()=>{
     ok(rows.length===expected.size,'回填行数与领料计划不符，请保留所有领料行');
     for(const {values:v,row} of rows){
       const p=expected.get(v[3]),at='回填第 '+row+' 行';
+      ok((v[8]??'')===(k.lot??''),at+'批次号不一致，当前批次为 '+(k.lot||'未指定'));
       ok(v[7]===planId,at+'所属计划不一致，请核对工程、库存和板数');
       ok(p&&!result.has(p.line),at+'库存行未知或重复');
       const base=cells(p,planId,null);
@@ -86,7 +87,9 @@ const BoardReceipt=(()=>{
     }
     return result;
   }
+  function headers(lot){return lot?[...header,'批次号']:header}
   function fromSheet(k,planId,sheet){
+    const header=headers(k.lot);
     const t=sheet.select(4);
     ok(!t.headerHidden&&t.headers.length===header.length&&header.every((v,i)=>t.headers[i]===v),'请保留“实领回填”第 4 行表头及列顺序');
     t.validate(Object.fromEntries(header.map((v,i)=>[v,i])));
@@ -98,13 +101,14 @@ const BoardReceipt=(()=>{
   function fromJSON(k,planId,raw){
     let t;
     try{t=JSON.parse(raw.replace(/^\uFEFF/,''))}catch{throw Error('实领 JSON 无法解析')}
+    ok((t?.lot??'')===(k.lot??''),'批次号不一致，当前批次为 '+(k.lot||'未指定'));
     ok(t?.schema==='boarddelta.receipt/1'&&t.planId===planId&&Array.isArray(t.items),'实领记录格式或所属计划不一致');
     // Only the actuals are used. Recompute all derived fields from this plan.
     return validate(k,planId,t.items.map((x,i)=>{
       ok(x&&Number.isSafeInteger(x.line)&&Object.hasOwn(x,'actual'),'实领记录缺少库存行或实领字段');
-      return {row:i+1,values:[x.location,x.sku,x.mpn,'L'+x.line,x.take,x.actual,x.available,t.planId]};
+      return {row:i+1,values:[x.location,x.sku,x.mpn,'L'+x.line,x.take,x.actual,x.available,t.planId,t.lot]};
     }));
   }
-  return {id,webId,check,checkSize,qty,example,cells,fromSheet,fromJSON,labels,header};
+  return {id,webId,check,checkSize,qty,example,cells,fromSheet,fromJSON,labels,header,headers};
 })();
 if(typeof module!=='undefined')module.exports=BoardReceipt;

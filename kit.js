@@ -14,7 +14,12 @@ const BoardKit=(()=>{
     }
     return lo;
   }
-  function plan(stock,requested){
+  function lotCode(v=''){
+    ok(typeof v==='string'&&(!v||/^[A-Za-z0-9\u3400-\u9fff][A-Za-z0-9\u3400-\u9fff._-]{0,39}$/.test(v)),'批次号限 1–40 位汉字、字母、数字、点、短横线或下划线，首位不能为符号');
+    return v;
+  }
+  function plan(stock,requested,lot=''){
+    lotCode(lot);
     ok(stock?.schema==='boarddelta.stock/1','请先载入工程和库存表');
     const {draft}=stock,{boards:target,basisPoints:bps}=draft.batch;
     const hasPick=requested!==undefined;
@@ -63,7 +68,7 @@ const BoardKit=(()=>{
       summary.lines=picks.length;
     }
     const status=summary.pick?'ready':'review';
-    const report={schema:'boarddelta.kit/1',status,summary,stock,items,picks};
+    const report={schema:'boarddelta.kit/1',...(lot?{lot}:{}),status,summary,stock,items,picks};
     function query({scope='groups',sku,location,offset=0,limit=12}={}){
       ok(['groups','blockers','picks','short'].includes(scope),'齐套分类无效');
       ok(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=50,'分页无效');
@@ -78,6 +83,6 @@ const BoardKit=(()=>{
     }
     return {report,query};
   }
-  return {plan,limit};
+  return {plan,limit,lotCode};
 })();
 if(typeof module!=='undefined')module.exports=BoardKit;

@@ -190,7 +190,7 @@ function kit(audit){
   return function invoke(name,args){
     const t=kitTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
     validate(t,args);
-    if(name==='boarddelta_summary')return {schema,status,summary,source:s.source,board:s.draft.board,variant:s.draft.variant,batch:s.draft.batch,
+    if(name==='boarddelta_summary')return {schema,status,summary,lot:audit.report.lot||null,source:s.source,board:s.draft.board,variant:s.draft.variant,batch:s.draft.batch,
       draftStatus:s.draft.status,draftSummary:s.draft.summary,stockSummary:s.summary,notes:s.draft.notes.slice(0,12),
       issues:s.items.filter(t=>t.issues.length).slice(0,8).map(t=>({sku:t.sku,issues:t.issues.slice(0,3)}))};
     return audit.query(args);
@@ -206,7 +206,7 @@ function receipt(audit){
   return function invoke(name,args){
     const t=receiptTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
     validate(t,args);
-    if(name==='boarddelta_summary')return {schema,planId,status,summary,board,variant,batch,source};
+    if(name==='boarddelta_summary')return {schema,planId,status,summary,board,variant,batch,source,lot:audit.report.lot||null};
     return audit.query(args);
   };
 }
@@ -220,8 +220,22 @@ function recover(audit){
   return function invoke(name,args){
     const t=recoverTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
     validate(t,args);
-    if(name==='boarddelta_summary')return {schema,status,summary,planId:r.planId,source:r.source,board:r.board,batch:r.batch,variant:r.variant};
+    if(name==='boarddelta_summary')return {schema,status,summary,lot:r.lot||null,planId:r.planId,source:r.source,board:r.board,batch:r.batch,variant:r.variant};
     return audit.query(args);
   };
 }
-module.exports={recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+const handoffTools=[
+  tool('boarddelta_summary','只读实领交接。核对批次与来源。canApply 仅表示无待选择行，仍应检查未填或超可用记录。',{}),
+  tool('boarddelta_handoff','按库存行查询各份原值和选择依据。conflict 待选择，selected 已选择，same 多份一致，single 单份，pending 未填，attention 需复核。',{
+    scope:choices(['all','attention',...Object.keys(require('./handoff').labels)],'all'),location:short,sku:short,...paging})
+];
+function handoff(audit){
+  const {schema,status,lot,planId,sources,summary,receipt:r}=audit.report;
+  return function invoke(name,args){
+    const t=handoffTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {schema,status,lot,planId,sources,summary,board:r.board,batch:r.batch};
+    return audit.query(args);
+  };
+}
+module.exports={handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
