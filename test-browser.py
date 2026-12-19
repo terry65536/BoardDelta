@@ -59,6 +59,87 @@ with sync_playwright() as pw:
     def bready(s):
         expect(el('#bresult')).to_be_visible()
         expect(el('#bhero')).to_contain_text(s)
+    def check_locations():
+        def mark(ref):
+            return el('#blsvg g[data-bl][aria-label^="'+ref+' ·"]')
+        def spot(ref):
+            return tuple(map(float,mark(ref).get_attribute('transform').replace('translate(','').replace(')','').split()))
+        def assert_face(side,count):
+            expect(el('#bl'+side)).to_have_attribute('aria-pressed','true')
+            assert el('#blsvg [data-bl]').count()==count
+        bready('C-0410')
+        assert_face('top',6)
+        assert '9.144' in content('#blmeta') and '13.208' in content('#blmeta')
+        assert spot('C1')[0]<spot('R1')[0] and spot('C1')[1]<spot('D1')[1]
+        assert 'U1' in content('#blpeers') and 'R2' not in content('#blpeers')
+        for width in [1400,320,390,600,768,941,1200]:
+            page.set_viewport_size(dict(width=width,height=1080))
+            assert svg_width('#blsvg')>250
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for selector in ['#bloc','#blinfo','.blbar','#blsvg','#blmeta','#blpeers']:
+                assert el(selector).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(width,selector)
+            if width==1400:capture('location-desktop')
+            if width==390 and dest:page.screenshot(path=dest/'location-mobile.png',full_page=True)
+        page.set_viewport_size(dict(width=1400,height=1080))
+        hit('#blsource')
+        assert 'Located.epcb2 · L15' in content('#blorigin') and '"x":360' in content('#bltext')
+        hit('#blclose')
+        hit('#blin')
+        assert content('#blfit')=='2×' and spot('C1')==(384,153)
+        hit('#blfit')
+        assert_face('top',6)
+        top=download('#blexport','boarddelta-bom-top.svg')
+        assert b'Located.epcb2' in top and b'9.144' in top and b'data-bl=' not in top
+        mark('U2').press('Enter')
+        bready('U2')
+        assert el('#bscope').input_value()=='all' and '7–10 / 10' in content('#brange')
+        assert content('#bitems [aria-pressed=true] b')=='U2'
+        mark('C1').click()
+        el('#blpeers button').first.click()
+        bready('U1')
+        hit('#blbottom')
+        assert_face('bottom',2)
+        bready('R2')
+        assert '左右镜像' in content('#blsvg')
+        assert spot('R2')[0]>spot('R3')[0] and spot('R2')[1]<spot('R3')[1]
+        assert '9.652' in content('#blmeta') and '(380, 480)' in content('#blmeta')
+        assert el('#blpeers button').count()==1
+        el('#blsvg [data-bllabel]').filter(has_text='R3').click()
+        bready('R3')
+        bottom=download('#blexport','boarddelta-bom-bottom.svg')
+        assert '左右镜像' in bottom.decode() and b'R3' in bottom and b'L33' in bottom
+        for data in [top,bottom]:
+            root=ElementTree.fromstring(data)
+            assert root.tag.endswith('svg') and not any(k in data for k in [b'<script',b'<foreignObject',b'href=',b'NaN',b'Infinity'])
+        hit('#blmiss')
+        bready('R8')
+        assert '工程内无对应位号' in content('#blmeta')
+        assert el('#blsource').is_hidden() and el('#blin').is_disabled()
+        assert el('#bscope').input_value()=='unplaced' and '1–2 / 2' in content('#brange')
+        hit('#bltop')
+        bready('C1')
+        mark('J1').click()
+        bready('J1')
+        hit('#bdown')
+        assert 'L7' in content('#blmeta')
+        other=download('#blexport','boarddelta-bom-top.svg')
+        assert '表格 L7' in other.decode()
+        hit('#blback')
+        hit('#bldetail')
+        body=download('#bprint','boarddelta-bom.html')
+        assert b'9.144 mm' in body and b'Located.epcb2 L15' in body and b'<script' not in body
+        if dest:
+            (dest/'located-top.svg').write_bytes(top)
+            (dest/'located-bottom.svg').write_bytes(bottom)
+            (dest/'located.json').write_bytes(download('#bjson','boarddelta-bom.json'))
+            (dest/'located.html').write_bytes(body)
+        bcase('errors')
+        expect(el('#bloc')).to_be_hidden()
+        assert not el('#blsvg svg').count() and '没有已核实' in content('#blmissing')
+        bcase('located')
+        page.evaluate('window.scrollTo(0,0)')
+        print('ok location: 7 widths, top/bottom mirror, zoom, labels and keypress, scope and page changes, peers, missing origin, source, static SVG and print')
+    check_locations()
     bready('C-0410')
     assert el('#bdiff .bchanged').count()==3
     page.set_viewport_size(dict(width=1400,height=1010))
@@ -146,6 +227,12 @@ with sync_playwright() as pw:
         assert 'P1.esch2 · L296' in content('#borigin')
         hit('#bdiff [data-bline="pkgTitle"]')
         assert 'P1.esch2 · L240' in content('#borigin') and 'C0402' in content('#bsrc')
+        assert el('#blsvg g[data-bl]').count()==12 and el('#blbottom').is_disabled()
+        assert '7.3378' in content('#blmeta') and '6.8019' in content('#blmeta')
+        hit('#blsource')
+        assert 'PCB1.epcb2 · L359' in content('#blorigin') and '288.8892' in content('#bltext')
+        hit('#blclose')
+        (dest/'real-locations.svg').write_bytes(download('#blexport','boarddelta-bom-top.svg'))
         official_bom=download('#bjson','boarddelta-bom.json')
         (dest/'bom-official.json').write_bytes(official_bom)
         el('#bplan').select_option('0')
@@ -163,6 +250,11 @@ with sync_playwright() as pw:
     bready('C-0410')
     assert el('#bxline').input_value()=='5' and el('#bxsheet').input_value()=='试产复核'
     assert 'D6' in content('#bdiff') and 'E6' in content('#bdiff')
+    assert 'D6' in content('#blmeta')
+    pins=download('#blexport','boarddelta-bom-top.svg')
+    assert 'B6 · D6' in pins.decode() and '试产复核' in pins.decode()
+    if dest:(dest/'located-excel.svg').write_bytes(pins)
+    if dest:(dest/'located-xlsx.json').write_bytes(download('#bjson','boarddelta-bom.json'))
     page.set_viewport_size(dict(width=1400,height=1150))
     page.evaluate('window.scrollTo(0,0)')
     capture('xlsx-desktop')
@@ -197,6 +289,7 @@ with sync_playwright() as pw:
     expect(el('#bsummary')).to_contain_text('所查字段一致')
     el('#bxsheet').select_option('需核实公式')
     expect(el('#bmsg')).to_contain_text('C6 含公式')
+    assert el('#bloc').is_hidden() and not el('#blsvg svg').count()
     expect(el('#bresult')).to_be_hidden()
     el('#bxsheet').select_option('自定义列')
     expect(el('#bmsg')).to_contain_text('预览')

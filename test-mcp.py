@@ -199,6 +199,19 @@ async def bom(call):
     for bad in [dict(path='other'),dict(limit=51),dict(index=200),dict(index=0,ref='C1'),dict(scope='rows',ref='C1')]:
         await call('bom',True,**bad)
 
+async def bom_locations(call):
+    s=await call('summary')
+    assert s['positions']['top']==6 and s['positions']['bottom']==2
+    assert s['positions']['unplacedReview']==1
+    assert (await call('bom',scope='bottom',limit=1))['nextOffset']==1
+    assert (await call('bom',scope='top',ref='C1'))['items'][0]['source']['line']==15
+    assert (await call('bom',scope='unplaced',ref='R8'))['items'][0]['reason']=='noProject'
+    detail=await call('bom',index=0)
+    assert detail['nearby'][0]['ref']=='U1' and detail['location']['xMm']==9.144
+    assert detail['records'][0]['addresses']['sku']=='D6'
+    assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
+    await call('bom',True,scope='bottom',index=0)
+
 async def bom_workbook(call):
     s=await call('summary')
     assert s['source']['sheet']=='试产复核' and s['source']['header']==5
@@ -218,6 +231,7 @@ async def main():
     global target
     print('Python MCP SDK',version('mcp'))
     await session(['--bom'],bom)
+    await session(['--bom',samples/'Orbit.xlsx','--sheet=试产复核',samples/'Orbit.eprj3',samples/'Located.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2'],bom_locations)
     await session(['--bom',samples/'Orbit.xlsx','--sheet=试产复核','--header=5',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2'],bom_workbook)
     await session(['--bom',samples/'Orbit-clean.tsv','--variant=v-port',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2',samples/'Orbit.evar'],bom_variant)
     await session(['--variants'],variants)

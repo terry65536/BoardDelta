@@ -144,9 +144,9 @@ const BoardBom=(()=>{
         source:{file:data.file,...(data.sheet?{format:'xlsx',sheet:data.sheet}:{}),separator:data.separator,header:data.header,headers:data.headers,columns:map,selectedFields},
         summary,notes,lines,definitions,items,positions};
       function find(index){need(Number.isSafeInteger(index)&&index>=0&&index<items.length,'位号序号无效');return items[index]}
-      const evidence=index=>{
+      const evidence=(index,withNeighbors=true)=>{
         const item=find(index);
-        return {item,location:positions.items[index],nearby:points.neighbors(index),project:item.candidates.map(i=>byId.get(i)),records:item.lines.map(i=>lines[i])};
+        return {item,location:positions.items[index],nearby:withNeighbors?points.neighbors(index):[],project:item.candidates.map(i=>byId.get(i)),records:item.lines.map(i=>lines[i])};
       };
       function lineAt(index,field){
         const item=find(index),e=byId.get(item.candidates[0]);

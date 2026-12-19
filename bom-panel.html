@@ -1,6 +1,6 @@
 <main id="bm">
   <div class="line btop"><h1>物料表核对</h1><div class="line">
-    <select id="bcase" aria-label="物料表示例"><option value="errors">示例 · 错料、漏项与数量</option><option value="xlsx">示例 · Excel 多工作表</option><option value="clean">示例 · 一致的分组表</option><option value="plan">示例 · 核对便携版</option><option value="custom">示例 · 自定义列名</option><option value="blank">我的工程</option></select>
+    <select id="bcase" aria-label="物料表示例"><option value="located">示例 · 双面板定位</option><option value="errors">示例 · 错料、漏项与数量</option><option value="xlsx">示例 · Excel 多工作表</option><option value="clean">示例 · 一致的分组表</option><option value="plan">示例 · 核对便携版</option><option value="custom">示例 · 自定义列名</option><option value="blank">我的工程</option></select>
     <button id="bclear">清空文件</button>
   </div></div>
   <div id="bfiles">
@@ -32,6 +32,7 @@
   <div id="bresult" hidden>
     <div id="bsummary"></div>
     <div id="bnotes" hidden></div>
+<!--LOCATOR-->
     <div id="bdesk">
       <div class="bbox bside"><div class="line bpad"><h2>位号清单</h2><select id="bscope" aria-label="筛选核对结果"></select></div>
         <div class="bsearch"><input type="search" id="bfind" aria-label="查找位号或料号" placeholder="查找位号或料号"></div>
@@ -43,7 +44,7 @@
         <div id="bdiff"></div>
         <div id="bwarn"></div>
         <div id="brow"></div>
-        <div id="bproof" class="bpad line"><small>点行号或坐标查看来源</small><button id="bone">导出单项证据</button></div>
+        <div id="bproof" class="bpad line"><small>点行号或坐标查看来源</small><button id="blback" hidden>回到板上定位 ↑</button><button id="bone">导出单项证据</button></div>
         <div id="braw" hidden><div class="line"><b id="borigin"></b><button id="bclose">收起来源</button></div><pre id="bsrc" tabindex="0"></pre></div>
       </div>
     </div>

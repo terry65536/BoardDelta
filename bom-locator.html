@@ -1,0 +1,27 @@
+    <div id="blmissing" hidden></div>
+    <div id="bloc" class="bbox" hidden>
+      <div class="blbar">
+        <h2>板上定位</h2>
+        <div class="blfaces" role="group" aria-label="选择 PCB 面"><button id="bltop">顶层</button><button id="blbottom">底层</button></div>
+        <button id="blmiss">未定位</button>
+        <div class="bltools">
+          <button id="blout" aria-label="缩小定位图">−</button>
+          <button id="blfit" aria-label="重置定位图">全图</button>
+          <button id="blin" aria-label="放大定位图">＋</button>
+          <button id="blexport">导出本面 SVG</button>
+        </div>
+      </div>
+      <div class="blmain">
+        <div class="blboard">
+          <div id="blsvg"></div>
+          <div class="blkey"><span>字段不符 / 需核实</span><span>缺失 / 数量</span><span>重复</span><span>一致</span><span>排除</span></div>
+        </div>
+        <div id="blinfo">
+          <div id="blmeta"></div>
+          <div id="blpeers"></div>
+          <div class="blactions"><button id="blsource"></button><button id="bldetail">查看核对明细 ↓</button></div>
+        </div>
+      </div>
+      <div id="blraw" hidden><div class="line"><b id="blorigin"></b><button id="blclose">收起源行</button></div><pre id="bltext" tabindex="0"></pre></div>
+      <div class="blnote">圆点表示 PCB 元件原点。底层左右镜像，坐标和角度显示原始值。密集区域可选中位号放大查看。</div>
+    </div>

@@ -11,9 +11,20 @@ function bomPanel($,esc,download){
   const limit=6;
   let bomFile=null,manual=[[],[],[],[]],generation=0,project=null,parsed=null,columns=null,editMap=null;
   let audit=null,report=null,active=null,view=[],offset=0,rowIndex=0;
+  const locator=bomLocator($,esc,jumpTo,()=>{
+    if(!report?.positions.summary.unplaced)return;
+    $('#bscope').value='unplaced';$('#bfind').value='';filter();
+  });
+  function jumpTo(i){
+    if(!report?.items[i])return;
+    if(!view.includes(report.items[i])){
+      $('#bscope').value='all';$('#bfind').value='';filter(i);return;
+    }
+    offset=Math.floor(view.indexOf(report.items[i])/limit)*limit;pick(report.items[i]);
+  }
   function close(){$('#braw').hidden=true;$('#borigin').textContent=$('#bsrc').textContent=''}
   function clear(s='',error=false){
-    close();audit=report=active=null;view=[];offset=rowIndex=0;
+    locator.reset();close();audit=report=active=null;view=[];offset=rowIndex=0;
     $('#bmsg').hidden=!s;$('#bmsg').className=error?'berr':'';$('#bmsg').textContent=s;$('#bresult').hidden=true;
     for(const id of ['bsummary','bitems','bhero','bdiff','brow','bwarn','bnotes','brange'])$('#'+id).innerHTML='';
   }
@@ -86,7 +97,7 @@ function bomPanel($,esc,download){
       const name='Orbit.xlsx',data=Uint8Array.from(atob(BoardXlsxSample),c=>c.charCodeAt(0));
       const ready=await BoardWorkbook.open(name,data);
       if(n!==generation)return;
-      setProject(BoardBomCases.sample().files);
+      setProject(BoardBomCases.sample('located').files);
       return showBook({name},ready,'试产复核');
     }catch(e){if(n===generation)clear(e.message,true)}
   }
@@ -139,20 +150,21 @@ function bomPanel($,esc,download){
     $('#bnotes').textContent=notes.slice(0,4).join('　')+(notes.length>4?' 等 '+notes.length+' 条提示，详见 JSON。':'');
     $('#bnotes').hidden=!notes.length;
     $('#bmapTitle').textContent='已映射 '+Object.values(source.columns).filter(i=>i>=0).length+' 列 · 调整列映射';
-    const options={review:'待查项',all:'全部位号',...labels,qtyRows:'数量异常涉及项'};
-    const tally={review:s.review,all:report.items.length,...s.counts,qtyRows:report.items.filter(t=>t.badQuantity).length};
+    const options={review:'待查项',all:'全部位号',...labels,unplaced:'未定位',qtyRows:'数量异常涉及项'};
+    const tally={review:s.review,all:report.items.length,...s.counts,unplaced:report.positions.summary.unplaced,qtyRows:report.items.filter(t=>t.badQuantity).length};
     $('#bscope').innerHTML=Object.keys(options).filter(k=>tally[k]).map(k=>'<option value="'+k+'">'+options[k]+' '+tally[k]+'</option>').join('');
     $('#bscope').value=s.review?'review':'all';$('#bfind').value='';filter();
   }
-  function filter(){
+  function filter(target){
     if(!report)return;
     const k=$('#bscope').value,q=$('#bfind').value.trim().toLowerCase();
     const contains=s=>s?.toLowerCase()?.includes(q);
     const hits=q?new Set(report.lines.filter(t=>contains(t.values.sku)||contains(t.values.mpn)).map(t=>t.index)):null;
     const baseHits=q?new Set(report.definitions.filter(t=>contains(t.fields.sku?.value)||contains(t.fields.mpn?.value)).map(t=>t.baseIndex)):null;
-    view=report.items.filter(t=>(k==='all'||k==='review'&&pending(t)||k===t.kind||k==='qtyRows'&&t.badQuantity)&&
+    view=report.items.filter(t=>(k==='all'||k==='review'&&pending(t)||k===t.kind||k==='unplaced'&&report.positions.items[t.index].side==='unplaced'||k==='qtyRows'&&t.badQuantity)&&
       (!q||contains(t.ref)||t.lines.some(i=>hits.has(i))||t.candidates.some(i=>baseHits.has(i))));
-    offset=0;pick(view[0]);
+    const at=Number.isInteger(target)?view.indexOf(report.items[target]):-1;
+    offset=at>=0?Math.floor(at/limit)*limit:0;pick(view[at>=0?at:0]);
   }
   function pick(t){
     close();rowIndex=0;active=t?audit.evidence(t.index):null;
@@ -167,6 +179,7 @@ function bomPanel($,esc,download){
     detail();
   }
   function detail(){
+    locator.show(audit,active,rowIndex);
     $('#bproof').hidden=!active;
     if(!active){$('#bhero').innerHTML='<p>请更换筛选条件</p>';for(const id of ['bdiff','bwarn','brow'])$('#'+id).innerHTML='';return}
     const {item:t,project:ps,records}=active,e=ps.length===1?ps[0]:null,r=records[rowIndex],mode=report.variant?.title||'基础设计';
@@ -188,6 +201,7 @@ function bomPanel($,esc,download){
           (r?'<small>'+linked('table',(r.addresses?.[k]||rowNo(r))+' · '+short(report.source.headers[report.source.columns[k]],26))+'</small>':'')+'</div></div>';
       }).join('');
     const warnings=[...t.alerts,...(r?.warnings||[])];
+    if(active.location.side==='unplaced')warnings.push('未定位　'+active.location.message);
     if(t.mentions>1&&t.discrepancies.length)warnings.push('字段异常行　'+t.discrepancies.slice(0,10).map(d=>rowNo(report.lines[d.index])).join('、'));
     if(e?.override?.length)warnings.push('变体记录 '+e.override.slice(0,6).map(t=>t.file+' L'+t.line+' → '+(t.requested||'未指定')).join('、'));
     if(ps.length>1)warnings.push(ps.slice(0,8).map(p=>(p.source||p.pcb).file+' L'+(p.source||p.pcb).line).join('、'));
@@ -303,14 +317,17 @@ function bomPanel($,esc,download){
     const r=report,s=r.summary;
     const brief=s=>s==null?'—':out(short(s,220));
     const cards=r.items.filter(pending).map(t=>{
-      const ev=audit.evidence(t.index),e=ev.project.length===1?ev.project[0]:null;
-      const f=e?.source;
+      const ev=audit.evidence(t.index,false),e=ev.project.length===1?ev.project[0]:null;
+      const f=e?.source,loc=ev.location;
+      const origin='<p>PCB 原点　'+(loc.side==='unplaced'?'未定位　'+esc(loc.message):
+        (loc.side==='top'?'顶层':'底层')+'　X '+BoardBomMap.measure(loc.xMm)+' mm　Y '+BoardBomMap.measure(loc.yMm)+' mm　'+
+        (loc.angle==null?'角度未知':loc.angle+'°')+'　'+esc(loc.source.file)+' L'+loc.source.line)+'</p>';
       const rowRecords=ev.records.map(line=>'<p><b>'+rowNo(line)+'</b>　'+esc(short(line.values.ref,110))+'　用量 '+brief(line.values.qty)+' · '+line.unique+' 个位号　'+
         r.source.selectedFields.map(k=>names[k]+(line.addresses?' ('+line.addresses[k]+')':'')+' '+brief(line.values[k])).join('　')+' '+esc(short(line.warnings.join('、'),320))+'</p>').join('');
       const source=e?'<p>工程　'+(f?esc(f.file)+' L'+f.line:'无原理图元件')+'　'+r.source.selectedFields.map(k=>{
         const d=e.fields[k];return names[k]+' '+brief(k==='pkg'&&e.footprint?e.footprint.title:d?.value)+(d?' (L'+d.line+')':'');
       }).join('　')+'</p>':'<p>没有唯一的工程匹配项</p>';
-      return '<article><h2>'+out(t.ref||'无有效位号')+'　'+labels[t.kind]+'</h2><b>'+esc(t.diff.map(k=>names[k]).concat(t.alerts).join('、'))+'</b>'+source+rowRecords+'</article>';
+      return '<article><h2>'+out(t.ref||'无有效位号')+'　'+labels[t.kind]+'</h2><b>'+esc(t.diff.map(k=>names[k]).concat(t.alerts).join('、'))+'</b>'+origin+source+rowRecords+'</article>';
     }).join('');
     const css='body{max-width:940px;margin:25px auto;padding:0 15px;font:14px/1.6 system-ui;overflow-wrap:anywhere;color:#153447}article{break-inside:avoid;border-top:1px solid #bfd2d7;padding:12px 0}h1,h2{color:#006659}h2{margin:0;font-size:18px}p{margin:5px 0}article>b{color:#943609}';
     const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>物料表复核单</title><style>'+css+'</style><body><h1>单板物料表复核单</h1>'+
@@ -320,7 +337,7 @@ function bomPanel($,esc,download){
       r.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+cards+'</body></html>';
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='boarddelta-bom.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
-  init('errors');
+  init('located');
   return (files,variant)=>{
     reset();borrowed={files,variant};$('#goBom').onclick();return refresh();
   };
