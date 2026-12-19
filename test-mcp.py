@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--correct':
+            if args[0]=='--rescue':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_rescue'}
+            elif args[0]=='--correct':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_correct'}
             elif args[0]=='--reconcile':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_reconcile'}
@@ -235,6 +237,29 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def rescue_pending(call):
+    m=await call('summary')
+    assert m['status']=='check' and m['summary']['bestMissing']==0 and m['summary']['withdrawn'] is None
+    assert (await call('rescue',line=7))['items'][0]['checked'] is None
+    assert (await call('rescue',scope='steps'))['total']==0
+    await call('rescue',True,scope='lots',line=7)
+    await call('rescue',True,apply=True)
+
+async def rescue_zero(call):
+    assert (await call('summary'))['status']=='short'
+    assert (await call('rescue',scope='materials',sku='P-8812'))['items'][0]['bestMissing']==1
+    assert (await call('rescue',scope='steps'))['items']==[]
+
+async def rescue_checked(call):
+    s=(await call('summary'))['summary']
+    assert s['projected']==4 and s['withdrawn']==1 and s['transferred']==0 and s['remaining']==1
+    step=(await call('rescue',scope='steps',lot='B',line=7))['items'][0]
+    assert (step['kind'],step['from'],step['qty'])==('stock',None,1)
+    j=(await call('rescue',scope='lots',lot='D'))['items'][0]
+    assert j['projected']==j['count']==1 and j['restore']==0
+    assert (await call('rescue',scope='lots',limit=2))['nextOffset']==2
+    assert (await call('rescue',scope='sources',lot='D'))['items'][0]['limit']==1
 
 async def correct_tradeoff(call):
     m=await call('summary')
@@ -518,6 +543,9 @@ async def main():
         await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
     await session(['--transfer','--demo-balance','--strategy=capacity','--verified=A:L2:1','--verified=A:L7:1'],transfer_balance)
     protect=['--transfer','--demo-balance','--verified=A:L2:1','--verified=A:L7:1','--protect=B:1']
+    await session(['--rescue','--case=wrong'],rescue_pending)
+    await session(['--rescue','--case=wrong','--reserve=L7:0'],rescue_zero)
+    await session(['--rescue','--case=wrong','--reserve=L7:1'],rescue_checked)
     await session(['--correct','--case=wrong'],correct_tradeoff)
     await session(['--correct','--case=wrong','--cap=D:L7:0'],correct_limited)
     await session(['--correct','--case=spare'],correct_spare)

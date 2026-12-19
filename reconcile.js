@@ -49,12 +49,13 @@ const BoardReconcile=(()=>{
   function plan(...args){const p=prepare(...args);dig.sign([p.signature]);return p}
   async function webPlan(...args){const p=prepare(...args);await dig.webSign([p.signature]);return p}
   function example(p,name){
-    ok(['wrong','spare','match','pending','over','blank'].includes(name),'复核演练无效');
+    ok(['wrong','spare','mixed','match','pending','over','blank'].includes(name),'复核演练无效');
     ok(p.counts.get('B:7')===2&&p.counts.get('D:7')===1&&p.minimum.get('B')===1,'仅限内置四批演练');
     if(name==='blank')return new Map();
     const map=new Map(p.counts);
     if(name==='wrong')map.set('B:7',1).set('D:7',2);
     if(name==='spare')map.set('A:7',3).set('B:7',1);
+    if(name==='mixed')map.set('A:7',3).set('B:7',0).set('D:7',2);
     if(name==='pending')map.set('B:7',null);
     if(name==='over')map.set('D:7',3);
     return map;

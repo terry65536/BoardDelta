@@ -9,7 +9,7 @@ const BoardCorrect=(()=>{
   const sum=xs=>xs.reduce((n,v)=>n+v,0);
   // A vertex per lot and shared line, for one SKU. Reverse residual edges may
   // have negative costs. Shortest paths reassign earlier choices if necessary.
-  function route(groups,lines){
+  function route(groups,lines,reserves){
     const graph=[[],[]],vertex=()=>graph.push([])-1;
     function edge(u,v,left,cost=0){
       const f={to:v,left,cost,rev:graph[v].length},b={to:u,left:0,cost:-cost,rev:graph[u].length};
@@ -29,6 +29,11 @@ const BoardCorrect=(()=>{
         if(t.diff>0&&t.limit>0)out.push({t,flow:edge(ids.get(t.lot),id,t.limit,1)});
         if(t.diff<0)into.push({t,flow:edge(id,ids.get(t.lot),-t.diff)});
       }
+      // In a simple residual cycle at most one donor edge per lot
+      // contributes in either direction. This cost makes replacing even
+      // one unit from stock more expensive than any donor-only reroute.
+      const row=line[0],stock=reserves?.get(row.line)||0;
+      if(stock)out.push({t:{...row,lot:null},flow:edge(0,id,stock,groups.length+1)});
       arcs.push({out,into});
     }
     let missing=required;
@@ -89,21 +94,30 @@ const BoardCorrect=(()=>{
     }
     for(const k of caps.keys())ok(allowed.has(k),'调出上限只适用于完整实点中合计抵消的多出行');
     const unchanged=new Map(r.rows.map(t=>[dp.key(t),t.count]));
-    function scenario(mode){
+    function scenario(mode,reserves){
       const goals=new Map(r.lots.map(j=>[j.lot,mode==='keep'?Math.max(j.target,j.count):j.target]));
       const materials=[],all=[];
       for(const [sku,g] of bySku){
         const groups=r.lots.map(({lot})=>({lot,net:(g.hold.get(lot)||0)-draft.quantity(g.per,goals.get(lot),r.batch.basisPoints).total}));
         if(groups.every(t=>t.net>=0))continue;
-        const {required,missing,moves}=route(groups,g.lines.values());
+        const {required,missing,moves}=route(groups,g.lines.values(),reserves);
         materials.push({sku,required,missing});
         for(const t of moves)all.push(t);
       }
       const missing=sum(materials.map(t=>t.missing)),feasible=!missing;
       // Discard all partial results if any SKU or any lot cannot be covered.
-      const counts=new Map(unchanged),steps=[];
+      const counts=new Map(unchanged),steps=[],spent=new Map();
       if(feasible)for(const t of all){
-        const from=dp.key({lot:t.from,line:t.line}),to=dp.key({lot:t.to,line:t.line});
+        const to=dp.key({lot:t.to,line:t.line});
+        if(t.from===null){
+          const used=spent.get(t.line)||0,fromBefore=(reserves?.get(t.line)||0)-used,toBefore=counts.get(to);
+          const fromAfter=fromBefore-t.qty,toAfter=toBefore+t.qty;
+          ok(t.qty>0&&fromAfter>=0&&toAfter<=lookup.get(to).target,'超出本次仓余复点量或接收行差额');
+          spent.set(t.line,used+t.qty);counts.set(to,toAfter);
+          steps.push({step:steps.length+1,...t,fromBefore,fromAfter,toBefore,toAfter});
+          continue;
+        }
+        const from=dp.key({lot:t.from,line:t.line});
         const fromBefore=counts.get(from),toBefore=counts.get(to),fromAfter=fromBefore-t.qty,toAfter=toBefore+t.qty;
         ok(t.qty>0&&fromAfter>=lookup.get(from).target&&toAfter<=lookup.get(to).target&&
           unchanged.get(from)-fromAfter<=allowed.get(from),'纠偏超出原行差值或调出上限');
@@ -112,8 +126,8 @@ const BoardCorrect=(()=>{
       }
       const after=feasible?dp.check(q,r.planId,counts).report:null;
       if(after){
-        ok(after.summary.counted===r.summary.count&&!after.summary.over&&after.bins.every((b,i)=>
-          b.line===r.bins[i].line&&b.counted===r.bins[i].count),'纠偏后原行合计不守恒');
+        ok(after.summary.counted===r.summary.count+sum([...spent.values()])&&!after.summary.over&&after.bins.every((b,i)=>
+          b.line===r.bins[i].line&&b.counted===r.bins[i].count+(spent.get(b.line)||0)),'纠偏后原行合计不守恒');
       }
       const capacities=new Map(after?.lots.map(j=>[j.lot,j.capacity]));
       const lots=r.lots.map(j=>{
@@ -145,7 +159,7 @@ const BoardCorrect=(()=>{
         (lot===undefined||t.lot===lot||t.from===lot||t.to===lot)&&(line===undefined||t.line===line)&&(sku===undefined||t.sku===sku));
       return {status,mode,scope,total:items.length,offset,items:items.slice(offset,offset+limit),nextOffset:offset+limit<items.length?offset+limit:null};
     }
-    return {report,query};
+    return {report,query,withReserves:reserves=>scenario('keep',reserves)};
   }
   return {names,compare,route};
 })();

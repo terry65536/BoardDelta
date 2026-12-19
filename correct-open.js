@@ -10,5 +10,5 @@ module.exports=function load(args){
     caps.set(key,+m[3]);
   }
   const {q,report}=require('./reconcile-open')(params);
-  return require('./correct').compare(q,report,caps);
+  return {q,observed:report,caps,...require('./correct').compare(q,report,caps)};
 };

@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const rescueTools=[
+  tool('boarddelta_summary','保产补料试算。check 表示需另行复点，short 为仍有缺口，ready 为按本次仓余复点可行。各批至少达到当前及原试算板数。未执行调剂或领料。',{}),
+  tool('boarddelta_rescue','rows 为当前账面和本次仓余复点，sources 为受调出上限约束的批次，lots 对比恢复原计划与保产后的板数，materials 为缺口，steps 只在整体可行时列出。',{
+    scope:choices(['rows','sources','lots','materials','steps'],'rows'),lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+];
+function rescue(audit){
+  const {schema,status,planId,proposalId,board,summary}=audit.report;
+  return function invoke(name,args){
+    const t=rescueTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,planId,proposalId,board,summary}:audit.query(args);
+  };
+}
 const correctTools=[
   tool('boarddelta_summary','错批纠偏只读试算。keep 需同时保住各批现有和原试算板数，restore 仅要求各批达到原试算板数。tradeoff 表示恢复需牺牲至少一批现有板数。仅限合计抵消的库存行，未执行调剂。',{}),
   tool('boarddelta_correct','查询两套独立试算，不能合并执行。steps 为预计步骤，lots 为各批变化，materials 为缺口，sources 为可调上限，observations 为原实点。未填或超可用时不出步骤。',{
@@ -312,4 +325,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
