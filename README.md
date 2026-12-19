@@ -1,10 +1,42 @@
-# 板差 BoardDelta 0.16
+# 板差 BoardDelta 0.17
 
 双击 **板差-物料表核对.html** 即可离线使用。默认打开 BOM 核对。另有装配变体、图板联查和 PCB 改版三个模式。文件在本机只读处理，不修改原件，不安装插件，不连接外部服务。
 
+## 0.17 实领复核与 Excel 回填
+
+默认打开 **示例 · 实领差异复核**。深色栏显示整批目标，实领页只核对这次计划领用的板数。程序依据手工录入或回填的数量复算本次能配齐多少块板，不接入仓库系统，不扣账。
+
+### 试用模拟数据
+
+- Orbit 工程目标为 10 块，库存可先配 6 块。按 5% 备用，本次应领 54 件、模拟实领 52 件，能配齐 4 块。少领合计 3 件，多领合计 1 件，3 行需复核。
+- 点击 P-8812 所在的 B02 库位。应领 7 件，实际 5 件。将实领改为 7，点“确认并继续”后可配齐 6 块。
+- 搜索 R-2100。A03 少领 1 件，B03 多领 1 件，合计仍为 19 件。板数按同一料号合计计算，两个库位的差异仍保留，需各自核实。
+- 下载“回填模板”，只填写“实领回填”工作表 F 列。或直接试用随包附带的 **样例-实领复核.xlsx**，修改后点击“导入实领记录”。导入会先显示变化行数，选择“采用回填”才替换当前数量，“保留当前”可取消。
+
+### 使用自己的数据
+
+1. 导入单板工程，选择方案并设置整批板数和备用比例。导入库存表后，到“齐套与领料”确认本次板数。计划可领用时，切换到“实领复核”。原来的人工勾选只表示核对过领料行，不能代替实领数量。
+2. 按库位、库存行号或料号查找。选择一行，录入实领件数并按回车或点击“确认并继续”。支持 1 到 9 位非负整数，留空表示未核实，实领为零时必须填 0。尚未确认的编辑不计入统计。确认前可撤销编辑。
+3. 任一行未填或超过该库位可用量时，整份实领可配数显示为横线，待核实后再算。超可用的数量仍计入逐行多领。少领和多领分别按已填行累计，不相互抵消。每种料合并各库位实领，按本次板数上限和原备用比例估算可配板数，取各组最小值。
+4. “保存实领 JSON”可留存进度。“导出复核 Excel”包含实领回填、逐行复核、按料复核三张表。后两张表是导出时的静态快照。编辑 F 列后须重新导入板差。导出始终包含全部行。请在重新计算、切换工程、库存、领料批次或关闭页面之前保存记录。
+5. 恢复记录时，先用相同工程、库存文件与参数重建领料计划，再导入之前保存的 JSON 或工作簿。回填表可整行调序，必须保留表头、所有领料行、计划校验码和原始字段。请勿增加行、删除行、隐藏行或使用合并单元格、公式。重复行、错误料号和不同计划将被拒绝。导入不会直接采用文件中的汇总数。
+6. XLSX 回填上限为 8 MiB，实领 JSON 上限为 64 MiB。大批次优先用 JSON。计划校验码用于识别工程、领用分配、库存来源与数量等内容的变化。完全相同的输入会生成相同校验码，不能区分不同日期的相同批次，也无法证明实物已交接。请在文件名中另行记录实际批次并与仓库凭证核对。
+
+### 命令行与只读 Agent
+
+在源码目录运行。单独使用 --receipt 加载模拟差异，--receipt --blank 生成空白记录。后续参数与 --kit 相同，未提供自有工程和库存时使用 Orbit 示例。以下导出命令仅新建文件，已有目标不会被改写。
+
+    node cli.js --receipt
+    node export-bom.js "本批回填.xlsx" --receipt --blank "库存.csv" --boards=10 --spare=5 --pick=6 "工程目录"
+    node cli.js --receipt "本批回填.xlsx" "库存.csv" --boards=10 --spare=5 --pick=6 "工程目录"
+    node export-bom.js "复核结果.xlsx" --receipt "本批回填.xlsx" "库存.csv" --boards=10 --spare=5 --pick=6 "工程目录"
+    node config.js --receipt "本批回填.xlsx" "库存.csv" --boards=10 --spare=5 --pick=6 "工程目录"
+
+查询退出码 0 表示所有实领行相符，1 表示有待查行，2 表示输入无效。导出命令允许创建含待查项的快照及空白模板，创建成功返回 0。只读服务使用 node mcp.js --receipt 加相同参数。boarddelta_summary 查看计划、件数和可配板数。boarddelta_receipt 的 scope 支持 all、attention、short、extra、conflict、pending、match、groups。可用 sku 精确筛选物料，逐行模式还可指定 location。接口没有改数或扣账功能。
+
 ## 0.16 齐套分析与按库位领料
 
-默认打开 **示例 · 齐套与领料**。在不新增采购的条件下，先算当前目标内有多少块板能备齐用料，再查看限制下一块的物料。顶部深色栏是整批需求，下方绿色栏是可齐套数量与本次领用。所有数量来自本地文件，勾选仅用于人工核对，不会扣减或锁定实际库存。
+从右上角选择 **示例 · 齐套与领料**。在不新增采购的条件下，先算当前目标内有多少块板能备齐用料，再查看限制下一块的物料。顶部深色栏是整批需求，下方绿色栏是可齐套数量与本次领用。所有数量来自本地文件，勾选仅用于人工核对，不会扣减或锁定实际库存。
 
 ### 用示例走一遍
 
@@ -699,11 +731,12 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-draft.js
     node test-stock.js
     node test-kit.js
+    node test-receipt.js
     node test-page.js
     python -B test-browser.py
     python -B test-mcp.py
 
-十七个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 python -X utf8 -B test-draft-excel.py 使用 openpyxl 独立检查生成的 Excel。可选 python -X utf8 -B test-stock-excel.py 检查测算工作簿并模拟填写模板再导入。可选 python -X utf8 -B test-kit-excel.py 回读领料单并用原库存表独立复算。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
+十八个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 python -X utf8 -B test-draft-excel.py 使用 openpyxl 独立检查生成的 Excel。可选 python -X utf8 -B test-stock-excel.py 检查测算工作簿并模拟填写模板再导入。可选 python -X utf8 -B test-kit-excel.py 回读领料单并用原库存表独立复算。可选 python -X utf8 -B test-receipt-excel.py 独立核实回填表与异常处理，test-receipt-volume.py 检查 50,000 行进度的保存和回读。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
 
 ## 本地使用
 
@@ -743,6 +776,7 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-draft.js reference/example/eprj3-example
     node test-stock.js reference/example/eprj3-example
     node test-kit.js reference/example/eprj3-example
+    node test-receipt.js reference/example/eprj3-example
     python -X utf8 -B test-browser.py capture reference/example/eprj3-example
 
 2026 年 12 月 19 日测试得到 12 个元件、24 个逻辑焊盘、2 个有名网络。同文件零差异，在内存副本中改动一条 VCC 网络后精确定位 C1.2。原件不变。补测中，全部 12 个元件都有完整布局字段。仅在内存中给 C1 增加 3 mil 的 X 坐标、减少 4 mil 的 Y 坐标，旋转并换层。结果仅 C1 发生布局变化，距离 0.127 mm，同网影响数为 0。直线测试只在内存里将样板第 563 行的 GND 线宽从 10 改为 6 mil，结果精确定位到该行的 210.3494 mil 区间。原文件未改，尚未连接真实专业版客户端。
