@@ -9,7 +9,7 @@ try{
     const {report:r}=require('./transfer-open')(args.slice(1));
     if(r.summary.blocked){console.error('有未填或超可用记录，不能导出调剂试算');process.exitCode=1;return}
     fs.writeFileSync(file,require('./draft-xlsx').transfer(r),{flag:'wx'});
-    console.log('已创建 '+file+'　按复点试算可配 '+r.summary.verified+' 块。未移动实物。');
+    console.log('已创建 '+file+(r.summary.verified===null?'　复点未达保底，已列出缺口。':'　按复点试算可配 '+r.summary.verified+' 块。')+'未移动实物。');
     return;
   }
   if(args[0]==='--dispatch'){

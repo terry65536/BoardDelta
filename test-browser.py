@@ -467,6 +467,101 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_protection():
+        expect(el('#pfset')).to_be_visible()
+        def caps():return [t.split('/')[0].strip() for t in el('#trstats b').all_text_contents()]
+        def keep(name):
+            for kind,sel,fn in [('json','#trsave','boarddelta-transfer-checks.json'),('xlsx','#trexcel','boarddelta-transfer.xlsx')]:
+                data=download(sel,fn)
+                if dest:(dest/('protect-'+name+'.'+kind)).write_bytes(data)
+                if kind=='json':snapshot=data
+            return snapshot
+        def restore(data):
+            el('#trfile').set_input_files(dict(name='guard.json',mimeType='application/json',buffer=data))
+        def confirm():
+            el('#trqty').fill('1')
+            hit('#trapply')
+        def setup(lot):
+            el('#pfbatch').select_option(lot)
+            hit('#pfset')
+        plain=download('#trsave','boarddelta-transfer-checks.json')
+        assert el('#pfbatch').input_value()=='B'
+        el('#pfqty').fill('2')
+        assert el('#trexcel').is_disabled() and el('#trsave').is_disabled() and el('#qdplan').is_disabled()
+        hit('#pfset')
+        expect(el('#pfhelp')).to_contain_text('1 至 1')
+        hit('#pfundo')
+        assert caps()==['1','3','1']
+        hit('#pfset')
+        assert caps()==['1','2','—'] and '少配 1 块' in content('#pfresult')
+        assert el('#trcompare').is_hidden()
+        hit('#trreal')
+        assert '账面可满足' in content('#pfresult') and 'C-0421' in content('#trmoves')
+        hit('#trmnext')
+        assert 'P-8812' in content('#trmoves')
+        hit('#trmprev')
+        assert 'C-0421' in content('#trmoves')
+        first=keep('before')
+        assert json.loads(first)['minima']==[['B',1]]
+        hit('#pfsource')
+        assert el('#trfind').input_value()=='C-0421' and el('#trsources button').count()==1
+        confirm()
+        assert 'P-8812' in content('#trmoves')
+        keep('partial')
+        hit('#pfsource')
+        confirm()
+        assert '已满足 1 批' in content('#pfresult') and caps()==['1','2','2']
+        assert 'B' in content('#trmoves .trpath') and el('#trlots .pfmin').count()==1
+        el('#trfind').fill('')
+        done=keep('checked')
+        if dest:el('#trview').screenshot(path=dest/'protect-result.png')
+        setup('C')
+        assert caps()==['1','—','—'] and '争用' in content('#trmoves')
+        assert '共需 2 件，最多可调 1 件' in content('#trmoves')
+        assert el('#trmoves .trpath').count()==0 and '缺 1 件' in content('#pfresult')
+        clash=keep('conflict')
+        assert json.loads(clash)['minima']==[['B',1],['C',1]]
+        for width in [1400,320,360,390,540,680,768,941,1024,1101,1200]:
+            page.set_viewport_size(dict(width=width,height=1400))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for sel in ['#pf','#pfentry','#pftargets','#pfresult','#trgrid','#trstats','#trmoves','#trlots']:
+                assert el(sel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(sel,width)
+            if dest and width in [1400,390]:page.screenshot(path=dest/('protect-'+str(width)+'.png'),full_page=True)
+            if dest and width==1400:el('#trview').screenshot(path=dest/'protect-conflict.png')
+        page.set_viewport_size(dict(width=1400,height=1210))
+        hit('[data-drop-min="C"]')
+        assert download('#trsave','boarddelta-transfer-checks.json')==done
+        restore(plain)
+        expect(el('#trchange')).to_contain_text('解除当前全部保底')
+        hit('#trcancel')
+        assert download('#trsave','boarddelta-transfer-checks.json')==done
+        page.reload()
+        expect(el('#pfset')).to_be_visible()
+        restore(clash)
+        expect(el('#trchange')).to_contain_text('C 批 ≥ 1 块')
+        hit('#trcommit')
+        assert '争用' in content('#trmoves') and download('#trsave','boarddelta-transfer-checks.json')==clash
+        invalid=json.loads(clash)
+        invalid['minima'][0][1]=20
+        restore(json.dumps(invalid).encode())
+        expect(el('#trmessage')).to_contain_text('原复点已保留')
+        assert download('#trsave','boarddelta-transfer-checks.json')==clash
+        hit('[data-drop-min="B"]')
+        assert caps()==['1','3','3']
+        hit('[data-drop-min="C"]')
+        assert el('#trcompare').is_visible() and json.loads(download('#trsave','boarddelta-transfer-checks.json'))['schema'].endswith('/1')
+        restore(done)
+        hit('#trcommit')
+        hit('#trtrace')
+        el('#qdqty').fill('2')
+        hit('#qdapply')
+        hit('#trtab')
+        assert el('#pftargets button').count()==0
+        restore(done)
+        expect(el('#trmessage')).to_contain_text('实领数量已经改变')
+        page.reload()
+        print('ok protection UI: 11 widths, protected tradeoff, shared shortage, donor links, partial, invalid input, removal, archive preview and stale rejection')
+    check_protection()
     def check_balance():
         expect(el('#trwork')).to_be_visible()
         assert el('#bcase').input_value()=='balance'

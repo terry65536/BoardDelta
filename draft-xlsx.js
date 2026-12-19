@@ -260,8 +260,49 @@ const BoardDraftExcel=(()=>{
     ];
     return ready?receipt(r.receipt,extras):assemble(extras);
   }
+  function protectedTransfer(r){
+    const {summary:s,protection:p,comparison:c}=r;
+    const title=r.board.title+'    ·    排料 '+r.planId.slice(0,12)+'    ·    保底 '+p.targets.length+' 批    ·    仅供试算，未调拨';
+    const result=k=>!p[k].feasible?'未达保底，缺 '+p[k].missing+' 件':
+      s[k]+' 块'+(c[k].optimal?'（已证最优）':'（未证最优，上界 '+c[k].upper+' 块）');
+    const free=k=>p[k].unrestrictedOptimal?'':'（无保底值为候选）';
+    const gaps=(k,name)=>r[k+'Gaps'].map(g=>[name,g.sku,g.required,g.available,g.missing,
+      g.shared?'多批争用':'可调量不足',g.targets.map(t=>t.lot+' 批需 '+t.qty+' 件').join('，')]);
+    function moves(k,label){
+      const list=p[k].feasible?r[k+'Moves']:[];
+      return sheet(label+'    /    '+result(k),title,p[k].feasible?
+        '仅此情景有效。调剂前后数量按原顺序接续计算。账面假设与复点结果分别列示，不可相加。':
+        '本情景不能同时满足所有批次的最低板数，暂停建议。请查看“保底缺口”。',
+        ['库存原行','库位','供应商料号','制造商料号','调出批次','调入批次','试调件数','调出前','调出后','调入前','调入后'],
+        [15,18,26,26,22,22,14,14,14,14,14],
+        list.map(x=>['L'+x.line,x.location||'未标库位',x.sku,x.mpn,x.from,x.to,x.qty,x.fromBefore,x.fromAfter,x.toBefore,x.toAfter]),
+        p[k].feasible?['合计','','','','','',s[k+'Qty']]:null,6);
+    }
+    return assemble([
+      ['急单保底',sheet('01    急单保底    /    复点 '+result('verified')+'    ·    账面 '+result('estimate'),title,
+        '各批按最低板数共同试算。未达保底的结果留空。无保底列用于比较，复点'+free('verified')+'与账面'+free('estimate')+'不可叠加。',
+        ['批次号','已分配','另待配','当前可配','保底板数','无保底复点','保底后复点','复点变化','无保底账面','保底后账面','账面变化'],
+        [22,14,14,14,16,17,17,14,17,17,14],
+        r.lots.map(j=>[j.lot,j.pick,j.deferred,j.current??'',j.minimum??'',j.freeVerified??'',j.verified??'',j.verified==null?'':j.verified-j.freeVerified,
+          j.freeEstimate??'',j.estimate??'',j.estimate==null?'':j.estimate-j.freeEstimate]),
+        ['合计',s.boards,s.deferred,s.current,p.targets.reduce((n,x)=>n+x.minimum,0),p.verified.unrestricted,s.verified??'',
+          p.verified.feasible?s.verified-p.verified.unrestricted:'',p.estimate.unrestricted,s.estimate??'',p.estimate.feasible?s.estimate-p.estimate.unrestricted:''],6)],
+      ['保底缺口',sheet('02    保底缺口    /    复点 '+p.verified.gapCount+' 种    ·    账面 '+p.estimate.gapCount+' 种',title,
+        '同料号按原库存行可达范围核算，最多可调量同时受净余料和接收行缺口限制。各行显示达到保底所需的增量，两种情景分别核对。',
+        ['情景','供应商料号','需求件数','最多可调','仍缺件数','限制因素','涉及批次与新增需求'],[16,22,16,16,16,20,62],
+        [...gaps('verified','复点'),...gaps('estimate','账面')],null,4)],
+      ['复点试算',moves('verified','03    按复点试算')],
+      ['账面假设',moves('estimate','04    账面假设')],
+      ['余料复点',sheet('05    可调来源    /    已复点 '+s.checked+' 行，共 '+s.candidates+' 行',title,
+        '复点留空表示未核实，0 表示不可调。试调列留空表示该情景未达保底。多行上限不能直接相加。',
+        ['调出批次','库存原行','库位','供应商料号','制造商料号','应领','实领','行上限','复点可调','复点试调','账面试调'],
+        [22,14,18,26,26,14,14,15,15,15,15],r.sources.map(x=>[x.lot,'L'+x.line,x.location||'未标库位',x.sku,x.mpn,x.take,x.actual,x.limit,
+          x.verified??'',p.verified.feasible?x.verifiedUsed:'',p.estimate.feasible?x.estimateUsed:'']),null,8)]
+    ]);
+  }
   function transfer(r){
     ok(r?.schema==='boarddelta.transfer/1'&&!r.summary.blocked,'请先处理未填或超可用的实领记录');
+    if(r.protection)return protectedTransfer(r);
     const {summary:s,lots,sources,estimateMoves,verifiedMoves,comparison:c}=r;
     const proof=t=>t.optimal?'已证最优':'达到搜索上限，未证最优，上界 '+t.upper+' 块';
     const extra=c?[['策略比较',sheet('05    板数优先    /    按复点，原顺序 '+c.verified.sequence+' 块 → 板数优先 '+s.verified+' 块',

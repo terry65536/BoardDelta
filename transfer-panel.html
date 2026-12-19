@@ -10,6 +10,20 @@
               <div id="trblocked" hidden><h3>请先完成跨批实领复核</h3><p id="trreason"></p><button id="trback">查看未核实的记录</button></div>
               <div id="trwork" hidden>
                 <div id="trstats" aria-live="polite"></div>
+                <div id="pf">
+                  <div id="pfbar">
+                    <div id="pfentry">
+                      <strong>急单保底</strong>
+                      <select id="pfbatch" aria-label="保底批次"></select>
+                      <label for="pfqty">至少</label><input id="pfqty" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="最低可配板数"><span>块</span>
+                      <button id="pfset" class="ok">设置保底</button>
+                      <button id="pfundo" hidden>撤销输入</button>
+                    </div>
+                    <div id="pftargets"></div>
+                  </div>
+                  <small id="pfhelp"></small>
+                  <div id="pfresult" role="status" hidden></div>
+                </div>
                 <div id="trcompare">
                   <div id="trpick" role="group" aria-label="选择调剂策略">
                     <button id="trseq" aria-pressed="false"><span>按原顺序</span><b></b><i><em></em></i></button>
@@ -34,7 +48,7 @@
                     </div>
                   </div>
                   <div id="trright">
-                    <div class="line trtop"><h3>调剂建议</h3><div id="trswitch"><button id="trrough">账面假设</button><button id="trreal">按复点</button></div></div>
+                    <div class="line trtop"><h3 id="trheadline">调剂建议</h3><div id="trswitch"><button id="trrough">账面假设</button><button id="trreal">按复点</button></div></div>
                     <div id="trcaption"></div>
                     <div id="trmoves"></div>
                     <div class="line gdpage" id="trmpages"><small id="trmrange"></small><div><button id="trmprev" aria-label="建议上一页">‹</button> <button id="trmnext" aria-label="建议下一页">›</button></div></div>

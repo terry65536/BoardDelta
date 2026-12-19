@@ -11,6 +11,41 @@
 #trstats em{font:500 14px var(--code)}
 .trassume{background:#fff6e2;color:#904907}
 .trchecked{background:#e0f6f0;color:#006958}
+#pf{padding:14px 18px;background:#f7fafc;border-bottom:1px solid var(--line)}
+#pfbar,#pfentry,#pftargets,#pfresult{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#pfbar{gap:8px 20px}
+#pfentry,#pftargets{min-width:0}
+#pfentry strong{font-size:15px;color:#113950;margin-right:5px}
+#pfentry label,#pfentry span{font-size:13px}
+#bm #gd #pfbatch,#pfqty{background:#fff;padding:6px 9px;min-width:0;max-width:185px;height:34px;font-size:14px;border-radius:7px;border:1px solid #b5cbd4}
+#pfqty{width:74px;text-align:center;font:600 15px var(--code)}
+#bm #gd #pf button{font-size:13px;padding:7px 11px}
+#bm #gd #pftargets button{border:1px solid #9bbacd;color:#134362;background:#e8f2f8;overflow-wrap:anywhere}
+#bm #gd #pftargets button:hover{border-color:#a44500;color:#a44500;background:#fff5e5}
+#pftargets i{font-style:normal;margin-left:10px}
+#pfhelp{display:block;margin-top:6px;line-height:1.55}
+#pfresult{padding:10px 13px;background:#e0f4ed;color:#065449;border-radius:7px;line-height:1.6;gap:5px 16px;margin-top:10px}
+#pfresult strong{font-size:15px}
+#pfresult span{font-size:13px}
+#pfresult.pfblocked,#trmoves.pfblocked{background:#fff4e4;color:#85400b}
+#trmoves.pfblocked{border-color:#e9c083}
+#trmoves.pfblocked strong{font-size:15px}
+#trmoves.pfblocked p{margin:6px 0 0;overflow-wrap:anywhere;color:#764616}
+#trmoves.pfblocked button{margin-top:10px}
+#trlots .pfrow{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);overflow-wrap:anywhere}
+#trlots .pfmin{box-shadow:inset 3px 0 #186995}
+@media(max-width:640px){
+ #pf{padding:10px 11px}
+ #pfentry{gap:8px 6px;width:100%}
+ #pfentry strong{width:100%;font-size:14px}
+ #bm #gd #pfbatch{max-width:40%;flex:1 1 64px;padding:4px}
+ #pfqty{width:52px;padding:4px}
+ #bm #gd #pf button{font-size:12px;padding:7px 8px}
+ #pfresult{padding:9px 10px}
+ #pfresult strong{font-size:14px}
+ #pfresult span{font-size:12px}
+ #trlots .pfrow{font-size:11px;gap:4px}
+}
 #trcompare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:0;align-items:center;padding:15px 0;border-bottom:1px solid var(--line)}
 #trpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 18px;gap:10px}
 #bm #gd #trpick button{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:11px 4px;padding:12px;border:1px solid #cbdce2;text-align:left;min-width:0;color:#425d70;background:white}

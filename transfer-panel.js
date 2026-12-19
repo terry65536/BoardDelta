@@ -5,7 +5,12 @@ function transferPanel($,esc,download,trace,refreshParent){
   let strategy='sequence',alternative=null,sequence=null;
   let q=null,audit=null,r=null,checks=new Map(),selected=null,staged=null,rows=[];
   let offset=0,step=0,dirty=false,busy=false,verified=false,stamp=0;
-  const locked=()=>dirty||busy||!!staged;
+  let minima=new Map(),visibleCount=0;
+  const guard=protectPanel($,esc,fmt,(lot,n)=>{
+    if(n===null)minima.delete(lot);else minima.set(lot,n);
+    strategy='capacity';step=0;message();render(selected&&key(selected));
+  },controls);
+  const locked=()=>dirty||busy||!!staged||guard.editing();
   function message(text=''){$('#trmessage').textContent=text;$('#trmessage').hidden=!text}
   function controls(){
     const lock=locked();
@@ -19,10 +24,12 @@ function transferPanel($,esc,download,trace,refreshParent){
     $('#trapply').disabled=!dirty;$('#trtrace').disabled=lock;
     for(const k of ['filter','sources','pages'])$('#tr'+k).inert=lock;
     $('#trright').inert=lock;
-    $('#trseq').disabled=$('#trbest').disabled=lock;
+    guard.controls(dirty||busy||!!staged);
+    $('#trseq').disabled=lock||!!minima.size;$('#trbest').disabled=lock;
     refreshParent();
   }
   function clear(){
+    guard.clear();minima=new Map();visibleCount=0;
     strategy='sequence';alternative=sequence=null;
     stamp++;q=audit=r=selected=staged=null;dirty=busy=verified=false;
     checks=new Map();rows=[];step=offset=0;
@@ -40,7 +47,7 @@ function transferPanel($,esc,download,trace,refreshParent){
     render(selected&&key(selected));
   }
   function render(prefer){
-    alternative=api.build(q,audit,checks,'capacity').report;
+    alternative=api.build(q,audit,checks,'capacity',minima).report;
     sequence=null;
     active(prefer);
   }
@@ -51,12 +58,13 @@ function transferPanel($,esc,download,trace,refreshParent){
       $('#trreason').textContent='还有 '+s.pending+' 条实领未填，'+s.over+' 个库存行超可用。核实后再试算，未填不能按零处理。';
       controls();return;
     }
+    guard.draw(r);
     $('#trhint').textContent=(strategy==='capacity'?'板数优先，板数相同则少调件，再按原顺序。':'按排料顺序试算。')+'仅在同一库存行内调剂。修改实领、改变方案或关闭前请保存复点。';
-    $('#trexcel').textContent=strategy==='capacity'?'导出板数优先对比表':'导出调剂对比表';
+    $('#trexcel').textContent=r.protection?'导出急单保底表':strategy==='capacity'?'导出板数优先对比表':'导出调剂对比表';
     const stat=(title,value,aside,cls)=>'<div class="'+cls+'"><small>'+title+'</small><b>'+fmt(value)+' <em>/ '+fmt(s.boards)+' 块</em></b><small>'+aside+'</small></div>';
     $('#trstats').innerHTML=stat('当前实领可配',s.current,'原实领 '+fmt(s.counted)+' 件','')+
-      stat('账面试算',s.estimate,'假设可调 '+fmt(s.estimateQty)+' 件','trassume')+
-      stat('按复点试算',s.verified,'拟调 '+fmt(s.verifiedQty)+' 件 · 可多配 '+fmt(s.verified-s.current)+' 块','trchecked');
+      stat('账面试算',s.estimate,s.estimate===null?'未达保底':'假设可调 '+fmt(s.estimateQty)+' 件','trassume')+
+      stat('按复点试算',s.verified,s.verified===null?'未达保底':'拟调 '+fmt(s.verifiedQty)+' 件 · 可多配 '+fmt(s.verified-s.current)+' 块','trchecked');
     $('#trprogress').textContent='已复点 '+s.checked+' / '+s.candidates+' 行';
     $('#trempty').hidden=!!s.candidates;$('#tredit').hidden=!s.candidates;
     if(!s.candidates)$('#trempty').textContent=s.current===s.boards?'全部已分配批次均可配齐，无需为增加板数调剂。':
@@ -86,7 +94,7 @@ function transferPanel($,esc,download,trace,refreshParent){
     controls();
   }
   function switchTo(next){
-    if(locked()||!r||r.summary.blocked||strategy===next)return;
+    if(locked()||!r||r.summary.blocked||strategy===next||minima.size)return;
     strategy=next;step=0;message();active(selected&&key(selected));
   }
   $('#trseq').onclick=()=>switchTo('sequence');
@@ -115,19 +123,25 @@ function transferPanel($,esc,download,trace,refreshParent){
       '只计已复点的余料，按下列顺序接续试算。':'假设候选余料均可用，未采用复点限制。');
   }
   function moves(){
-    compare();
-    const list=verified?r.verifiedMoves:r.estimateMoves;
+    const gaps=r.protection?guard.show(verified):[];
+    if(!r.protection){$('#trheadline').textContent='调剂建议';compare()}
+    const list=gaps.length?gaps:verified?r.verifiedMoves:r.estimateMoves;
+    visibleCount=list.length;
+    if(step>=visibleCount)step=0;
     $('#trrough').setAttribute('aria-pressed',String(!verified));
     $('#trreal').setAttribute('aria-pressed',String(verified));
 
     const side=(lot,from,to)=>'<span><b>'+esc(lot)+'</b><small>'+fmt(from)+' → '+fmt(to)+' 件</small></span>';
     const empty=verified&&r.sources.length&&!checks.size?'请先在“多领余料复点”中填写实际可调数量。':'当前没有可以增加可配板数的调剂建议。';
     const m=list[step];
-    $('#trmoves').innerHTML=m?'<div class="trmaterial"><b>'+esc(m.sku)+'</b><small>'+esc(m.location||'未标库位')+' · 库存 L'+m.line+'</small></div>'+
+    $('#trmoves').className=gaps.length?'pfblocked':'';
+    if(gaps.length)guard.gap(m);
+    else $('#trmoves').innerHTML=m?'<div class="trmaterial"><b>'+esc(m.sku)+'</b><small>'+esc(m.location||'未标库位')+' · 库存 L'+m.line+'</small></div>'+
       '<div class="trpath">'+side(m.from,m.fromBefore,m.fromAfter)+'<strong>调出 '+fmt(m.qty)+' 件<i aria-hidden="true"></i></strong>'+
       side(m.to,m.toBefore,m.toAfter)+'</div>':'<p>'+empty+'</p>';
     $('#trmpages').hidden=list.length<=1;$('#trmprev').disabled=step===0;$('#trmnext').disabled=step+1>=list.length;
-    $('#trmrange').textContent='建议 '+(step+1)+' / '+list.length;
+    $('#trmrange').textContent=(gaps.length?'缺料 ':'建议 ')+(step+1)+' / '+list.length;
+    if(r.protection)return;
     if(strategy==='capacity'){
       $('#trlots').innerHTML='<div class="trlot trboth"><span>批次</span><span>当前</span><span>原顺序</span><span>板数优先</span></div>'+
         r.lots.filter(j=>j.pick).map(j=>{
@@ -158,7 +172,14 @@ function transferPanel($,esc,download,trace,refreshParent){
   $('#trrough').onclick=()=>{verified=false;step=0;moves()};
   $('#trreal').onclick=()=>{verified=true;step=0;moves()};
   $('#trmprev').onclick=()=>{if(step>0){step--;moves()}};
-  $('#trmnext').onclick=()=>{if(step+1<(verified?r.verifiedMoves:r.estimateMoves).length){step++;moves()}};
+  $('#trmnext').onclick=()=>{if(step+1<visibleCount){step++;moves()}};
+  $('#trmoves').onclick=e=>{
+    if(e.target.id!=='pfsource'||locked())return;
+    const item=(verified?r.verifiedGaps:r.estimateGaps)[step];
+    $('#trscope').value='all';$('#trfind').value=item.sku;
+    filter(key(r.sources.find(s=>s.sku===item.sku)));
+    $('#trqty').focus();
+  };
   $('#trsources').onclick=e=>{const b=e.target.closest('[data-trkey]');if(b&&!locked())select(rows.find(t=>key(t)===b.dataset.trkey))};
   $('#trfind').oninput=$('#trscope').onchange=()=>filter();
   $('#trprev').onclick=()=>{if(offset){offset-=size;select(rows[offset])}};
@@ -168,7 +189,7 @@ function transferPanel($,esc,download,trace,refreshParent){
   $('#trapply').onclick=apply;
   $('#trundo').onclick=()=>{dirty=false;message();select(selected)};
   $('#trsave').onclick=()=>{
-    const obj=api.archive(audit,checks);
+    const obj=api.archive(audit,checks,minima);
     if(new Blob([JSON.stringify(obj,null,2)]).size>67108864){message('复点文件超过 64 MiB，请导出对比表留档。');return}
     download('boarddelta-transfer-checks.json',obj);
   };
@@ -179,15 +200,18 @@ function transferPanel($,esc,download,trace,refreshParent){
     try{
       if(!/\.json$/i.test(f.name)||f.size>67108864)throw Error('请使用 64 MiB 以内的复点 JSON');
       const json=await f.text();if(token!==stamp)return;
-      staged=api.restore(q,audit,json);message();
-      $('#trchange').textContent=f.name+' · 排料与实领一致。将用 '+staged.size+' 行复点替换当前 '+checks.size+' 行。';
+      staged=api.session(q,audit,json);message();
+      const wanted=[...staged.minima].map(([k,n])=>k+' 批 ≥ '+fmt(n)+' 块').join('，');
+      $('#trchange').textContent=f.name+' · 排料与实领一致。将用 '+staged.checks.size+' 行复点替换当前 '+checks.size+' 行。'+
+        (wanted?'同时恢复保底要求，'+wanted+'。':minima.size?'此文件不含保底，采用后将解除当前全部保底。':'');
     }catch(e){if(token===stamp)message(e.message+'。原复点已保留。')}
     finally{if(token===stamp){busy=false;controls()}}
   };
   $('#trcancel').onclick=()=>{staged=null;message('已保留当前复点。');controls()};
   $('#trcommit').onclick=()=>{
     if(!staged)return;
-    checks=staged;staged=null;verified=true;step=0;
+    checks=staged.checks;minima=staged.minima;if(minima.size)strategy='capacity';
+    staged=null;verified=true;step=0;
     $('#trfind').value='';$('#trscope').value='all';render();message('复点已恢复。原实领保持不变。');
   };
   $('#trexcel').onclick=()=>{
