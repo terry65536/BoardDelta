@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--draft':
+            if args[0]=='--stock':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_stock'}
+            elif args[0]=='--draft':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_draft'}
             elif args[0]=='--recheck':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_recheck'}
@@ -216,6 +218,17 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def stock(call):
+    s=await call('summary')
+    assert s['summary']['buy']==44 and s['status']=='ready'
+    assert (await call('stock',scope='buy',limit=2))['nextOffset']==2
+    g=(await call('stock',sku='R-2100'))['items'][0]
+    assert g['buy']==15 and g['refs']==['R1','R2','R3']
+    detail=await call('stock',index=g['index'],offset=1)
+    assert detail['items'][0]['line']==6 and detail['items'][0]['available']==10
+    for bad in [dict(index=7),dict(index=0,sku='C-0421'),dict(limit=60),dict(file='stock.csv')]:
+        await call('stock',True,**bad)
+
 async def draft(call):
     s=await call('summary')
     assert s['status']=='ready' and s['summary']['total']==87 and s['summary']['spare']==7
@@ -278,6 +291,7 @@ async def bom_variant(call):
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--stock'],stock)
     await session(['--draft','--boards=10','--spare=5'],draft)
     await session(['--draft','--variant=v-port'],draft_plan)
     await session(['--recheck'],recheck)

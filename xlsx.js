@@ -170,9 +170,13 @@ const BoardWorkbook=(()=>{
         for(const r of data)for(const issue of r.issues)if(indices.includes(issue.i))
           throw Error(name+'!'+column(issue.i)+r.line+' '+issue.error+'。请核实后用纯文本值或取消该列映射。');
       }
-      return {file,sheet:name,separator:null,header:line,headers,rows:data,validate,...table.mapping(headers)};
+      return {file,sheet:name,separator:null,headerHidden:head.hidden,header:line,headers,rows:data,validate,...table.mapping(headers)};
     }
-    return {preview,header,select};
+    function suggest(test){
+      const hits=rows.slice(0,30).filter(r=>!r.hidden&&test(Array.from(r.cells,v=>v??'')));
+      return hits.length===1?hits[0].line:null;
+    }
+    return {preview,header,select,suggest};
   }
   function open(file,bytes,asyncMode){
     ok(/\.xlsx$/i.test(file),'仅支持 .xlsx 工作簿');

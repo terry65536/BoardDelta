@@ -98,7 +98,17 @@ const BoardDraftExcel=(()=>{
       '<mergeCells count="3">'+[1,2,3].map(n=>'<mergeCell ref="A'+n+':'+last+n+'"/>').join('')+'</mergeCells>'+
       '<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
   }
-  function build(r){
+  function template(r){
+    ok(r?.schema==='boarddelta.draft/1'&&r.status==='ready','请先核实工程草稿');
+    ok(r.groups.length<=50000&&r.groups.every(g=>g.values.sku),'库存模板仅支持不超过 50,000 组且均有供应商料号的工程');
+    const data=r.groups.map(g=>[g.values.sku,g.values.mpn,'','',0,0,0,1]);
+    return assemble([['库存表',sheet('库存录入    /    '+r.board.title,
+      '逐项填写账面库存。确认为零请填 0。请按实际情况修改预填的占用、安全库存、起订量和包装倍数。',
+      '同一料号分库位时，复制该行并填不同库位。起订量与包装倍数保持一致，使用整数件数，勿填公式。',
+      ['供应商料号','制造商料号','库位','账面库存','已占用','安全库存','起订量','包装倍数'],
+      [26,31,18,17,15,16,15,17],data,null,3)]]);
+  }
+  function build(r,stock=null){
     ok(r?.schema==='boarddelta.draft/1'&&r.status==='ready','草稿存在待核实项，暂停 Excel 导出');
     const {groups,records,batch:b,summary:s}=r;
     const sub=r.board.title+'    /    '+(r.variant?.title||'基础设计')+'    ·    '+s.groups+' 组    ·    单板 '+s.parts+' 件';
@@ -140,6 +150,25 @@ const BoardDraftExcel=(()=>{
         ['位号','分组','计入依据','供应商料号','制造商料号','原理图元件','料号来源','PCB 元件','方案记录'],
         [15,14,19,22,24,28,28,27,26],trace)]
     ];
+    if(stock){
+      ok(stock.schema==='boarddelta.stock/1'&&stock.draft===r&&stock.status==='ready','库存尚需核实，暂停导出');
+      const {source,summary:q,items}=stock;
+      const id=x=>'G'+String(x.index+1).padStart(3,'0');
+      const tag=source.file+(source.sheet?' / '+source.sheet:'')+'    ·    表头 L'+source.header;
+      const data=items.map(x=>[id(x),x.sku,x.mpn,x.need,x.available,x.used,x.gap,x.moq,x.pack,x.buy,x.extra]);
+      const lines=items.flatMap(x=>x.sources.map(t=>[id(x),x.sku,t.mpn,t.location,'L'+t.line,t.onHand??'',t.reserved??'',t.safety??'',t.available,t.moq,t.pack]));
+      sheets.push(['缺口测算',sheet('04    缺口测算   /   建议采购 '+q.buy+' 件',sub+'    ·    '+b.boards+' 块    ·    备用 '+b.spare+'%',
+        '仅在有缺口时，按缺口与起订量中较大者向上凑齐包装倍数。下单前请复核库存时点与供应商规则。',
+        ['分组','供应商料号','制造商料号','含备用需求','可用库存','抵扣','缺口','起订量','包装倍数','建议采购','多购'],
+        [14,23,28,16,15,13,13,13,15,16,13],data,['总计','','',q.required,'',q.used,q.gap,'','',q.buy,q.extra],9)],
+        ['库存来源',sheet('05    库存来源    /    '+(source.mode==='available'?'直接采用可用库存':'逐库位扣除占用和安全库存'),tag,
+          (source.defaults.join('，')||'按表中各项记录计算')+'。另有 '+q.unusedRows+' 行未参与。',
+          ['分组','供应商料号','库存表型号','库位','原表行','账面库存','已占用','安全库存','可用库存','起订量','包装倍数'],
+          [14,23,28,16,13,15,14,15,15,13,15],lines,null,8)]);
+    }
+    return assemble(sheets);
+  }
+  function assemble(sheets){
     const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
     const links=(rows)=>'<Relationships xmlns="'+pack+'">'+rows.map(([type,target],i)=>
       '<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/'+type+'" Target="'+target+'"/>').join('')+'</Relationships>';
@@ -156,6 +185,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build};
+  return {build,template};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;

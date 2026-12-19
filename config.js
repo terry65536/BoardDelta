@@ -4,11 +4,11 @@
 const path=require('node:path');
 const args=process.argv.slice(2);
 const demo=!args.length||(args.length===1&&['--layout','--demo','--routes','--pours','--records','--footprints'].includes(args[0]));
-const cross=['--draft','--recheck','--bom','--cross','--variants'].includes(args[0]);
+const cross=['--stock','--draft','--recheck','--bom','--cross','--variants'].includes(args[0]);
 if(!cross&&!demo&&(args.length<2||args.length>3||args.some(x=>!x))){
-  console.error('node config.js [--demo | --layout | --routes | --pours | --records | --footprints | --cross [工程目录] | --variants [工程目录] | --draft [工程目录] | --recheck [旧表 新表 工程目录] | --bom [物料表 工程目录] | 旧版 新版 [清单]]');process.exitCode=2;
+  console.error('node config.js [--demo | --layout | --routes | --pours | --records | --footprints | --cross [工程目录] | --variants [工程目录] | --stock [库存表 工程目录] | --draft [工程目录] | --recheck [旧表 新表 工程目录] | --bom [物料表 工程目录] | 旧版 新版 [清单]]');process.exitCode=2;
 }else{
-  const params=cross?[args[0],...args.slice(1).map(p=>['--bom','--recheck','--draft'].includes(args[0])&&/^--(boards|spare|variant|(?:old-)?(?:map|sheet|header))=/.test(p)?p:path.resolve(p))]:demo?[args[0]||'--demo']:args.map(a=>path.resolve(a));
+  const params=cross?[args[0],...args.slice(1).map(p=>['--bom','--recheck','--draft','--stock'].includes(args[0])&&/^--(boards|spare|variant|stock-sheet|stock-header|(?:old-)?(?:map|sheet|header))=/.test(p)?p:path.resolve(p))]:demo?[args[0]||'--demo']:args.map(a=>path.resolve(a));
   const config={mcpServers:{boarddelta:{command:process.execPath,args:[path.join(__dirname,'mcp.js'),...params]}}};
   console.log(JSON.stringify(config,null,2));
 }

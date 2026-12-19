@@ -164,4 +164,20 @@ function draft(audit){
     return audit.query(args);
   };
 }
-module.exports={draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+const stockTools=[
+  tool('boarddelta_summary','库存来源、工程批次、缺口小计及缺省假设。review 时结果不完整。仅供估算。',{}),
+  tool('boarddelta_stock','只读库存抵扣与采购测算。按精确 sku 或分类分页。buy 为建议采购，rounded 需凑整，exact 按缺口，blocked 待核实。单独传 index 查看库位与来源行。',{
+    scope:choices(['all','buy',...Object.keys(require('./stock').labels)],'all'),sku:short,
+    index:{type:'integer',minimum:0,maximum:100000},...paging})
+];
+function stock(audit){
+  const {schema,status,summary,source,draft:d}=audit.report;
+  return function invoke(name,args){
+    const t=stockTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {schema,status,summary,source,board:d.board,variant:d.variant,batch:d.batch,
+      draftStatus:d.status,draftSummary:d.summary,notes:d.notes.slice(0,12)};
+    return audit.query(args);
+  };
+}
+module.exports={stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
