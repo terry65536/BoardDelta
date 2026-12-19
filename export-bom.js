@@ -5,6 +5,12 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--receipt'){
+    const {report:r}=require('./receipt-open')(args.slice(1));
+    fs.writeFileSync(file,require('./draft-xlsx').receipt(r),{flag:'wx'});
+    console.log('已创建 '+file+'　实领回填及复核快照　状态 '+r.status+'，未扣账');
+    return;
+  }
   if(args[0]==='--kit'){
     const {report:r}=require('./kit-open')(args.slice(1));
     if(r.status!=='ready'){

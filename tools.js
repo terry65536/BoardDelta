@@ -196,4 +196,18 @@ function kit(audit){
     return audit.query(args);
   };
 }
-module.exports={kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+const receiptTools=[
+  tool('boarddelta_summary','只读实领复核。返回计划标识、应领实领、逐行差异和实领可配板数。未填或超可用时暂停测算。',{}),
+  tool('boarddelta_receipt','查询实领行。attention 为待查，short 少领，extra 多领，conflict 超可用，pending 未填，match 相符。groups 按料号汇总。',{
+    scope:choices(['all','attention','groups',...Object.keys(require('./receipt').labels)],'all'),location:short,sku:short,...paging})
+];
+function receipt(audit){
+  const {schema,planId,status,summary,board,variant,batch,source}=audit.report;
+  return function invoke(name,args){
+    const t=receiptTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {schema,planId,status,summary,board,variant,batch,source};
+    return audit.query(args);
+  };
+}
+module.exports={receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

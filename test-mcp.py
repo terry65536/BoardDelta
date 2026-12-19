@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--kit':
+            if args[0]=='--receipt':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_receipt'}
+            elif args[0]=='--kit':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_kit'}
             elif args[0]=='--stock':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_stock'}
@@ -220,6 +222,21 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def receipt(call):
+    s=(await call('summary'))['summary']
+    assert s['capacity']==4 and s['short']==3 and s['extra']==1
+    assert (await call('receipt',scope='attention',limit=2))['nextOffset']==2
+    g=(await call('receipt',scope='groups',sku='R-2100'))['items'][0]
+    assert g['delta']==0 and g['short']==g['extra']==1
+    assert (await call('receipt',location='B03'))['items'][0]['delta']==1
+    for bad in [dict(scope='groups',location='B01'),dict(limit=100),dict(actual=88),dict(scope='edit')]:
+        await call('receipt',True,**bad)
+
+async def receipt_blank(call):
+    s=(await call('summary'))['summary']
+    assert s['capacity'] is None and s['entered']==0 and s['boards']==3
+    assert (await call('receipt',scope='pending'))['total']==6
+
 async def kit(call):
     s=(await call('summary'))['summary']
     assert s['capacity']==6 and s['total']==54 and s['nextGap']==3
@@ -309,6 +326,8 @@ async def bom_variant(call):
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--receipt'],receipt)
+    await session(['--receipt','--blank','--pick=3'],receipt_blank)
     await session(['--kit'],kit)
     await session(['--kit','--pick=3'],kit_small)
     await session(['--stock'],stock)

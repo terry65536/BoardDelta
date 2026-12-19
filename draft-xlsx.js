@@ -196,6 +196,27 @@ const BoardDraftExcel=(()=>{
         ['分组','位号','供应商料号','制造商料号','标称值','封装','原理图','PCB'],[14,14,23,26,20,25,29,29],refs)]
     ]);
   }
+  function receipt(r){
+    ok(r?.schema==='boarddelta.receipt/1'&&r.items.length,'缺少实领记录');
+    const h=typeof module==='undefined'?BoardReceipt:require('./receipt');
+    const s=r.summary,sub=r.board.title+'  /  '+(r.variant?.title||'基础设计')+'    ·    本次 '+s.boards+' 块    ·    备用 '+r.batch.spare+'%    ·    '+r.source.file;
+    const values=r.items.map(x=>h.cells(x,r.planId,x.actual));
+    const lines=r.items.map(x=>[x.location,x.sku,'L'+x.line,x.take,x.actual??'',x.delta??'',h.labels[x.kind]]);
+    const parts=r.groups.map(x=>[x.sku,x.mpn,x.perBoard,x.planned,x.counted,x.pending,x.short,x.extra,x.conflicts,x.capacity??'']);
+    const detail='已填 '+s.entered+'/'+s.lines+' 行    ·    应领 '+s.planned+' 件    ·    已填实领 '+s.counted+' 件    ·    '+(s.capacity==null?'暂停齐套测算':'实领可配 '+s.capacity+' 块');
+    return assemble([
+      ['实领回填',sheet('01    实领回填    /    只填写 F 列',sub,
+        '实领填非负整数，未核实请留空。请保留所有行和列。填写后导入板差重新复核，后两页为导出时的静态结果。',
+        h.header,[17,24,28,14,12,15,13,25],values,null,5)],
+      ['逐行复核',sheet('02    逐行复核    /    导出时快照',detail,
+        '差额等于实领减应领。已填行中少领 '+s.short+' 件，多领 '+s.extra+' 件。超出可用的记录也计入多领，需核实库存。',
+        ['库位','供应商料号','库存行','应领','实领','差额','复核结果'],[24,33,17,16,16,16,22],lines,null,4)],
+      ['按料复核',sheet('03    按料复核    /    导出时快照',sub,
+        '同一料号合计计算可配板数，最多为本次计划板数。未填或超可用的组暂停测算。逐行差异单独保留。',
+        ['供应商料号','制造商料号','单板','应领','已填实领','未填行','少领','多领','超可用行','可配板数'],
+        [25,28,13,14,16,13,13,13,14,16],parts,null,9)]
+    ]);
+  }
   function assemble(sheets){
     const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
     const links=(rows)=>'<Relationships xmlns="'+pack+'">'+rows.map(([type,target],i)=>
@@ -213,6 +234,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit};
+  return {build,template,kit,receipt};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;
