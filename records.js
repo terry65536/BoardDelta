@@ -121,6 +121,6 @@ const BoardRecords=(()=>{
     }
     return {records,bind,query,evidence};
   }
-  return {groups,extract,plan,compare};
+  return {groups,extract,plan,compare,fields};
 })();
 if(typeof module!=='undefined')module.exports=BoardRecords;

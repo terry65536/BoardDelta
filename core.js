@@ -1,6 +1,7 @@
 'use strict';
 // BoardDelta: pure parser and change classifier. Runs unchanged in Node and the browser.
 const BoardDelta = (() => {
+  const fp=typeof module!=='undefined'?require('./footprints'):BoardFootprints;
   const placement=typeof module!=='undefined'?require('./placement'):BoardPlacement;
   const routing=typeof module!=='undefined'?require('./routes'):BoardRoutes;
   const copper=typeof module!=='undefined'?require('./pours'):BoardPours;
@@ -13,6 +14,7 @@ const BoardDelta = (() => {
     check(typeof raw === 'string' && raw.length <= 32 * 1024 * 1024, '需要不超过 32 MiB 的 PCB 日志');
     check(!raw.includes('\uFFFD'),'输入包含无法解码的字符，请检查 UTF-8 编码');
     const latest = new Map(), boards = new Set();
+    const libraryHeads=new Map(),libraryEntries=new Map(),links=[];
     let doc = null, total = 0;
     for (let [n, s] of raw.replace(/^\uFEFF/,'').split(/\r?\n/).entries()) {
       const line = n+1; s = s.trim(); if (!s) continue;
@@ -33,6 +35,10 @@ const BoardDelta = (() => {
       if (['DOCHEAD','DOCTYPE'].includes(h.type)) {
         check(obj(v) && word(v.docType),fail('文档头不完整'));
         doc = v;
+        if(v.docType==='FOOTPRINT'){
+          check(word(v.uuid),fail('缺少封装 UUID'));
+          if(!libraryHeads.has(v.uuid))libraryHeads.set(v.uuid,line);
+        }
         if (v.docType === 'PCB') {
           check(word(v.uuid),fail('缺失 PCB UUID')); boards.add(v.uuid);
         }
@@ -40,16 +46,20 @@ const BoardDelta = (() => {
       }
       check(doc,fail('未找到文档头'));
       if (h.type === 'DELETE_DOC' && (doc.docType==='PCB'||boards.has(h.id))) throw new Error(fail('含整板删除标记，请重新导出'));
-      if (doc.docType!=='PCB') continue;
-      total++;
+      if(h.type==='DELETE_DOC'&&(doc.docType==='FOOTPRINT'||libraryHeads.has(h.id)))
+        throw Error(fail('含整份封装删除标记，请重新导出'));
+      const embedded=doc.docType==='FOOTPRINT'&&['PAD','META'].includes(h.type);
+      if(doc.docType!=='PCB'&&!embedded)continue;
+      if(!embedded)total++;
       check(word(h.id) && Number.isSafeInteger(h.ticket) && h.ticket>=0,fail('记录身份或 ticket 无效'));
       check(inner===''||obj(v),fail('记录内容异常'));
-      const id = JSON.stringify([h.type,h.id]), prev = latest.get(id), client=String(doc.client??'');
+      const store=embedded?libraryEntries:latest;
+      const id=JSON.stringify(embedded?[doc.uuid,h.type,h.id]:[h.type,h.id]),prev=store.get(id),client=String(doc.client??'');
       if (prev && h.ticket===prev.ticket && client===prev.client) {
         check(digest.canonical(v)===digest.canonical(prev.v),fail('同一版本存在相互冲突的值')); continue;
       }
       if (!prev || h.ticket>prev.ticket || (h.ticket===prev.ticket && client<prev.client)) {
-        latest.set(id,{...h,v,line,client});
+        store.set(id,{...h,v,line,client,fp:embedded?doc.uuid:null});
       }
     }
     check(boards.size===1,'每份输入需要且只能含一张 PCB，找到 '+boards.size+' 张');
@@ -80,6 +90,7 @@ const BoardDelta = (() => {
       const parent=parts[1],pad=String(parts[2]),k=JSON.stringify([parent,pad]);
       check(components.has(parent),'第 '+line+' 行 · 焊盘指向不存在的元件');
       check(!pads.has(k)||pads.get(k).net===v.padNet,'第 '+line+' 行 · 同一逻辑脚存在冲突网络，需人工处理');
+      if(word(parts[3]))links.push({parent,pid:parts[3],number:pad,net:v.padNet,line});
       pads.set(k,{parent,pad,net:v.padNet,line});
     }
     check(components.size>0 && pads.size>0,'缺少元件或焊盘网络，不能认定通过');
@@ -97,7 +108,7 @@ const BoardDelta = (() => {
       groups.get(p.net).push(key);
     }
     for(const c of components.values())if(!wired.has(c.id))hints.push(c.name+' 没有 PAD_NET 记录');
-    return {uuid:[...boards][0],components,pads,groups,total,hints,tracks:routing.extract(all),pours:copper.extract(all),other:other.extract(all)};
+    return {uuid:[...boards][0],components,pads,groups,total,hints,tracks:routing.extract(all),pours:copper.extract(all),other:other.extract(all),footprints:fp.build(libraryHeads,libraryEntries,components,links)};
   }
   function summary(board){
     return {uuid:board.uuid,components:board.components.size,pads:board.pads.size,nets:board.groups.size,
@@ -183,20 +194,26 @@ const BoardDelta = (() => {
     }
     return {impact,trace,evidence,byId};
   }
+  function prepare(a,b){
+    check(a.uuid===b.uuid,'PCB UUID 不同，不能把两张板当成同一工程改版');
+    const plan=other.plan(a.other,b.other);
+    plan.fp=fp.plan(a.footprints,b.footprints);
+    plan.hashes=plan.hashes.concat(plan.fp.hashes);
+    return plan;
+  }
   function analyze(oldText,newText,permit=null) {
     const a=read(oldText),b=read(newText);
-    const plan=other.plan(a.other,b.other);
+    const plan=prepare(a,b);
     copper.sign(a.pours);copper.sign(b.pours);digest.sign(plan.hashes);
     return comparePrepared(a,b,permit,plan);
   }
   function browser(oldText,newText,permit=null) {
     const a=read(oldText),b=read(newText);
-    const plan=other.plan(a.other,b.other);
+    const plan=prepare(a,b);
     if(!a.pours.size&&!b.pours.size&&!plan.hashes.length)return comparePrepared(a,b,permit,plan);
     return Promise.all([copper.webSign(a.pours),copper.webSign(b.pours),digest.webSign(plan.hashes)]).then(()=>comparePrepared(a,b,permit,plan));
   }
   function comparePrepared(a,b,permit,plan){
-    check(a.uuid===b.uuid,'PCB UUID 不同，不能把两张板当成同一工程改版');
     const rows=[],labels=new Map();
     const signatures=new Map();
     for (const [name,ids] of b.groups)signatures.set(JSON.stringify([...ids].sort()),name);
@@ -238,6 +255,7 @@ const BoardDelta = (() => {
     const routes=routingResult.routes;
     const pourResult=copper.compare(a.pours,b.pours,add),pours=pourResult.pours;
     const inspected=other.compare(plan,add),records=inspected.records;
+    const fpResult=fp.compare(plan.fp,add),footprints=fpResult.footprints;
     const expect=new Set();
     if(permit!==null){
       check(obj(permit)&&permit.board===a.uuid&&permit.schema===1&&Array.isArray(permit.changes),'许可文件的版本、格式或 PCB UUID 不符');
@@ -247,21 +265,23 @@ const BoardDelta = (() => {
       }
     }
     for(const row of rows)row.approved=expect.delete(JSON.stringify(row.entry));
-    inspected.bind();
+    inspected.bind();fpResult.bind();
     const missing=[...expect].map(k=>JSON.parse(k));
     const pending=rows.filter(r=>!r.approved).length;
     const problems=[...new Set([...a.hints,...b.hints])];
+    if(footprints.summary.issues)problems.push('封装引用有 '+footprints.summary.issues+' 处无法核实，见封装焊盘核对。');
     if(pours.orphans)problems.push('有 '+pours.orphans+' 个铜区存在无对应定义的填充记录，请检查原始工程。');
     if(routes.uncertain)problems.push('检测到 '+routes.uncertain+' 处同网同层直线重叠，无法唯一判定线宽，已从长度和许可中排除。请单独复核。');
     if(layout.coverage==='partial')problems.push('布局字段不全，涉及 '+layout.partial+' 个元件，请检查原始记录');
     const {impact,trace,evidence,byId}=connectivity(a,b);
     const report={schema:1,board:a.uuid,base:summary(a),head:summary(b),rows,missing,pending,problems,
-      layout,routes,pours,records,status:pending||missing.length||problems.length?'review':'match',impact};
-    return {report,trace,evidence,byId,layout:query,routes:routingResult.query,pours:pourResult.query,records:inspected.query,recordEvidence:inspected.evidence};
+      layout,routes,pours,records,footprints,status:pending||missing.length||problems.length?'review':'match',impact};
+    return {report,trace,evidence,byId,layout:query,routes:routingResult.query,pours:pourResult.query,records:inspected.query,recordEvidence:inspected.evidence,
+      footprints:fpResult.query,footprintEvidence:fpResult.evidence,footprintDrawing:fpResult.drawing};
   }
   function compare(...args){return analyze(...args).report;}
   const contract=(report,rows=report.rows)=>({schema:1,board:report.board,changes:rows.map(r=>r.entry)});
-  const kinds={record:'工程记录',pour:'铺铜记录',route:'走线区间',placement:'布局变化',net_reuse:'网名复用',net_name:'同组改名',component:'器件增删',ref:'位号变化',part:'选型变化',pad:'焊盘记录增删',open:'空网切换',pin:'焊盘换网'};
+  const kinds={footpad:'封装焊盘',record:'工程记录',pour:'铺铜记录',route:'走线区间',placement:'布局变化',net_reuse:'网名复用',net_name:'同组改名',component:'器件增删',ref:'位号变化',part:'选型变化',pad:'焊盘记录增删',open:'空网切换',pin:'焊盘换网'};
   return {read,summary,analyze,browser,compare,contract,kinds};
 })();
 if (typeof module!=='undefined') module.exports=BoardDelta;

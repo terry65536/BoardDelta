@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "board": "bd-shared-01",
+  "changes": [
+    [
+      "footpad",
+      [
+        "fp-a",
+        "p2"
+      ],
+      "5388ee51290b8bd18c139efb84340620b0eedbab1696b9ae1628405d1020fc07",
+      "63d38456d11f5d7d38d3d5c289c77cc7e6e3e9ec7c00d2792fb7501af9c44407"
+    ]
+  ]
+}

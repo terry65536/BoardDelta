@@ -16,7 +16,7 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout','boarddelta_routes','boarddelta_pours','boarddelta_records'}
+            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout','boarddelta_routes','boarddelta_pours','boarddelta_records','boarddelta_footprints'}
             assert all(t.annotations.readOnlyHint and not t.annotations.openWorldHint for t in tools)
             async def call(tool,fail=False,**data):
                 reply=await client.call_tool('boarddelta_'+tool,arguments=data)
@@ -136,6 +136,20 @@ async def confirmed_rule(call):
     assert (await call('records',scope='pending'))['total']==6
     assert (await call('records',index=0))['approved']
 
+async def footprints(call):
+    assert (await call('summary'))['footprints']['affectedComponents']==6
+    assert (await call('footprints',scope='inventory'))['total']==2
+    assert (await call('footprints',ref='J1'))['total']==1
+    assert (await call('footprints',scope='fields',index=0,offset=1))['items'][0]['path']=='/defaultPad/width'
+    assert (await call('footprints',scope='refs',index=0,limit=1))['nextOffset']==1
+    assert (await call('footprints',scope='refs',index=0,ref='U4'))['items'][0]['after']['signal']['net']=='IN4'
+    for bad in [dict(scope='refs'),dict(index=-1),dict(scope='fields',index=9),dict(file='bad')]:
+        await call('footprints',True,**bad)
+
+async def missing_pad(call):
+    assert (await call('summary'))['footprints']['issues']==4
+    assert (await call('footprints',scope='issues',ref='U3'))['items'][0]['code']=='missing_pad'
+
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
@@ -144,6 +158,8 @@ async def main():
     await session(['--routes'],routes)
     await session(['--pours'],pours)
     await session(['--records'],records)
+    await session(['--footprints'],footprints)
+    await session([samples/'library.epcb2',samples/'lostpad.epcb2'],missing_pad)
     await session([samples/'project.epcb2',samples/'edited.epcb2',samples/'recordPlan.json'],confirmed_rule)
     await session([samples/'zones.epcb2',samples/'orphan.epcb2'],orphan)
     await session([samples/'traces.epcb2',samples/'split.epcb2'],segmented)
