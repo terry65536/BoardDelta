@@ -15,7 +15,7 @@ function queuePanel($,esc,download){
   function refresh(s,seed){
     stock=s;
     if(!$('#qpanel').hidden)show();
-    if(seed&&r)dispatch.open(true);
+    if(seed&&r)dispatch.open(seed);
   }
   function show(){
     if(!stock||!$('#qbody').hidden)return;
@@ -36,7 +36,7 @@ function queuePanel($,esc,download){
   function dirty(msg){
     r=null;
     $('#qmodes').hidden=$('#qright').hidden=$('#qmath').hidden=$('#qexplain').hidden=true;
-    $('#qdopen').disabled=$('#qjson').disabled=$('#qexcel').disabled=$('#qadd').disabled=true;
+    $('#trtab').disabled=$('#qdopen').disabled=$('#qjson').disabled=$('#qexcel').disabled=$('#qadd').disabled=true;
     $('#qundo').hidden=!last.length;$('#qcalc').disabled=false;
     $('#qjobs').className='qediting';
     $('#qhint').textContent='重算并核实结果后才可导出。';

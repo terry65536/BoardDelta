@@ -1,0 +1,74 @@
+#trbar,#trmessage,#trpreview{padding:11px 16px}
+#trbar small{display:block;margin-top:4px}
+#trmessage,#trpreview{color:#7e4b0d;background:#fff5de;line-height:1.65}
+#trchange{flex:1 1 280px}
+#trblocked{padding:20px}
+#trblocked p{margin:10px 0 16px}
+#trstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#f3f7fa;border-block:1px solid var(--line)}
+#trstats>div{padding:12px 20px;border-right:1px solid var(--line)}
+#trstats b,#trstats small{display:block}
+#trstats b{font:650 26px/1.45 var(--code)}
+#trstats em{font:500 14px var(--code)}
+.trassume{background:#fff6e2;color:#904907}
+.trchecked{background:#e0f6f0;color:#006958}
+#trgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+#trleft,#trright{padding:15px 18px}
+#trleft{border-right:1px solid var(--line)}
+#trgrid h3{font-size:16px;margin:0}
+.trtop{min-height:35px;margin-bottom:10px}
+#trfilter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:8px;margin-bottom:12px}
+#trfind,#bm #gd #trscope,#trqty{min-width:0;padding:7px 9px;font-size:13px;background:white;height:36px;border:1px solid #bdcfd3;border-radius:7px}
+#trsources{display:grid;gap:7px}
+#bm #gd #trsources button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;text-align:left;padding:12px 14px;gap:14px}
+#trsources b,#trsources small{display:block}
+#trsources b{font:650 16px/1.6 var(--code)}
+#trsources [aria-pressed=true]{background:#edfaf6;border-color:#86bfb2;box-shadow:inset 3px 0 #07836c}
+#trsources strong{color:#006556}
+#trform{border-top:1px solid var(--line);margin-top:15px;padding-top:12px}
+#trlabel{font-weight:650}
+#trinfo,#trcaption,#trempty,#trmoves p{font-size:13px;color:#47616e;line-height:1.65}
+#trinfo{margin:7px 0 12px}
+#trform .line{gap:7px}
+#trqty{flex:1 1 68px;width:68px;font:600 16px var(--code)}
+#trform small{display:block;margin-top:9px;line-height:1.6}
+#bm #gd #trtrace{color:#046757;padding:4px 8px;font-size:12px}
+#trswitch{border-radius:8px;padding:3px;background:#edf4f5}
+#bm #gd #trswitch button{padding:5px 10px;border:0;color:#47616e;background:transparent}
+#bm #gd #trswitch button[aria-pressed=true]{color:white;background:#116a61}
+#trmoves{padding:14px 16px;margin-top:9px;border:1px solid #cbdfe1;border-radius:9px;background:#f7fbfb}
+.trmaterial{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center}
+.trmaterial b{font:650 15px var(--code)}
+.trpath{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,1.1fr) minmax(0,1fr);gap:14px;align-items:center;text-align:center;margin-top:11px}
+.trpath span{background:white;border-radius:7px;border:1px solid #dce8e8;padding:10px 4px}
+.trpath b{display:block;font:650 16px/1.6 var(--code)}
+.trpath strong{color:#007565;font-weight:600;font-size:13px}
+.trpath i{display:block;height:2px;position:relative;background:#26917f;margin:9px 5px 7px 0}
+.trpath i:after{position:absolute;content:"";width:8px;height:8px;right:0;top:-4px;border-top:2px solid #26917f;border-right:2px solid #26917f;transform:rotate(45deg)}
+#trlots{margin-top:13px}
+.trlot{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.65fr);align-items:center;gap:6px;padding:9px 10px;border-top:1px solid var(--line);text-align:right}
+.trlot>:first-child{text-align:left}
+.trlot:first-child{background:#f2f6f8;color:#47616e;font-size:13px}
+.trgain{color:#006858;background:#ecf9f4}
+#trhint{flex:1 1 300px;line-height:1.6}
+@media(max-width:940px){
+ #trgrid{grid-template-columns:minmax(0,1fr)}
+ #trleft{border-right:0;border-bottom:1px solid var(--line)}
+}
+@media(max-width:640px){
+ #trbar,#trleft,#trright{padding:11px}
+ #trstats>div{padding:9px 8px}
+ #trstats small{font-size:11px}
+ #trstats b{font-size:20px}
+ #trstats em{font-size:11px}
+ #bm #gd #qdnav button{font-size:12px;padding:6px 8px}
+ #bm #gd #trswitch button{font-size:12px;padding:5px 7px}
+ #trgrid h3{font-size:15px}
+ #trbar .line,.trtop{gap:6px}
+ #bm #gd #trsources button{padding:9px;gap:8px;font-size:12px}
+ #trsources small{font-size:11px}
+ #trmoves{padding:10px}
+ .trpath{gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,.85fr) minmax(0,1fr)}
+ .trpath b{font-size:13px}
+ .trpath strong,.trpath small{font-size:11px}
+ .trlot,.trlot:first-child{font-size:12px;padding:8px 5px}
+}

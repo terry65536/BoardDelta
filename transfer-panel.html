@@ -1,0 +1,39 @@
+            <div id="trview" hidden>
+              <div id="trbar" class="line">
+                <div><strong id="trtitle"></strong><small id="trkey"></small></div>
+                <div class="line"><input type="file" id="trfile" accept=".json" hidden><button id="trload">恢复复点</button><button id="trsave">保存复点</button></div>
+              </div>
+              <div id="trmessage" role="status" hidden></div>
+              <div class="line" id="trpreview" hidden>
+                <span id="trchange"></span><div class="line"><button id="trcancel">保留当前</button><button id="trcommit" class="ok">采用复点</button></div>
+              </div>
+              <div id="trblocked" hidden><h3>请先完成跨批实领复核</h3><p id="trreason"></p><button id="trback">查看未核实的记录</button></div>
+              <div id="trwork" hidden>
+                <div id="trstats" aria-live="polite"></div>
+                <div id="trgrid">
+                  <div id="trleft">
+                    <div class="line trtop"><h3>多领余料复点</h3><small id="trprogress"></small></div>
+                    <div id="trempty" hidden>没有能从同一库存原行调给其他批次的净余料。请核对其他缺料。</div>
+                    <div id="tredit">
+                      <div id="trfilter"><select id="trscope" aria-label="余料复点筛选"><option value="all">全部来源</option><option value="open">未复点</option><option value="verified">已复点</option></select><input id="trfind" type="search" aria-label="搜索余料来源" placeholder="查料号、库位、批次"></div>
+                      <div id="trsources"></div>
+                      <div class="line gdpage" id="trpages"><small id="trrange"></small><div><button id="trprev" aria-label="来源上一页">‹</button> <button id="trnext" aria-label="来源下一页">›</button></div></div>
+                      <div id="trform">
+                        <div class="line"><label for="trqty" id="trlabel"></label><button id="trtrace">查看原实领 ↗</button></div>
+                        <div id="trinfo"></div>
+                        <div class="line"><input id="trqty" autocomplete="off" inputmode="numeric" placeholder="未复点"><button id="trapply" class="ok">更新试算</button><button id="trundo" hidden>撤销</button></div>
+                        <small>只填核实可调的件数。填 0 表示不可调，留空表示未复点。</small>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="trright">
+                    <div class="line trtop"><h3>调剂建议</h3><div id="trswitch"><button id="trrough">账面假设</button><button id="trreal">按复点</button></div></div>
+                    <div id="trcaption"></div>
+                    <div id="trmoves"></div>
+                    <div class="line gdpage" id="trmpages"><small id="trmrange"></small><div><button id="trmprev" aria-label="建议上一页">‹</button> <button id="trmnext" aria-label="建议下一页">›</button></div></div>
+                    <div id="trlots"></div>
+                  </div>
+                </div>
+                <div class="line gdsave"><small id="trhint">按排料顺序试算，仅在同一库存行内调剂。修改实领、改变方案或关闭前请保存复点。</small><button id="trexcel" class="ok">导出调剂对比表</button></div>
+              </div>
+            </div>

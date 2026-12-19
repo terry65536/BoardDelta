@@ -467,6 +467,101 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_transfer():
+        expect(el('#trwork')).to_be_visible()
+        assert el('#bcase').input_value()=='transfer'
+        assert el('#qtab').get_attribute('aria-pressed')=='true'
+        assert 'P-8812' in content('#trmoves') and '调出 1 件' in content('#trmoves')
+        def caps():return [t.split('/')[0].strip() for t in el('#trstats b').all_text_contents()]
+        def edit(n):
+            el('#trqty').fill(str(n))
+            hit('#trapply')
+        def saved():return download('#trsave','boarddelta-transfer-checks.json')
+        def export():return download('#trexcel','boarddelta-transfer.xlsx')
+        def put(name,raw):
+            if dest:(dest/name).write_bytes(raw)
+        def restore(raw):
+            el('#trfile').set_input_files(dict(name='复点.json',mimeType='application/json',buffer=raw))
+        assert caps()==['5','6','5']
+        assert 'YJ-02' in content('#trmoves') and 'YJ-03' in content('#trmoves')
+        for width in [1400,320,390,680,768,941,1024,1200]:
+            page.set_viewport_size(dict(width=width,height=1260))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for sel in ['#qdnav','#trbar','#trstats','#trgrid','#trsources','#trfilter','#trmoves','#trlots']:
+                assert el(sel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(sel,width)
+            if dest and width in [1400,390]:page.screenshot(path=dest/('transfer-'+str(width)+'.png'),full_page=True)
+        page.set_viewport_size(dict(width=1400,height=1010))
+        blank=saved()
+        assert json.loads(blank)['checks']==[]
+        put('transfer-before.json',blank)
+        put('transfer-before.xlsx',export())
+        hit('#trtrace')
+        assert 'YJ-02' in content('#qdlabel') and 'L7' in content('#qdlabel')
+        original=download('#qdjson','boarddelta-dispatch.json')
+        put('transfer-input.json',original)
+        hit('#trtab')
+        hit('#trreal')
+        assert '实际可调' in content('#trmoves')
+        hit('#trrough')
+        el('#trqty').fill('2')
+        assert el('#qdplan').is_disabled() and el('#qdopen').is_disabled() and el('#trexcel').is_disabled()
+        hit('#trapply')
+        expect(el('#trmessage')).to_contain_text('0 至 1')
+        hit('#trundo')
+        assert saved()==blank
+        edit(0)
+        zero=saved()
+        put('transfer-zero.json',zero)
+        put('transfer-zero.xlsx',export())
+        assert caps()==['5','6','5'] and json.loads(zero)['checks']==[['YJ-02:7',0]]
+        edit(1)
+        assert caps()==['5','6','6'] and '+1' in content('#trlots')
+        done=saved()
+        assert json.loads(done)['checks']==[['YJ-02:7',1]]
+        put('transfer-checked.json',done)
+        put('transfer-checked.xlsx',export())
+        if dest:el('#trview').screenshot(path=dest/'transfer-result.png')
+        el('#trscope').select_option('open')
+        assert el('#trform').is_hidden()
+        el('#trscope').select_option('all')
+        el('#trfind').fill('B02')
+        assert el('#trsources button').count()==1
+        el('#trfind').fill('')
+        restore(zero)
+        expect(el('#trpreview')).to_be_visible()
+        hit('#trcancel')
+        assert saved()==done
+        restore(zero)
+        hit('#trcommit')
+        assert saved()==zero and caps()==['5','6','5']
+        edit('')
+        assert saved()==blank
+        page.reload()
+        expect(el('#trwork')).to_be_visible()
+        restore(done)
+        hit('#trcommit')
+        assert caps()==['5','6','6'] and saved()==done
+        hit('#qdopen')
+        assert download('#qdjson','boarddelta-dispatch.json')==original
+        hit('#trtab')
+        hit('#trtrace')
+        el('#qdqty').fill('4')
+        hit('#qdapply')
+        hit('#trtab')
+        assert '无需' not in content('#trempty') and el('#trempty').is_visible()
+        assert json.loads(saved())['checks']==[]
+        restore(done)
+        expect(el('#trmessage')).to_contain_text('实领数量已经改变')
+        assert el('#trpreview').is_hidden()
+        bcase('dispatch')
+        expect(el('#qdwork')).to_be_visible()
+        hit('#trtab')
+        expect(el('#trblocked')).to_be_visible()
+        assert el('#trload').is_disabled() and el('#trwork').is_hidden()
+        hit('#trback')
+        assert 'L2' in content('#qdlabel')
+        print('ok transfer UI: 8 widths, separate estimated and checked results, caps, undo, 0 vs blank, reload, stale checks rejected, blocked input, original counts unchanged')
+    check_transfer()
     def check_dispatch():
         expect(el('#qdwork')).to_be_visible()
         assert el('#bcase').input_value()=='dispatch'

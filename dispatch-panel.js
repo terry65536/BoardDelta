@@ -3,20 +3,32 @@ function dispatchPanel($,esc,download){
   const api=BoardDispatch,size=6,fmt=n=>n==null?'—':n.toLocaleString('en-US');
   let q=null,stock=null,id='',audit=null,counts=new Map(),active=null,rows=[],offset=0;
   let stamp=0,dirty=false,staged=null,busy=false,simulated=false;
+  const transfer=transferPanel($,esc,download,(key)=>{
+    view(true);message();jump('all','',key);
+  },controls);
+  function showTrial(){
+    if(!audit||staged||dirty||busy||transfer.locked())return;
+    $('#qboard').hidden=$('#qdview').hidden=true;
+    $('#qdplan').setAttribute('aria-pressed','false');$('#qdopen').setAttribute('aria-pressed','false');
+    $('#trtab').setAttribute('aria-pressed','true');
+    $('#qdnote').textContent='仅作调剂试算，保留原始实领记录。';
+    transfer.show(q,audit,simulated);
+  }
   function message(s=''){$('#qdmessage').textContent=s;$('#qdmessage').hidden=!s}
   function view(on){
+    $('#trview').hidden=true;$('#trtab').setAttribute('aria-pressed','false');
     $('#qdview').hidden=!on;$('#qboard').hidden=on;
     $('#qdplan').setAttribute('aria-pressed',String(!on));
     $('#qdopen').setAttribute('aria-pressed',String(on));
-    $('#qdnote').textContent=on?'同一库存行跨批合计，未执行扣账。':audit?.report.summary.entered?
+    $('#qdnote').textContent=on?'同一库存行跨批合计。实领变更后须重新复点。':audit?.report.summary.entered?
       '更改策略、批次或库存会清空跨批记录，请先保存进度。':
       q&&!q.picks.length?'当前没有可分配的领料行。':'分批方案确定后，可进入跨批实领核对共享库存。';
   }
   function controls(){
-    const lock=dirty||busy||!!staged;
+    const lock=dirty||busy||!!staged||transfer.locked();
     $('#qdwork').hidden=!audit;$('#qdpreview').hidden=!staged;
     $('#qdwork').inert=busy||!!staged;
-    $('#qdplan').disabled=lock;$('#qdopen').disabled=!q?.picks.length||lock;
+    $('#qdplan').disabled=lock;$('#trtab').disabled=$('#qdopen').disabled=!q?.picks.length||lock;
     $('#qdload').disabled=$('#qdblank').disabled=$('#qdjson').disabled=$('#qdexcel').disabled=lock||!audit;
     for(const key of ['scope','lot','find'])$('#qd'+key).disabled=lock;
     for(const key of ['peers','list','stats','lots'])$('#qd'+key).inert=lock;
@@ -25,7 +37,7 @@ function dispatchPanel($,esc,download){
     $('#qdapply').disabled=!dirty;$('#qdedit').hidden=!active;
   }
   function clear(){
-    stamp++;q=stock=audit=active=staged=null;counts=new Map();id='';rows=[];offset=0;
+    transfer.clear();stamp++;q=stock=audit=active=staged=null;counts=new Map();id='';rows=[];offset=0;
     busy=dirty=simulated=false;
     for(const key of ['key','title','stats','lots','change','hint','detail','peers','label','range','list','lot'])$('#qd'+key).textContent='';
     $('#qdqty').value=$('#qdfile').value=$('#qdfind').value='';$('#qdscope').value='all';
@@ -43,15 +55,17 @@ function dispatchPanel($,esc,download){
     busy=true;controls();message('正在核对排料方案与库存来源…');
     try{
       const hash=await api.webId(q,stock);if(token!==stamp)return;
-      id=hash;simulated=demo;counts=demo?api.example(q):new Map();
+      id=hash;simulated=!!demo;counts=demo==='transfer'?BoardTransfer.example(q):demo?api.example(q):new Map();
       $('#qdlot').innerHTML='<option value="">全部批次</option>'+q.lots.filter(j=>j.pick).map(j=>'<option value="'+esc(j.lot)+'">'+esc(j.lot)+'</option>').join('');
       $('#qdlot').value='';
       $('#qdkey').textContent=BoardQueue.modes[q.mode]+' · 排料 '+id.slice(0,12)+' · '+fmt(q.summary.deferred)+' 块待配';
       message();render();
     }catch(e){if(token===stamp)message(e.message)}
     finally{if(token===stamp){busy=false;controls()}}
+    if(token===stamp&&demo==='transfer')showTrial();
   }
   function render(prefer){
+    if(audit&&audit.report.rows.some(t=>(counts.get(api.key(t))??null)!==t.actual))transfer.clear();
     audit=api.check(q,id,counts);
     const {summary:s,lots}=audit.report;
     $('#qdtitle').textContent=(simulated?'模拟回填 · ':'')+'已分配 '+fmt(s.boards)+' 块 · 应领 '+fmt(s.planned)+' 件';
@@ -114,6 +128,7 @@ function dispatchPanel($,esc,download){
   }
   $('#qdplan').onclick=()=>view(false);
   $('#qdopen').onclick=()=>open();
+  $('#trtab').onclick=async()=>{if(!audit)await open();showTrial()};
   $('#qdscope').onchange=$('#qdlot').onchange=$('#qdfind').oninput=()=>filter();
   $('#qdprev').onclick=()=>{if(offset){offset-=size;select(rows[offset])}};
   $('#qdnext').onclick=()=>{if(offset+size<rows.length){offset+=size;select(rows[offset])}};
