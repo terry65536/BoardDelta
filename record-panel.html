@@ -1,0 +1,26 @@
+<section id="records" hidden>
+  <div class="line hdRec">
+    <div class="line"><h2>工程记录核对</h2><small id="recordCount"></small></div>
+    <div class="recTools">
+      <select id="recGroup" aria-label="记录类别"></select>
+      <input id="recSearch" placeholder="查找类型或 ID" aria-label="筛选记录类型或 ID">
+      <label><input type="checkbox" id="recPending"> 未匹配</label>
+    </div>
+  </div>
+  <div id="recGrid">
+    <div class="recRail">
+      <div class="line recNav"><span id="recCount"></span><div><button id="recPrev" aria-label="上一条记录">‹</button><button id="recNext" aria-label="下一条记录">›</button></div></div>
+      <div id="recList"></div>
+    </div>
+    <div id="recPane">
+      <div id="recDetail" aria-live="polite"></div>
+      <div class="line recPager" id="recPager"><button id="fieldsPrev">上一页</button><small id="recRange"></small><button id="fieldsNext">下一页</button></div>
+      <div class="line recActions" id="recActions">
+        <button id="recPick" aria-pressed="false">选入清单</button>
+        <button id="recSave">导出本条证据</button>
+      </div>
+    </div>
+  </div>
+  <div id="recEmpty" hidden></div>
+  <details id="recInventory"><summary>查看核对范围与类型统计</summary><p>本区按类型和 ID 比较其余 PCB 记录。元件、属性、焊盘网络、有网名直线和铺铜仍按各自的专项逻辑核对。字段值按日志原样显示，数组下标从 0 起。</p><div id="recTypes"></div></details>
+</section>

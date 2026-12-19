@@ -1,0 +1,50 @@
+#records[hidden],#records [hidden],#rowPager[hidden]{display:none!important}
+#records{margin-top:13px;--ink:#102f3c;--jade:#006c5e}
+#records button,#records input,#records select,#rowPager button{font-size:14px;padding:7px 11px;border-radius:6px;min-width:0}
+#records button:focus-visible,#records input:focus-visible,#records select:focus-visible{outline:3px solid #27b593;outline-offset:2px}
+#records .hdRec{padding:13px 18px}
+.recTools{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+#recSearch{border:1px solid #ccd8dc;width:167px}
+#recGrid{display:grid;grid-template-columns:300px minmax(0,1fr);padding:0;border-block:1px solid #d9e5e7}
+.recRail{padding:11px 12px 13px;background:#0e2a37;min-width:0;color:#edf5f6}
+.recNav{color:#a2c7cc;font-size:13px;padding:0 4px 9px}
+#records .recNav button{padding:2px 10px;background:#193947;color:#dfefef;font-size:17px;border:1px solid #365761;margin-left:5px}
+#recList{display:grid;gap:3px}
+#records #recList button{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:9px;text-align:left;color:#dfefef;padding:8px 10px;background:transparent;border:1px solid transparent}
+#records #recList button:hover{background:#173946}
+#records #recList button[aria-pressed=true]{background:#1a4e50;border-color:#529e94;color:#a6ffe8}
+#recList span{min-width:0}
+#recList b,#recList small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#recList small{font:12px/1.4 Consolas,monospace;color:#9ebfc7}
+#recList i{width:8px;height:8px;background:#ffb76f;border-radius:3px}
+#recList i.matched{background:#58dfbd}
+#recList em{font:13px Consolas,monospace;color:#d2e2e6;background:#ffffff14;padding:4px 7px;border-radius:6px}
+#recPane{min-width:0;display:flex;flex-direction:column;gap:14px;padding:18px 22px;overflow-wrap:anywhere}
+#recDetail{flex:1}
+#recDetail h3{margin:0;font-size:20px;color:var(--ink)}
+#recDetail h3 code{font-size:14px;margin-left:11px;color:#536873}
+.recId{font:13px/1.6 Consolas,monospace;color:#556f7a;margin:5px 0 15px}
+.recDiff{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(0,1fr) 14px minmax(0,1fr);align-items:center;gap:11px;padding:13px 12px;border-bottom:1px solid #e1e9ea}
+.recDiff.recTitles{border-radius:6px 6px 0 0;background:#f0f5f6;color:#5b707b;font-weight:500;font-size:13px;padding-block:8px}
+.recDiff code{display:block;color:#48626e;font-size:13px}
+.recDiff code strong{font-size:15px;color:#102f3c}
+.recDiff .recWas,.recDiff .recNow{font:600 15px/1.5 Consolas,"Microsoft YaHei",monospace;color:#994718;background:#fff3e6;padding:4px 9px;border-radius:5px}
+.recDiff .recNow{color:#006a56;background:#def6ed}
+.recDiff i{font-style:normal;color:#67818d}
+.recDiff .mini{display:none}
+.recHint{color:#536c79;font-size:13px;margin-top:15px}
+#records .recPager button{font-size:13px;padding:4px 9px}
+#records #recPick{background:#057564;color:white;font-weight:600;border:1px solid #057564;min-width:110px}
+#records #recPick[aria-pressed=true]{color:#00634f;background:#e4f7ef}
+#records #recSave{color:var(--jade);border:1px solid #a6d3ca}
+#records #recInventory{padding:12px 18px;font-size:13px;margin:0;color:#516977}
+#recInventory p{padding:9px 0}
+#recTypes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:7px}
+#recTypes span{border:1px solid #dce6e7;border-radius:5px;display:flex;justify-content:space-between;gap:10px;padding:7px 9px}
+#recTypes code{font-size:13px}
+#recTypes b{font-weight:500;color:#0b7063;white-space:nowrap}
+#records #recEmpty{padding:18px;background:#f3f8f8;color:#4d6973}
+#rowPager{padding:10px 16px;border-block:1px solid #dce5e7}
+@media(max-width:950px){#recGrid{grid-template-columns:220px minmax(0,1fr)}#recPane{padding:15px}.recDiff{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 12px minmax(0,1fr);padding:9px 6px;gap:8px}}
+@media(max-width:760px){#recGrid{grid-template-columns:minmax(0,1fr)}#recList{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#records #recList button{padding:5px 7px;gap:5px}#records .hdRec{padding:11px 12px;gap:9px}.recTools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;width:100%}#records button,#records input,#records select{font-size:13px;padding:6px 7px}#recSearch{width:100%}.recTools label{font-size:12px}#recDetail h3{font-size:17px}#recPane{padding:12px;gap:10px}#recList small{font-size:11px}.recRail{padding:9px}.recNav{padding-bottom:5px}#recList em{font-size:11px;padding:3px 5px}#records .hdRec .line{gap:8px}#recordCount{font-size:12px}#recTypes{grid-template-columns:1fr}}
+@media(max-width:570px){.recDiff.recTitles{display:none}.recDiff{grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr);gap:5px;padding:10px 0}.recDiff code{grid-column:1/-1}.recDiff .mini{display:block;font:11px/1.6 "Microsoft YaHei",sans-serif}.recId{margin:3px 0}.recHint{font-size:12px;margin-top:9px}#recList b{font-size:12px}#records .recNav button{padding:2px 12px}}

@@ -6,7 +6,7 @@ const ids=new Map();
 function select(key){assert(ids.has(key),'Missing static element '+key);return ids.get(key)}
 for(const tag of html.split('<script>')[0].matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)){
   const key='#'+tag[1];assert(!ids.has(key),key);
-  ids.set(key,{value:'',textContent:'',hidden:tag[0].includes(' hidden'),innerHTML:'',querySelector:select,scrollIntoView(){}})
+  ids.set(key,{value:'',textContent:'',hidden:tag[0].includes(' hidden'),innerHTML:'',querySelector:select,scrollIntoView(){},setAttribute(k,v){this[k]=v}})
 }
 const drops=Array.from({length:3},()=>{const nodes={input:{},b:{textContent:'选择'}};return {querySelector:k=>nodes[k]}});
 let blob,downloaded;
@@ -31,6 +31,13 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 const detail=()=>el('trace').innerHTML;
 (async()=>{
   await vm.runInContext('initialAudit',context);
+  assert(!el('records').hidden);assert.match(el('recDetail').innerHTML,/stroMin/);
+  el('recPick').onclick();assert.match(el('selected').textContent,/已勾选 1/);
+  el('recNext').onclick();assert.match(el('recDetail').innerHTML,/permittivity/);
+  el('recSave').onclick();assert.equal(downloaded,'boarddelta-record.json');
+  const rec=JSON.parse(await blob.text());assert.equal(rec.before.body.thickness,59.449);
+  hit('list',{row:'3'});assert.match(el('recDetail').innerHTML,/hole/);
+  await sample('repour');assert(el('records').hidden);
   assert(!el('pours').hidden);assert.match(el('zbody').innerHTML,/900 × 400/);
   assert.match(el('zbody').innerHTML,/仅定义变化/);
   el('znext').onclick();assert.match(el('zbody').innerHTML,/仅填充变化/);
