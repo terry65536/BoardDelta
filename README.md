@@ -1,6 +1,41 @@
-# 板差 BoardDelta 0.10
+# 板差 BoardDelta 0.11
 
 双击 **板差-物料表核对.html** 即可离线使用。默认打开 BOM 核对。另有装配变体、图板联查和 PCB 改版三个模式。文件在本机只读处理，不修改原件，不安装插件，不连接外部服务。
+
+## 0.11 新增 Excel 工作簿核对
+
+在右上角选择 **示例 · Excel 多工作表**，可直接体验工作簿读取。样例和程序都内嵌在 HTML 中。无需安装 Excel。自己的文件只在本地读取。
+
+| 选择的工作表 | 如何验证 |
+| --- | --- |
+| 试产复核 | 第 5 行是表头。点击 C1 的 D6 查看供应商料号 C-0410 和同一行备注。J1 的两条记录分别在第 8、12 行，第 7 行留空。 |
+| 已校正 | 基础设计下 8 个应核对位号匹配，另 1 个排除项。 |
+| 需核实公式 | C6 是公式。请先核实公式结果，再在工作簿副本中粘贴为值。 |
+| 自定义列 | 在预览中点第 5 行，再将位号、数量、供应商料号分别映射到 B、C、D 列，点击“应用列映射”。 |
+
+### 读取自己的工作簿
+
+1. 选择工程和单板 BOM 文件。多张可见工作表时，请选择对应的表。每次只核对一张。仅有一张可见工作表时自动选中。隐藏的工作表不在列表中。
+2. 前 30 条非空行内只有一条同时包含位号和数量列名时，自动建议表头。请核实表头上方没有待查数据。可在预览中点选其他行，也可输入原始行号后点“应用”。表头下方的非空行均会进入核对，包括隐藏行、合计和脚注。隐藏的数据行会标记为待查。
+3. 检查列映射。切换工作表或表头会重置映射。点字段下方的 D6 等坐标可查看该行解析后的字段值，包括未映射的备注。JSON 仅保留映射值、表头及来源，source.sheet 为工作表，source.header 为表头行，lines[].addresses 为字段坐标。打印复核单也会标出工作表和核对字段的单元格位置。
+4. 建议料号在原表中以文本保存。支持常规数字、文本、共享或内联字符串，以及 000000 这类纯零整数格式。已经在源文件中丢失的前导零或精度无法恢复。请先在副本中核实日期、复杂格式、超长数字、公式、合并单元格与错误值，避免将显示值当作原始料号。
+
+### 工作簿使用边界
+
+支持常规、未加密的 UTF-8 XML 格式 .xlsx。程序按所选列核对静态值，不执行公式或跟随外部链接。参与核对的列若有公式、含地址范围的跨格公式、合并区域或无法可靠解释的数字，将停止本次核对并提示坐标。未映射的备注公式不会用来比较。请对非标准工作簿、动态数组、外部数据刷新结果等先另存为简单的单表值副本。旧版 .xls、.xlsm、.xlsb、加密工作簿不支持。读取常规压缩工作簿需要支持 DecompressionStream 的 deflate-raw 解压方式的浏览器，实测 Chromium 149。也可用下方命令，或导出 UTF-8 CSV。
+
+工作簿最多 8 MiB、2048 个压缩条目和 256 张工作表，每个读取的 XML 部件解压后最多 16 MiB。保留原行列编号，列限制从 A 到 DX，表头下最多 5 万条非空记录。表中合计、分页表头及多块板采购用量需要事先整理。
+
+### Excel 命令行和只读 MCP
+
+在源码目录运行。第一条故意保留错料，退出码为 1。第二条核对校正表，第三条手动选列。第四条只打印 MCP 配置，不写入任何宿主。多个可见工作表时需用 --sheet 精确指定名称，--header 使用 Excel 原始行号。工作表和列映射在启动时固定。
+
+    node cli.js --bom samples/Orbit.xlsx "--sheet=试产复核" --header=5 samples/Orbit.eprj3 samples/Aligned.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2
+    node cli.js --bom samples/Orbit.xlsx "--sheet=已校正" samples/Orbit.eprj3 samples/Aligned.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2
+    node cli.js --bom samples/Orbit.xlsx "--sheet=自定义列" --header=5 "--map=ref=2,qty=3,sku=4" samples/Orbit.eprj3 samples/Aligned.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2
+    node config.js --bom samples/Orbit.xlsx "--sheet=试产复核" --header=5 samples/Orbit.eprj3 samples/Aligned.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2
+
+samples/Orbit.xlsx 是合成示例。samples/Reference-test.xlsx 是根据工程样板手工制作的 CSV 对照表生成的工作簿。两份参考表都可核对 12 个位号。尚未用生产 BOM 或真实 EDA 客户端导出的 Excel 文件验证。samples/Workbook-checks.xlsx 与 Range-check.xlsx 专用于测试异常输入。可选执行 python make-workbooks.py 新目录名 重新生成这些样例，python test-workbook-volume.py 用内存中的一万行数据检验补零、坐标及末页查询。两个 Python 脚本需 openpyxl，日常使用无需安装。
 
 ## 一分钟核对物料表
 
@@ -18,9 +53,9 @@
 
 ## 用自己的 BOM 和工程
 
-1. 选择一个单板工程根目录和对应的 CSV 或 TSV，顺序不限。目录内需有 .eprj3 索引、一块 PCB 及同一原理图的全部页面。也可以点“逐项选择工程文件”，一次多选 .esch2 原理图页，分别选择 .epcb2、.eprj3 和可选的 .evar。改用另一工程前点“清空文件”。第一次选择本机文件会清除示例输入。
-2. 表格请用 UTF-8 保存，首条非空行须为表头。支持逗号、分号和制表符，支持双引号、连续双引号和引号内换行。逗号分隔的 CSV 里，多位号单元格如 "R1,R2,R3" 请保留引号。支持 R01-R03、C2~4、中文顿号及空格等分组写法。降序、跨字母前缀或补零不明确的范围交由人工核实。
-3. 点“调整列映射”检查实际参与比较的列。需位号、每块板的数量，以及供应商料号或制造商料号至少一种。标称值、封装、不贴装标记可选。内置“自定义列名”示例应将位置、片数、仓库编号依次映射为位号、数量、供应商料号。若原文件为 Excel 工作簿，请先导出单张 UTF-8 文本表。本版不读取工作簿、金额、采购批量或多块板的合计。
+1. 选择一个单板工程根目录和对应的 XLSX、CSV 或 TSV，顺序不限。目录内需有 .eprj3 索引、一块 PCB 及同一原理图的全部页面。也可以点“逐项选择工程文件”，一次多选 .esch2 原理图页，分别选择 .epcb2、.eprj3 和可选的 .evar。改用另一工程前点“清空文件”。第一次选择本机文件会清除示例输入。
+2. CSV 或 TSV 请用 UTF-8 保存，首条非空行须为表头。支持逗号、分号和制表符，支持双引号、连续双引号和引号内换行。逗号分隔的 CSV 里，多位号单元格如 "R1,R2,R3" 请保留引号。支持 R01-R03、C2~4、中文顿号及空格等分组写法。降序、跨字母前缀或补零不明确的范围交由人工核实。
+3. 点“调整列映射”检查实际参与比较的列。需位号、每块板的数量，以及供应商料号或制造商料号至少一种。标称值、封装、不贴装标记可选。内置“自定义列名”示例应将位置、片数、仓库编号依次映射为位号、数量、供应商料号。金额、采购批量和多块板的合计不参与核对。
 4. 默认核对基础设计。载入 .evar 后可切换到明确指定的方案。也可在装配变体页选中单一方案，点“核对此方案 BOM”，再选择物料表。此动作会替换 BOM 页当前输入。不确定的替换保留复核提示，不回填基础料号。切换表格时保留当前工程的方案。
 5. 列名会做大小写等常见格式处理，料号、标称值及位号去除首尾空白后按文本精确核对，保留前导零。封装可匹配工程 ID 或同页唯一的封装标题。字段下的“名称”行号可以查标题来源。型号近似、单位换算、供应商替代关系均不自动推断。
 6. 数量仅对照单行所列的去重位号数。重复位号单独标示，并逐行核对料号。明确的 Add into BOM 排除项若出现在表中则提示复核。不贴装标记、身份不清、缺页、缺少替换器件定义等情况不会直接判为通过。未记录加入 BOM 标记时按已配对元件核对。实际装配和采购仍需结合原厂工具确认。
@@ -439,11 +474,12 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-cross.js
     node test-variants.js
     node test-bom.js
+    node test-xlsx.js
     node test-page.js
     python -B test-browser.py
     python -B test-mcp.py
 
-十一个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
+十二个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
 
 ## 本地使用
 
@@ -477,6 +513,7 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-cross.js reference/example/eprj3-example
     node test-variants.js reference/example/eprj3-example
     node test-bom.js reference/example/eprj3-example
+    node test-xlsx.js reference/example/eprj3-example
     python -X utf8 -B test-browser.py capture reference/example/eprj3-example
 
 2026 年 12 月 19 日测试得到 12 个元件、24 个逻辑焊盘、2 个有名网络。同文件零差异，在内存副本中改动一条 VCC 网络后精确定位 C1.2。原件不变。补测中，全部 12 个元件都有完整布局字段。仅在内存中给 C1 增加 3 mil 的 X 坐标、减少 4 mil 的 Y 坐标，旋转并换层。结果仅 C1 发生布局变化，距离 0.127 mm，同网影响数为 0。直线测试只在内存里将样板第 563 行的 GND 线宽从 10 改为 6 mil，结果精确定位到该行的 210.3494 mil 区间。原文件未改，尚未连接真实专业版客户端。
