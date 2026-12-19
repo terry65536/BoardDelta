@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--compare-replay':
+            if args[0]=='--exchange':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_exchange'}
+            elif args[0]=='--compare-replay':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_compare_replay'}
             elif args[0]=='--replay':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_replay'}
@@ -241,6 +243,19 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def exchange_blank(call):
+    m=await call('summary')
+    assert m['status']=='pending' and m['summary']['sent'] is None and m['ticket']=='YJ-32'
+    assert (await call('exchange',state='pending',lot='B',limit=1))['nextOffset']==1
+    await call('exchange',True,scope='materials',state='pending')
+    await call('exchange',True,write=True)
+async def exchange_offset(call):
+    m=await call('summary')
+    assert m['status']=='review' and m['summary']['offset'] and m['summary']['net']==0
+    assert (await call('exchange',scope='materials',sku='P-8812'))['items'][0]['gross']==2
+    assert [t['delta'] for t in (await call('exchange',line=7,state='unequal'))['items']]==[-1,1]
+    await call('exchange',True,state='other')
 
 async def pair_stock(call):
     m=await call('summary')
@@ -583,6 +598,11 @@ async def main():
         subprocess.check_output(['node','export-replay.js',alt,'--rescue','--case=mixed','--reserve=L7:1'],cwd=BASE)
         subprocess.check_output(['node','export-replay.js',pairfile,'--compare-replay',Path(tmp)/'完成.json',alt],cwd=BASE)
         await session(['--compare-replay',pairfile],pair_counts)
+        await session(['--exchange',alt,'--ticket=YJ-32'],exchange_blank)
+        slip=Path(tmp)/'收发.json'
+        code="const a=require('./exchange'),c=a.open(JSON.parse(require('fs').readFileSync(process.argv[1])));process.stdout.write(JSON.stringify(a.save(c,[[1,1,0],[2,1,2]])))"
+        slip.write_bytes(subprocess.check_output(['node','-e',code,alt],cwd=BASE))
+        await session(['--exchange',slip],exchange_offset)
         snapshot=Path(tmp)/'交接中.json'
         patch=Path(tmp)/'甲班修订.xlsx'
         for dest,mode in [(snapshot,'session'),(patch,'3')]:

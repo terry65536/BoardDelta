@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const exchangeTools=[
+  tool('boarddelta_summary','核对同一保产方案的收发记录。收发合计相等仍可能逐步不符。空值表示未填完，不能证明实物已交接。',{}),
+  tool('boarddelta_exchange','逐步核对计划和两端累计件数，delta 为接收减发出。rows 可按状态、批次、原行、料号筛选，materials 按料号汇总。',{
+    scope:choices(['rows','materials'],'rows'),state:{type:'string',enum:['pending','unequal','deviation','match']},lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+];
+function exchange(audit){
+  const {schema,status,caseId,ticket,board,summary}=audit.report;
+  return function invoke(name,args){
+    const t=exchangeTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,caseId,ticket,board,summary}:audit.query(args);
+  };
+}
 const replayPairTools=[
   tool('boarddelta_summary','同一调剂方案的双档复盘。A 是基准，B 是对照。先看两档可行性、差异分类和交叉试算结论。null 表示没有预计值，不可按零处理。',{}),
   tool('boarddelta_compare_replay','只读查询 changes 输入变化、cross 整组交叉试算、steps 保产步骤、lots 批次或 materials 缺口。实点不同时不混用上限和复点。仅为模型内的条件比较。',{
@@ -352,4 +365,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

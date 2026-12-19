@@ -577,6 +577,7 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer,reconcile,correct,rescue,replayPair};
+  const workbook=sheets=>assemble(sheets.map(([name,...spec])=>[name,sheet(...spec)]));
+  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer,reconcile,correct,rescue,replayPair,workbook};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;
