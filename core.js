@@ -92,10 +92,83 @@ const BoardDelta = (() => {
     return {uuid:board.uuid,components:board.components.size,pads:board.pads.size,nets:board.groups.size,
             records:board.total,hints:board.hints};
   }
-  function compare(oldText,newText,permit=null) {
+  // An undirected relationship exists for two distinct, recorded logical pins
+  // sharing a nonempty net. Count intersections, never expand whole net cliques.
+  function connectivity(a,b) {
+    const keys=[...new Set([...a.pads.keys(),...b.pads.keys()])].sort();
+    const lookup={base:new Map(),head:new Map()};
+    const overlap=new Map(), incoming=new Map();
+    function index(board,side,key) {
+      const p=board.pads.get(key);
+      if(p)lookup[side].set(JSON.stringify([board.components.get(p.parent).name,p.pad]),key);
+    }
+    for(const key of keys) {
+      index(a,'base',key); index(b,'head',key);
+      const x=a.pads.get(key)?.net,y=b.pads.get(key)?.net;
+      if(!x||!y)continue;
+      if(!overlap.has(x))overlap.set(x,new Map());
+      const dest=overlap.get(x);
+      if(!dest.has(y))incoming.set(y,(incoming.get(y)||0)+1);
+      dest.set(y,(dest.get(y)||0)+1);
+    }
+    function point(board,key) {
+      const p=board.pads.get(key);
+      if(!p)return null;
+      return {ref:board.components.get(p.parent).name,pad:p.pad,net:p.net,line:p.line};
+    }
+    function counts(key) {
+      const before=point(a,key),after=point(b,key);
+      const x=before?.net,y=after?.net;
+      const kept=x&&y?overlap.get(x).get(y)-1:0;
+      const lost=(x?a.groups.get(x).length-1:0)-kept;
+      const gained=(y?b.groups.get(y).length-1:0)-kept;
+      return {before,after,lost,gained,kept};
+    }
+    const components=new Set(),pins=[];
+    let lost=0,gained=0,missingPads=0,newPads=0;
+    for(const key of keys) {
+      const p=counts(key);
+      if(!p.before)newPads++;
+      if(!p.after)missingPads++;
+      if(!p.lost&&!p.gained)continue;
+      components.add((a.pads.get(key)||b.pads.get(key)).parent);
+      pins.push(p);lost+=p.lost;gained+=p.gained;
+    }
+    // Directly changed pin first, then high-degree neighbours. Tie order = stable ID.
+    const direct=p=>Number(p.before?.net!==p.after?.net);
+    pins.sort((u,v)=>direct(v)-direct(u)||v.lost+v.gained-u.lost-u.gained);
+    const impact={lostPairs:lost/2,gainedPairs:gained/2,affectedPins:pins.length,
+      affectedComponents:components.size,missingPads,newPads,
+      splitNets:[...overlap.values()].filter(m=>m.size>1).length,
+      mergedNets:[...incoming.values()].filter(n=>n>1).length,pins};
+    // A real name can move to a different component. Resolve within one explicit version.
+    function trace({ref,pad,side='base',relation='lost',offset=0,limit=12}) {
+      check(side==='base'||side==='head','side 需要 base 或 head');
+      check(['lost','gained','kept'].includes(relation),'关系需要 lost、gained 或 kept');
+      check(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=50,'分页范围无效');
+      check(word(ref)&&word(pad),'位号及焊盘号应为非空文本');
+      const key=lookup[side].get(JSON.stringify([ref,pad]));
+      check(key!==undefined,'该版本内未找到指定逻辑焊盘，请核对位号和版本');
+      const pin=counts(key),peers=[],source=relation==='gained'?b:a,opposite=source===a?b:a;
+      const n=source.pads.get(key)?.net,other=opposite.pads.get(key)?.net;
+      let skipped=0;
+      if(offset<pin[relation])for(const k of source.groups.get(n)||[]) {
+        if(k===key)continue;
+        const same=!!other&&opposite.pads.get(k)?.net===other;
+        if((relation==='kept')!==same)continue;
+        if(skipped++<offset)continue;
+        peers.push({before:point(a,k),after:point(b,k)});
+        if(peers.length===limit)break;
+      }
+      return {pin,relation,total:pin[relation],offset,peers,
+        nextOffset:offset+peers.length<pin[relation]?offset+peers.length:null};
+    }
+    return {impact,trace};
+  }
+  function analyze(oldText,newText,permit=null) {
     const a=read(oldText),b=read(newText);
     check(a.uuid===b.uuid,'PCB UUID 不同，不能把两张板当成同一工程改版');
-    const rows=[],labels=new Map(),swapped=new Set();
+    const rows=[],labels=new Map();
     const signatures=new Map();
     for (const [name,ids] of b.groups)signatures.set(JSON.stringify([...ids].sort()),name);
     const add=(kind,id,label,before,after,src,dst,count=1)=>{
@@ -107,7 +180,7 @@ const BoardDelta = (() => {
       if(next && next!==net) {
         labels.set(net,next);
         const conflict=a.groups.has(next)||b.groups.has(net);
-        if(conflict)swapped.add(net);
+
         add(conflict?'net_reuse':'net_name',[...ids].sort(),'网络 '+net,net,next,a.pads.get(ids[0]).line,b.pads.get(ids[0]).line,ids.length);
       }
     }
@@ -143,12 +216,15 @@ const BoardDelta = (() => {
     const missing=[...expect].map(k=>JSON.parse(k));
     const pending=rows.filter(r=>!r.approved).length;
     const problems=[...new Set([...a.hints,...b.hints])];
-    return {schema:1,board:a.uuid,base:summary(a),head:summary(b),rows,missing,pending,problems,
-      status:pending||missing.length||problems.length?'review':'match'};
+    const {impact,trace}=connectivity(a,b);
+    const report={schema:1,board:a.uuid,base:summary(a),head:summary(b),rows,missing,pending,problems,
+      status:pending||missing.length||problems.length?'review':'match',impact};
+    return {report,trace};
   }
+  function compare(...args){return analyze(...args).report;}
   const contract=(report,rows=report.rows)=>({schema:1,board:report.board,changes:rows.map(r=>r.entry)});
   const kinds={net_reuse:'网名复用',net_name:'同组改名',component:'器件增删',ref:'位号变化',part:'选型变化',pad:'焊盘记录增删',open:'空网切换',pin:'焊盘换网'};
-  return {read,summary,compare,contract,kinds};
+  return {read,summary,analyze,compare,contract,kinds};
 })();
 if (typeof module!=='undefined') module.exports=BoardDelta;
 
