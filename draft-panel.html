@@ -1,0 +1,34 @@
+  <button id="gdopen" hidden>查看工程用量</button>
+  <div id="gd" class="bbox" hidden>
+    <div class="gdbar">
+      <div><h2>工程物料草稿</h2><small id="gdproject"></small></div>
+      <div class="gdoptions">
+        <label>板数<input id="gdboards" type="number" min="1" max="100000" step="1" value="1"></label>
+        <label>备用 %<input id="gdspare" type="number" min="0" max="100" step="0.01" value="0"></label>
+        <button id="gdcalc">重新计算</button>
+      </div>
+    </div>
+    <div id="gderror" role="status" hidden></div>
+    <div id="gdresult" hidden>
+      <div id="gdsummary"></div>
+      <div id="gdnotes" hidden></div>
+      <div class="gdwork">
+        <div class="gdleft">
+          <div class="gdfilter"><select id="gdscope" aria-label="物料草稿分类"></select><input type="search" id="gdfind" aria-label="查找草稿物料" placeholder="查位号、料号、封装"></div>
+          <div id="gdhead"></div>
+          <div id="gdlist"></div>
+          <div class="line gdpage"><small id="gdrange"></small><div><button id="gdprev" aria-label="物料上一页">‹</button> <button id="gdnext" aria-label="物料下一页">›</button></div></div>
+        </div>
+        <div class="gdright">
+          <div id="gddetail"></div>
+          <div id="gdrefs"></div>
+          <div id="gdsource"></div>
+        </div>
+      </div>
+      <div class="line gdsave">
+        <small id="gdhint"></small>
+        <div class="line"><button id="gdjson">导出草稿 JSON</button><button class="ok" id="gdxlsx">导出 Excel 工作簿</button></div>
+      </div>
+    </div>
+    <div class="line gdfoot"><span>只读工程数据，不使用外部 BOM。各组备用量单独向上取整，未扣库存。</span><button id="gdclose">收起草稿</button></div>
+  </div>

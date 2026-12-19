@@ -1,6 +1,6 @@
 <main id="bm">
   <div class="line btop"><h1>物料表核对</h1><div class="line">
-    <select id="bcase" aria-label="物料表示例"><option value="revision">示例 · 改单复验</option><option value="located">示例 · 双面板定位</option><option value="errors">示例 · 错料、漏项与数量</option><option value="xlsx">示例 · Excel 多工作表</option><option value="clean">示例 · 一致的分组表</option><option value="plan">示例 · 核对便携版</option><option value="custom">示例 · 自定义列名</option><option value="blank">我的工程</option></select>
+    <select id="bcase" aria-label="物料表示例"><option value="draft">示例 · 工程生成 BOM</option><option value="revision">示例 · 改单复验</option><option value="located">示例 · 双面板定位</option><option value="errors">示例 · 错料、漏项与数量</option><option value="xlsx">示例 · Excel 多工作表</option><option value="clean">示例 · 一致的分组表</option><option value="plan">示例 · 核对便携版</option><option value="custom">示例 · 自定义列名</option><option value="blank">我的工程</option></select>
     <button id="bclear">清空文件</button>
   </div></div>
   <div id="bfiles">
@@ -29,6 +29,7 @@
       <div class="line"><small>位号、单板数量必选。至少映射一列料号，未映射的字段不参与核对。</small><button id="bapply">应用列映射</button></div></details>
   </div>
   <button id="rvpin" hidden>固定当前表，用于改单复验</button>
+<!--DRAFT-->
 <!--RECHECK-->
   <div id="bmsg" role="status" hidden></div>
   <div id="bresult" hidden>

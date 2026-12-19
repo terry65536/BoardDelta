@@ -31,6 +31,12 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 const detail=()=>el('trace').innerHTML;
 (async()=>{
   await vm.runInContext('initialAudit',context);
+  assert.match(el('gdsummary').innerHTML,/87/);
+  el('gdjson').onclick();assert.equal(downloaded,'boarddelta-draft.json');
+  assert.equal(JSON.parse(await blob.text()).summary.total,87);
+  el('gdxlsx').onclick();assert.equal(downloaded,'boarddelta-draft.xlsx');
+  assert.equal(new Uint8Array(await blob.arrayBuffer())[0],80);
+  el('bcase').onchange({target:{value:'revision'}});
   assert.match(el('rvdetail').innerHTML,/P-8802/);
   el('rvjson').onclick();assert.equal(downloaded,'boarddelta-recheck.json');
   assert.equal(JSON.parse(await blob.text()).summary.counts.corrected,4);

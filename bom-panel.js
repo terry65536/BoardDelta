@@ -11,6 +11,7 @@ function bomPanel($,esc,download){
   const limit=6;
   let bomFile=null,manual=[[],[],[],[]],generation=0,project=null,parsed=null,columns=null,editMap=null;
   let audit=null,report=null,active=null,view=[],offset=0,rowIndex=0;
+  const draft=draftPanel($,esc,download);
   let fieldMismatch=false;
   const revision=bomRecheckPanel($,esc,download,(i,j)=>{
     jumpTo(i);
@@ -33,7 +34,7 @@ function bomPanel($,esc,download){
   }
   function close(){$('#braw').hidden=true;$('#borigin').textContent=$('#bsrc').textContent=''}
   function clear(s='',error=false){
-    fieldMismatch=false;revision.invalidate();locator.reset();close();audit=report=active=null;view=[];offset=rowIndex=0;
+    fieldMismatch=false;draft.clear();revision.invalidate();locator.reset();close();audit=report=active=null;view=[];offset=rowIndex=0;
     $('#bmsg').hidden=!s;$('#bmsg').className=error?'berr':'';$('#bmsg').textContent=s;$('#bresult').hidden=true;
     for(const id of ['bsummary','bitems','bhero','bdiff','brow','bwarn','bnotes','brange'])$('#'+id).innerHTML='';
   }
@@ -120,7 +121,7 @@ function bomPanel($,esc,download){
       '</select></label>').join('');
   }
   function reset(){
-    generation++;revision.reset();hideBook();folder=upload=borrowed=null;clear();project=parsed=columns=editMap=bomFile=null;manual=[[],[],[],[]];
+    generation++;draft.reset();revision.reset();hideBook();folder=upload=borrowed=null;clear();project=parsed=columns=editMap=bomFile=null;manual=[[],[],[],[]];
     for(const id of [...inputs,'bfolder','btable'])$('#'+id).value='';
     $('#bcase').value='blank';$('#bmanual').open=$('#bmap').open=false;$('#bmap').hidden=true;$('#bmapBody').innerHTML='';
     $('#bplan').innerHTML='<option value="">基础设计</option>';$('#bplan').value='';$('#bplan').disabled=true;
@@ -146,14 +147,22 @@ function bomPanel($,esc,download){
   }
   function compareNow(){
     clear();
-    if(!project||!parsed){clear(!project?'请载入原理图和 PCB，也可直接选取单板工程目录。':'请选择与工程对应的单板 BOM。');return}
+    if(!project){clear('请载入原理图和 PCB，也可直接选取单板工程目录。');return}
     $('#bplan').disabled=revision.pinned()||!project.plans.length;
     const choice=$('#bplan').value,variant=choice===''?null:project.plans[Number(choice)].uuid;
+    if(!parsed){
+      if(!upload&&!book&&!revision.pinned()){
+        if(borrowed)clear('请选择与工程对应的单板 BOM，或先查看工程物料草稿。');
+        draft.show(project,variant,true);
+      }else clear('请选择与工程对应的单板 BOM。');
+      return;
+    }
     try{
       audit=project.reconcile(parsed,{variant,columns:columns??undefined});report=audit.report;
     }catch(e){clear(e.message,true);$('#bmap').open=true;return}
     try{revision.show(audit)}
     catch(e){clear(e.message,true);fieldMismatch=true;$('#bmap').open=true;return}
+    if(!revision.pinned())draft.show(project,variant,false);
     $('#bmsg').hidden=true;$('#bresult').hidden=false;
     const {summary:s,notes,source}=report;
     const stats=[['review','待查项',s.review],['part','字段不符',s.counts.part],['missing','表中缺失',s.counts.missing],['extra','仅物料表',s.counts.extra],['duplicate','位号重复',s.counts.duplicate],['qtyRows','数量异常行',s.quantityRows]];
@@ -225,6 +234,9 @@ function bomPanel($,esc,download){
   }
   function init(mode){
     reset();if(mode==='blank')return;
+    if(mode==='draft'){
+      $('#bcase').value=mode;draft.reset(true);setProject(BoardBomCases.sample('located').files);compareNow();return;
+    }
     if(mode==='xlsx'){$('#bcase').value=mode;return workbookDemo()}
     const s=BoardBomCases.sample(mode==='revision'?'located':mode);$('#bcase').value=mode;
     setProject(s.files,s.variant);setTable(s.table);compareNow();
@@ -356,7 +368,7 @@ function bomPanel($,esc,download){
       r.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+cards+'</body></html>';
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='boarddelta-bom.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
-  init('revision');
+  init('draft');
   return (files,variant)=>{
     reset();borrowed={files,variant};$('#goBom').onclick();return refresh();
   };

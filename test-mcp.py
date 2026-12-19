@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--recheck':
+            if args[0]=='--draft':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_draft'}
+            elif args[0]=='--recheck':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_recheck'}
             elif args[0]=='--bom':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_bom'}
@@ -214,6 +216,25 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def draft(call):
+    s=await call('summary')
+    assert s['status']=='ready' and s['summary']['total']==87 and s['summary']['spare']==7
+    groups=await call('draft',limit=4)
+    g=groups['items'][3]
+    assert g['perBoard']==3 and g['total']==32 and groups['nextOffset']==4
+    ev=await call('draft',group=g['index'],offset=2,limit=1)
+    assert ev['items'][0]['ref']=='R3' and ev['items'][0]['pcb']['line']==33
+    assert (await call('draft',scope='excluded'))['items'][0]['ref']=='TP1'
+    assert (await call('draft',ref='U1'))['items'][0]['values']['sku']=='P-8812'
+    for bad in [dict(path='other'),dict(group=3,ref='R2'),dict(group=999),dict(boards=40),dict(limit=51)]:
+        await call('draft',True,**bad)
+
+async def draft_plan(call):
+    s=await call('summary')
+    assert s['status']=='review' and s['summary']['blocked']==2
+    assert [t['ref'] for t in (await call('draft',scope='blocked'))['items']]==['C1','U2']
+    assert (await call('draft',ref='R1'))['items'][0]['values']['sku']=='R-2470'
+
 async def recheck(call):
     s=await call('summary')
     assert s['summary']['before']==7 and s['summary']['after']==3
@@ -257,6 +278,8 @@ async def bom_variant(call):
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--draft','--boards=10','--spare=5'],draft)
+    await session(['--draft','--variant=v-port'],draft_plan)
     await session(['--recheck'],recheck)
     await session(['--recheck',samples/'Orbit.xlsx',samples/'Orbit.xlsx','--old-sheet=试产复核','--sheet=已校正',samples/'Orbit.eprj3',samples/'Located.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2'],recheck_excel)
     await session(['--bom'],bom)
