@@ -55,14 +55,14 @@ function dispatchPanel($,esc,download){
     busy=true;controls();message('正在核对排料方案与库存来源…');
     try{
       const hash=await api.webId(q,stock);if(token!==stamp)return;
-      id=hash;simulated=!!demo;counts=['shelf','balance'].includes(demo)?BoardBalance.example(q):demo==='transfer'?BoardTransfer.example(q):demo?api.example(q):new Map();
+      id=hash;simulated=!!demo;counts=['shelf','balance','reconcile'].includes(demo)?BoardBalance.example(q):demo==='transfer'?BoardTransfer.example(q):demo?api.example(q):new Map();
       $('#qdlot').innerHTML='<option value="">全部批次</option>'+q.lots.filter(j=>j.pick).map(j=>'<option value="'+esc(j.lot)+'">'+esc(j.lot)+'</option>').join('');
       $('#qdlot').value='';
       $('#qdkey').textContent=BoardQueue.modes[q.mode]+' · 排料 '+id.slice(0,12)+' · '+fmt(q.summary.deferred)+' 块待配';
       message();render();
     }catch(e){if(token===stamp)message(e.message)}
     finally{if(token===stamp){busy=false;controls()}}
-    if(token===stamp&&['shelf','balance','transfer'].includes(demo))showTrial(demo);
+    if(token===stamp&&['shelf','balance','transfer','reconcile'].includes(demo))showTrial(demo);
   }
   function render(prefer){
     if(audit&&audit.report.rows.some(t=>(counts.get(api.key(t))??null)!==t.actual))transfer.clear();

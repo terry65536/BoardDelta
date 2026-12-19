@@ -19,10 +19,12 @@ function transferPanel($,esc,download,trace,refreshParent){
     if(n===null)minima.delete(lot);else minima.set(lot,n);
     strategy='capacity';step=0;message();invalidateShelf();render(selected&&key(selected));
   },controls);
-  const locked=()=>dirty||busy||!!staged||guard.editing()||shelf.editing();
+  const post=reconcilePanel($,esc,download,refreshParent,message);
+  const locked=()=>post.locked()||dirty||busy||!!staged||guard.editing()||shelf.editing();
   function message(text=''){$('#trmessage').textContent=text;$('#trmessage').hidden=!text}
   function controls(){
     const lock=locked();
+    $('#acopen').hidden=!BoardReconcile.ready(r);$('#acopen').disabled=lock;
     $('#sfbase').disabled=$('#sfjoin').disabled=lock;
     $('#trwork').hidden=!r||r.summary.blocked;
     $('#trwork').inert=busy||!!staged;
@@ -39,7 +41,7 @@ function transferPanel($,esc,download,trace,refreshParent){
     refreshParent();
   }
   function clear(){
-    shelf.clear();joint=false;inventory=new Map();
+    post.clear();shelf.clear();joint=false;inventory=new Map();
     guard.clear();minima=new Map();visibleCount=0;
     strategy='sequence';alternative=sequence=null;
     stamp++;q=audit=r=selected=staged=null;dirty=busy=verified=false;
@@ -50,16 +52,19 @@ function transferPanel($,esc,download,trace,refreshParent){
     message();
   }
   function show(plan,current,example,demo){
-    if(demo==='balance'||demo==='shelf')strategy='capacity';
-    if(demo==='shelf'){
+    if(['reconcile','balance','shelf'].includes(demo))strategy='capacity';
+    if(demo==='shelf'||demo==='reconcile'){
       ({checks,minima}=BoardShelf.demo());joint=verified=true;inventory=new Map();
+      if(demo==='reconcile')inventory.set(2,1);
     }
     q=plan;audit=current;
     $('#trview').hidden=false;
     $('#trtitle').textContent=(example?'模拟实领 · ':'')+BoardQueue.modes[q.mode]+' · 已分配 '+fmt(q.summary.boards)+' 块';
     $('#trkey').textContent='排料 '+audit.report.planId.slice(0,12)+' · '+fmt(q.summary.deferred)+' 块待配，另计';
     render(selected&&key(selected));
+    if(demo==='reconcile')post.open(q,audit,r,true);
   }
+  $('#acopen').onclick=()=>{if(!locked()&&BoardReconcile.ready(r))post.open(q,audit,r,false)};
   function render(prefer,line){
     alternative=api.build(q,audit,checks,'capacity',minima,joint?inventory:undefined).report;
     sequence=null;

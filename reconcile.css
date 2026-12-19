@@ -1,0 +1,77 @@
+#acview{background:#fff;overflow-wrap:anywhere;color:#153747;font-variant-numeric:tabular-nums}
+#acview h3{font-size:16px;margin:0}
+#acview .line{gap:9px}
+#acbar,#acpreview,#acmsg{padding:12px 18px}
+#acbar{background:#f7fafb;border-block:1px solid var(--line)}
+#acbar>div,#acgrid section,#acsummary>div{min-width:0}
+#acpreview,#acmsg{color:#824508;line-height:1.65;background:#fff4dc;font-size:14px}
+#acchange{flex:1 1 300px}
+#acsummary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:center;background:#fff5df;color:#80440b;padding:19px 22px;border-bottom:1px solid var(--line)}
+#acsummary.acmatch{color:#00624e;background:#e4f7f0}
+#acsummary.acover{color:#952e1f;background:#ffece7}
+#acsummary.acpending{color:#294966;background:#eef5fa}
+#acstatus{font-size:21px;line-height:1.45;letter-spacing:.01em}
+#acreason{font-size:13px;line-height:1.65;margin:5px 0 0}
+#acstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+#acstats>div{padding-inline:5px;border-left:1px solid #7693984d}
+#acstats small{color:inherit}
+#acstats b{display:block;margin-top:4px;font:650 27px/1.3 var(--code)}
+#acstats em{font:500 14px sans-serif;display:inline-block}
+#acgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+#acgrid section{padding:18px 20px;margin:0;border:0;border-radius:0}
+#acgrid section>div:where(:not(#acedit,.achead)){padding:0}
+#acgrid section#acleft{border-right:1px solid var(--line)}
+#aclots .aclot-miss span:last-child:after{content:' 未达';font-weight:650;font-size:12px}
+#aclots .aclot-met span:last-child:after{content:' 达标';font-size:12px}
+#aclots .aclot-unknown span:last-child:after{content:' 待核';font-size:12px}
+#acleft{border-right:1px solid var(--line)}
+#acfilter{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;margin:14px 0 12px}
+#bm #gd #acview select,#acfind,#acqty{border:1px solid #afc6d0;padding:7px 10px;min-width:0;max-width:100%;height:36px;font-size:14px;background:white;color:#143649;border-radius:7px}
+#acfilter>*{width:100%}
+#acview .acrow,#aclots>div{display:grid;align-items:center;grid-template-columns:minmax(0,2.5fr) repeat(3,minmax(0,1fr));text-align:right;gap:5px}
+#acview .acrow>:first-child,#aclots>div>:first-child{text-align:left}
+#bm #gd #acview button.acrow{padding:10px 11px;border-radius:0;width:100%;font-size:14px;font-weight:500;background:#fff;color:#16384b;white-space:normal;border:0;border-bottom:1px solid var(--line)}
+#acview .acrow small{display:block;font-size:12px;line-height:1.55;margin-top:3px}
+#acview .achead,#aclots>div:first-child{font-size:13px;color:#466172;background:#f0f5f7;padding:8px 11px;border-radius:6px 6px 0 0}
+#acview .acshort strong{color:#ac390f}
+#acview .acextra strong{color:#006a60}
+#acview .acequal strong,#acview .acpending strong{color:#617685}
+#bm #gd #acview button.acrow:hover{background:#f6fafa}
+#bm #gd #acview button.acrow[aria-pressed=true]{background:#eaf6f4;box-shadow:inset 3px 0 #008075}
+#acpages{padding:7px 0}
+#acedit{padding:13px 14px 12px;background:#f2f7f9;margin-top:14px;border-radius:9px}
+#acedit label{font-size:14px;font-weight:650}
+#acedit>div{margin:9px 0 6px}
+#acedit small{line-height:1.6}
+#acqty{flex:1 1 70px;width:70px;font:600 16px var(--code)}
+#aclots{margin:14px 0 18px}
+#aclots>div{grid-template-columns:repeat(5,minmax(0,1fr));font-size:14px;border-bottom:1px solid var(--line);padding:9px 11px}
+#aclots .aclot-miss{background:#fff3dc;color:#984213}
+#aclots .aclot-met{color:#006655;background:#edfaf6}
+#aclots .aclot-unknown{color:#395978;background:#f2f7fc}
+#acpeers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr));gap:7px;margin:12px 0}
+#bm #gd #acpeers button{min-width:0;white-space:normal;display:grid;gap:4px;background:#fff;padding:8px 5px;justify-items:center;color:#183d52;font-size:14px}
+#bm #gd #acpeers button:hover{border-color:#02796c}
+#bm #gd #acpeers button[aria-pressed=true]{border-color:#02796c;box-shadow:inset 0 0 0 1px #02796c;background:#eaf7f5}
+#acpeers button span{font-size:13px;color:#425f71}
+#acevidence{font-size:13px;line-height:1.75;color:#365668;padding:10px 13px;border-radius:8px;background:#f3f7f9}
+#acview [inert]{opacity:.63}
+@media(max-width:940px){
+ #acgrid,#acsummary{grid-template-columns:minmax(0,1fr)}
+ #acstats>div:first-child{border-left:0}
+ #acgrid section#acleft{border:0;border-bottom:1px solid var(--line)}
+}
+@media(max-width:640px){
+ #acbar,#acsummary,#acpreview,#acmsg,#acgrid section{padding:13px 12px}
+ #acstatus{font-size:18px}
+ #acstats b{font-size:22px}
+ #acstats em,#acstats small{font-size:12px}
+ #acfilter{grid-template-columns:93px minmax(0,1fr)}
+ #acfind{font-size:13px}
+ #acpeers{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #acview .acrow{grid-template-columns:minmax(0,2.25fr) repeat(3,minmax(0,1fr))}
+ #bm #gd #acview button.acrow,#acview .achead,#aclots>div,#aclots>div:first-child{padding-inline:7px;font-size:13px}
+ #acfiles{width:100%}
+ #bm #gd #acdemo{width:100%}
+ #acfiles button{flex:1}
+}

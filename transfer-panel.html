@@ -1,4 +1,45 @@
             <div id="trview" hidden>
+              <div id="acview" hidden>
+                <div id="acbar" class="line">
+                  <div class="line"><button id="acback">← 返回试算</button><h3>调剂后复核</h3><small id="acid"></small></div>
+                  <div class="line" id="acfiles">
+                    <select id="acdemo" aria-label="调剂后复核演练"><option value="wrong">演练 · 领错批次</option><option value="match">演练 · 与方案相符</option><option value="pending">演练 · 尚未实点</option><option value="over">演练 · 超出可用</option><option value="blank">空白回填</option></select>
+                    <button id="actemplate">空白回填表</button><input id="acfile" type="file" accept=".xlsx,.json" hidden><button id="acload">导入实点</button>
+                  </div>
+                </div>
+                <div id="acmsg" role="status" hidden></div>
+                <div id="acpreview" class="line" hidden><span id="acchange"></span><div class="line"><button id="accancel">保留当前</button><button id="acuse" class="ok">采用实点</button></div></div>
+                <div id="acwork">
+                  <div id="acsummary" aria-live="polite"><div><strong id="acstatus"></strong><p id="acreason"></p></div><div id="acstats"></div></div>
+                  <div id="acgrid">
+                    <section id="acleft">
+                      <div class="line"><h3>逐行核对</h3><small id="acprogress"></small></div>
+                      <div id="acfilter">
+                        <select id="acscope" aria-label="实点筛选"><option value="attention">需核对</option><option value="hidden">合计抵消</option><option value="pending">未实点</option><option value="all">全部行</option></select>
+                        <input type="search" id="acfind" aria-label="查找批次、料号或原行" placeholder="查批次、料号、库位或原行">
+                      </div>
+                      <div class="acrow achead"><span>批次 / 料号</span><span>试算</span><span>实点</span><span>差值</span></div>
+                      <div id="aclist"></div>
+                      <div class="line gdpage" id="acpages"><small id="acrange"></small><div><button id="acprev" aria-label="上一页">‹</button> <button id="acnext" aria-label="下一页">›</button></div></div>
+                      <div id="acedit">
+                        <label id="aclabel" for="acqty"></label>
+                        <div class="line"><input id="acqty" autocomplete="off" inputmode="numeric" maxlength="9" placeholder="未实点"><button id="acset" class="ok">记录实点</button><button id="acundo" hidden>撤销</button></div>
+                        <small>填调剂后持有的总件数。确认没有填 0，未核实留空。</small>
+                      </div>
+                    </section>
+                    <section id="acright">
+                      <div class="line"><h3>批次可配板数</h3><small id="acfloor"></small></div>
+                      <div id="aclots"></div>
+                      <div id="acdetail">
+                        <div class="line"><h3 id="acmaterial"></h3><small id="acbin"></small></div>
+                        <div id="acpeers"></div><div id="acevidence"></div>
+                      </div>
+                    </section>
+                  </div>
+                  <div class="line gdsave"><small id="acnote">复核只比较数量。关闭页面或修改试算条件前，请保存实点。</small><div class="line"><button id="acsave">保存实点</button><button class="ok" id="acexcel">导出复核表</button></div></div>
+                </div>
+              </div>
+              <div id="trmain">
               <div id="trbar" class="line">
                 <div><strong id="trtitle"></strong><small id="trkey"></small></div>
                 <div class="line"><input type="file" id="trfile" accept=".json" hidden><button id="trload">恢复复点</button><button id="trsave">保存复点</button></div>
@@ -83,6 +124,7 @@
                     <div id="trlots"></div>
                   </div>
                 </div>
-                <div class="line gdsave"><small id="trhint">按排料顺序试算，仅在同一库存行内调剂。修改实领、改变方案或关闭前请保存复点。</small><button id="trexcel" class="ok">导出调剂对比表</button></div>
+                <div class="line gdsave"><small id="trhint">按排料顺序试算，仅在同一库存行内调剂。修改实领、改变方案或关闭前请保存复点。</small><button id="trexcel" class="ok">导出调剂对比表</button><button id="acopen" hidden>调剂后复核 →</button></div>
+              </div>
               </div>
             </div>

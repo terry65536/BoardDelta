@@ -45,7 +45,7 @@ function stockPanel($,esc,download,jump){
     $('#stheader').value=$('#stname').textContent=$('#stfile').value='';
   }
   function demo(kitting=false,receiving=false){
-    seedDispatch=['shelf','balance','transfer'].includes($('#bcase').value)?$('#bcase').value:$('#bcase').value==='dispatch';
+    seedDispatch=['shelf','balance','transfer','reconcile'].includes($('#bcase').value)?$('#bcase').value:$('#bcase').value==='dispatch';
     seedReceipt=receiving&&['recover','handoff'].includes($('#bcase').value)?$('#bcase').value:receiving;
     table=BoardBomTable.parse(kitting?{name:'Orbit-kit.csv',raw:BoardKitSample}:{name:'Orbit-stock.csv',raw:BoardStockSample});
     $('#stname').textContent='模拟库存 · '+table.file;const planning=!!seedDispatch||$('#bcase').value==='queue';

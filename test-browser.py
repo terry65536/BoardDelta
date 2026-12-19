@@ -467,7 +467,108 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_reconcile():
+        expect(el('#acview')).to_be_visible()
+        assert el('#bcase').input_value()=='reconcile'
+        def upload(data,ext='json'):
+            el('#acfile').set_input_files(dict(name='独立实点.'+ext,mimeType='application/octet-stream',buffer=data))
+        def save(tag):
+            snap=download('#acsave','boarddelta-after.json')
+            book=download('#acexcel','boarddelta-after.xlsx')
+            if dest:
+                (dest/('reconcile-'+tag+'.json')).write_bytes(snap)
+                (dest/('reconcile-'+tag+'.xlsx')).write_bytes(book)
+            return snap,book
+        assert '总量和板数相符，B 批少 1 块' in content('#acstatus')
+        assert el('#acstats b').all_text_contents()==['55 / 55 件','3 / 3 块','1 / 2 批']
+        assert 'P-8812' in content('#acreason') and '抵消' in content('#acreason')
+        assert '步骤 2' in content('#acevidence')
+        assert el('#aclist button').count()==2 and el('#acpeers button').count()==4
+        assert content('[data-ackey="B:7"] strong')=='-1' and content('[data-ackey="D:7"] strong')=='+1'
+        assert el('#qdopen').is_disabled() and el('#qdplan').is_disabled()
+        for width in [1400,320,360,390,540,640,768,940,941,1024,1101,1200]:
+            page.set_viewport_size(dict(width=width,height=1450))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for sel in ['#acview','#acbar','#acfiles','#acsummary','#acstats','#acgrid','#acleft','#aclist','#acedit','#acright','#aclots','#acpeers']:
+                assert el(sel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(sel,width)
+            if dest and width in [1400,390]:page.screenshot(path=dest/('reconcile-'+str(width)+'.png'),full_page=True)
+            if dest and width==1400:el('#acview').screenshot(path=dest/'reconcile-result.png')
+        page.set_viewport_size(dict(width=1400,height=1200))
+        template=download('#actemplate','boarddelta-after-template.xlsx')
+        if dest:(dest/'reconcile-template.xlsx').write_bytes(template)
+        wrong,wbook=save('wrong')
+        el('#acscope').select_option('hidden')
+        assert el('#aclist button').count()==2
+        el('#acfind').fill('L7')
+        hit('[data-peer="D:7"]')
+        assert el('#acfind').input_value()=='' and 'D 批' in content('#aclabel')
+        hit('[data-peer="B:7"]')
+        assert el('#acqty').input_value()=='1'
+        el('#acqty').fill('-1')
+        assert el('#acback').is_disabled() and el('#acsave').is_disabled() and el('#acexcel').is_disabled()
+        hit('#acset')
+        expect(el('#acmsg')).to_contain_text('整数')
+        hit('#acundo')
+        assert el('#acqty').input_value()=='1'
+        el('#acdemo').select_option('pending')
+        assert '还有 1 行' in content('#acstatus')
+        pending,pbook=save('pending')
+        el('#acdemo').select_option('over')
+        assert '超出可用量' in content('#acstatus')
+        save('over')
+        el('#acdemo').select_option('match')
+        assert '全部 25 行' in content('#acstatus')
+        good,gbook=save('match')
+        el('#acdemo').select_option('blank')
+        assert '还有 25 行' in content('#acstatus') and el('#acqty').input_value()==''
+        hit('#acnext')
+        assert '6–10' in content('#acrange')
+        hit('#acprev')
+        el('#acqty').fill('0')
+        hit('#acset')
+        assert '还有 24 行' in content('#acstatus')
+        upload(wbook,'xlsx')
+        expect(el('#acpreview')).to_be_visible()
+        assert el('#acback').is_disabled() and '未填 0 行' in content('#acchange')
+        hit('#accancel')
+        assert '还有 24 行' in content('#acstatus')
+        upload(wbook,'xlsx')
+        hit('#acuse')
+        assert download('#acsave','boarddelta-after.json')==wrong
+        bad=json.loads(good)
+        bad['proposalId']='0'*64
+        upload(json.dumps(bad).encode())
+        expect(el('#acmsg')).to_contain_text('当前实点已保留')
+        assert download('#acsave','boarddelta-after.json')==wrong
+        upload(pending)
+        hit('#acuse')
+        assert download('#acexcel','boarddelta-after.xlsx')==pbook
+        el('#acqty').fill('2')
+        el('#acqty').press('Enter')
+        assert download('#acsave','boarddelta-after.json')==good
+        hit('#acback')
+        hit('#acopen')
+        expect(el('#acstatus')).to_contain_text('全部 25 行')
+        assert download('#acexcel','boarddelta-after.xlsx')==gbook
+        hit('#acback')
+        el('#sfqty').fill('')
+        hit('#sfapply')
+        assert el('#acopen').is_hidden()
+        bcase('shelf')
+        el('#sfqty').fill('1')
+        hit('#sfapply')
+        hit('#acopen')
+        expect(el('#acstatus')).to_contain_text('还有 25 行')
+        assert el('#acdemo').is_hidden()
+        upload(wrong)
+        hit('#acuse')
+        assert download('#acexcel','boarddelta-after.xlsx')==wbook
+        hit('#acback')
+        assert el('#sfqty').input_value()=='1'
+        print('ok reconcile UI: 12 widths, masked priority loss, peers, zero vs blank, locked edits, template, XLSX/JSON import, proposal binding, re-entry and independent observations')
+    check_reconcile()
     def check_shelf():
+        bcase('shelf')
         expect(el('#sfview')).to_be_visible()
         assert el('#bcase').input_value()=='shelf'
         def save(tag):
@@ -529,6 +630,7 @@ with sync_playwright() as pw:
         hit('#trcancel')
         assert download('#trsave','boarddelta-transfer-checks.json')==before
         page.reload()
+        bcase('shelf')
         expect(el('#sfview')).to_be_visible()
         restore(ok)
         hit('#trcommit')
