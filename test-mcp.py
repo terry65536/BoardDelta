@@ -72,7 +72,7 @@ async def main():
     global target
     print('Python MCP SDK',version('mcp'))
     await session(['--demo'],demo)
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=BASE) as tmp:
         target=Path(tmp)/'测试 工程.epcb2'
         target.write_bytes((samples/'planned.epcb2').read_bytes())
         await session([samples/'base.epcb2',target,samples/'intent.json'],locked)

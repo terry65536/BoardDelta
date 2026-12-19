@@ -23,9 +23,28 @@ code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 .line.bottom{border-top:1px solid #dce5e7}
 #filter{min-width:170px;max-width:100%;border:1px solid #c9d6da;padding:9px;border-radius:6px}footer{padding:20px 0;font-size:13px;color:#536d79}details{margin-top:14px;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold}
 @media(max-width:690px){#picks{grid-template-columns:1fr;gap:7px}main{padding:18px 12px}header{padding:14px}header span{display:none}label.drop{padding:9px 12px}.drop b{margin-top:0}#detail .wires{grid-template-columns:1fr 22px 1fr;gap:2px}.box{padding:10px}h1{font-size:23px}#detail{padding:15px}#filter{width:100%}.metrics{gap:8px}section>div{padding:12px}}
+#impact[hidden],#impact [hidden]{display:none}#impact{--slate:#0e3e48}#impact h2{letter-spacing:.02em}
+#numbers{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #e1ebeb;background:#f7fbfb;gap:14px;padding:14px 20px}
+#numbers>div{display:flex;align-items:center;gap:14px}#numbers b{font:600 23px Consolas,monospace;color:#103948}
+#numbers div:nth-child(3) b,#members i{color:#ab4527}#numbers div:nth-child(4) b,#members u{color:#006e60}
+#meaning{color:#586e78;font-size:14px;padding:15px 20px 0}
+#lookup,#members,.modes,#pinNav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#lookup input,#lookup select,#impact button{padding:6px 11px;font-size:14px;border:1px solid #c8d8da;border-radius:6px}
+#lookup input{width:106px;min-width:0}#members:empty{padding:4px}#pinNav{padding-top:0}
+#impact .modes{margin:14px 0 10px}#impact button:hover{border-color:var(--slate)}
+#members i,#members u{font-style:normal;text-decoration:none;font-size:12px}#impact [aria-pressed=true]{background:#dff4ee;border-color:#37947f;color:#00584c;font-weight:bold}
+#trace{padding-top:0}#trace .triplet{display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);align-items:center;gap:8px;padding:10px 15px;overflow-wrap:anywhere}
+#trace .triplet>div{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}
+#trace .triplet>div span{font:14px/1.55 Consolas,monospace;color:#4c6975}
+#trace .cap{padding-top:0;padding-bottom:5px}
+#trace .anchor{border-radius:8px;background:var(--slate);color:#fff}#trace .anchor>div span{color:#b9e9e3}
+#trace .peer{position:relative;border-bottom:1px solid #e6eeef}#trace .peer button{position:absolute;top:6px;right:0;color:#09665f;border:0}
+#trace .peer .triplet>div:last-of-type{padding-right:66px}
+#trace .note,#trace .move{margin-top:14px}#trace .advice{font-size:14px;color:#5f6472;padding:12px 0}
+@media(max-width:840px){#numbers{grid-template-columns:1fr 1fr}#numbers>div{justify-content:space-between}#trace .triplet{padding:10px 6px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}#trace .peer button{position:static;padding:4px 6px}#trace .peer .triplet>div:last-of-type{padding:0}#lookup input{width:80px}#numbers small{font-size:12px}#numbers b{font-size:18px}#impact [id=members]{gap:6px}#impact h2{width:100%}}
 </style></head>
 <body>
-<header><i></i><b>板差</b><span>BoardDelta / 0.1</span><small>● 离线运行　只读</small></header>
+<header><i></i><b>板差</b><span>BoardDelta / 0.2</span><small>● 离线运行　只读</small></header>
 <main>
 <nav><h1>PCB 改版核对</h1><div class="line"><select id="case" aria-label="切换案例">
 <option value="extra">案例 01　多改了一根线</option><option value="planned">案例 02　符合改版清单</option><option value="rename">案例 03　网络整体改名</option><option value="missing">案例 04　焊盘记录消失</option><option value="swapped">案例 05　两根信号交换</option><option value="blank">载入自己的文件</option>
@@ -37,6 +56,13 @@ code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 </div>
 <div id="verdict" class="banner" role="status"></div>
 <div id="metrics" class="metrics"></div>
+<section id="impact" hidden>
+<div class="line"><h2>同网影响</h2>
+<form id="lookup"><select id="side" aria-label="查询版本"><option value="base">旧版</option><option value="head">新版</option></select><input required id="ref" aria-label="元件位号" placeholder="位号 J1"><input required id="pad" aria-label="焊盘号" placeholder="脚号 3"><button class="ok" type="submit">查引脚</button></form></div>
+<div id="numbers"></div><p id="meaning"></p><div id="members"></div>
+<div id="pinNav"><button id="earlier">上一组</button><small id="range"></small><button id="later">下一组</button></div>
+<div id="trace" aria-live="polite"></div>
+</section>
 <section id="sheet">
 <div class="line"><h2>变更列表</h2><div class="line"><label><input type="checkbox" id="only"> 只看未匹配</label><input id="filter" placeholder="查找位号、焊盘或网络" aria-label="查找变更"></div></div>
 <div id="list"></div><div id="detail"></div>
@@ -50,12 +76,14 @@ code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 </main>
 <script>/*CORE*/</script>
 <script>/*CASES*/</script>
+<script>/*IMPACT*/</script>
 <script>
 const $=s=>document.querySelector(s),drops=[...document.querySelectorAll('.drop')],uiNames=drops.map(d=>d.querySelector('b').textContent);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val=v=>v===null?'未记录':v===''?'空网':typeof v==='object'?JSON.stringify(v):String(v);
 const txt=v=>esc(val(v));
 let files=[],report=null,focus=-1,selected=new Set(),rev=0,serial=[0,0,0];
+const impactView=impactPanel($('#impact'),esc,download);
 function init(mode) {
   rev++;files=[];$('#case').value=mode;
   drops.forEach((d,i)=>{d.querySelector('b').textContent=uiNames[i];d.querySelector('input').value=''});
@@ -67,6 +95,7 @@ function init(mode) {
   checkNow()
 }
 function displayError(t){
+  impactView.update(null);
   $('#verdict').className='banner error';$('#verdict').textContent='无法核对 · '+t;$('#sheet').hidden=true;$('#metrics').textContent='';report=null;
 }
 drops.forEach((d,i)=>d.querySelector('input').onchange=async e=>{
@@ -81,6 +110,7 @@ drops.forEach((d,i)=>d.querySelector('input').onchange=async e=>{
   }catch(err){if(generation!==rev||token!==serial[i])return;d.querySelector('b').textContent='读取失败';displayError(err.message)}
 });
 function checkNow(){
+  impactView.update(null);
   report=null;selected.clear();focus=-1;$('#only').checked=false;$('#filter').value='';$('#metrics').textContent='';$('#sheet').hidden=true;
   const v=$('#verdict');v.className='banner';v.textContent='请选择同一张 PCB 的前后两个版本';
   if(files.includes(null)){v.textContent='有文件正在读取或无效，请检查输入';return}
@@ -88,7 +118,8 @@ function checkNow(){
   try{
     let a=files[2]?JSON.parse(files[2].replace(/^\uFEFF/,'')):null;
     if(files[2]&&!a)throw Error('清单无效');
-    report=BoardDelta.compare(files[0],files[1],a);
+    const audit=BoardDelta.analyze(files[0],files[1],a);
+    report=audit.report;impactView.update(audit);
     let r=report;
     v.className='banner'+(r.status==='match'?' good':'');
     let title=r.status==='match'?(a?'与预期清单一致':'检查范围内未发现变化'):'需要复核';
@@ -118,7 +149,7 @@ $('#list').onclick=e=>{
   const row=e.target.closest('tr[data-row]');if(!row)return;
   let i=+row.dataset.row;
   if(e.target.matches('input')){if(e.target.checked)selected.add(i);else selected.delete(i);sync();return}
-  focus=i;render()
+  focus=i;render();impactView.focus(report.rows[i]);if(['pin','pad','open'].includes(report.rows[i].kind))$('#impact').scrollIntoView({block:'start'})
 };
 function download(name,obj){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)

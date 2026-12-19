@@ -142,7 +142,7 @@ const BoardDelta = (() => {
       splitNets:[...overlap.values()].filter(m=>m.size>1).length,
       mergedNets:[...incoming.values()].filter(n=>n>1).length,pins};
     // A real name can move to a different component. Resolve within one explicit version.
-    function trace({ref,pad,side='base',relation='lost',offset=0,limit=12}) {
+    function collect({ref,pad,side='base',relation='lost',offset=0,limit=12},all=false) {
       check(side==='base'||side==='head','side 需要 base 或 head');
       check(['lost','gained','kept'].includes(relation),'关系需要 lost、gained 或 kept');
       check(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=50,'分页范围无效');
@@ -158,12 +158,19 @@ const BoardDelta = (() => {
         if((relation==='kept')!==same)continue;
         if(skipped++<offset)continue;
         peers.push({before:point(a,k),after:point(b,k)});
-        if(peers.length===limit)break;
+        if(!all&&peers.length===limit)break;
       }
       return {pin,relation,total:pin[relation],offset,peers,
         nextOffset:offset+peers.length<pin[relation]?offset+peers.length:null};
     }
-    return {impact,trace};
+    const trace=query=>collect(query);
+    const evidence=(query,relation)=>collect({...query,relation,offset:0},true).peers;
+    function byId(id){
+      const key=JSON.stringify(id),before=point(a,key),p=before||point(b,key);
+      check(p,'未找到稳定引脚标识');
+      return {ref:p.ref,pad:p.pad,side:before?'base':'head'};
+    }
+    return {impact,trace,evidence,byId};
   }
   function analyze(oldText,newText,permit=null) {
     const a=read(oldText),b=read(newText);
@@ -216,10 +223,10 @@ const BoardDelta = (() => {
     const missing=[...expect].map(k=>JSON.parse(k));
     const pending=rows.filter(r=>!r.approved).length;
     const problems=[...new Set([...a.hints,...b.hints])];
-    const {impact,trace}=connectivity(a,b);
+    const {impact,trace,evidence,byId}=connectivity(a,b);
     const report={schema:1,board:a.uuid,base:summary(a),head:summary(b),rows,missing,pending,problems,
       status:pending||missing.length||problems.length?'review':'match',impact};
-    return {report,trace};
+    return {report,trace,evidence,byId};
   }
   function compare(...args){return analyze(...args).report;}
   const contract=(report,rows=report.rows)=>({schema:1,board:report.board,changes:rows.map(r=>r.entry)});
