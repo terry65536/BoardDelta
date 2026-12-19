@@ -10,6 +10,13 @@
               <div id="trblocked" hidden><h3>请先完成跨批实领复核</h3><p id="trreason"></p><button id="trback">查看未核实的记录</button></div>
               <div id="trwork" hidden>
                 <div id="trstats" aria-live="polite"></div>
+                <div id="trcompare">
+                  <div id="trpick" role="group" aria-label="选择调剂策略">
+                    <button id="trseq" aria-pressed="false"><span>按原顺序</span><b></b><i><em></em></i></button>
+                    <button id="trbest" aria-pressed="false"><span>板数优先</span><b></b><i><em></em></i></button>
+                  </div>
+                  <div id="trwhy" aria-live="polite"><div><strong id="trdiff"></strong><span id="trproof"></span></div><p id="trtrade"></p></div>
+                </div>
                 <div id="trgrid">
                   <div id="trleft">
                     <div class="line trtop"><h3>多领余料复点</h3><small id="trprogress"></small></div>

@@ -2,6 +2,7 @@
 function transferPanel($,esc,download,trace,refreshParent){
   const api=BoardTransfer,fmt=n=>n==null?'—':n.toLocaleString('en-US'),key=BoardDispatch.key;
   const size=4;
+  let strategy='sequence',alternative=null,sequence=null;
   let q=null,audit=null,r=null,checks=new Map(),selected=null,staged=null,rows=[];
   let offset=0,step=0,dirty=false,busy=false,verified=false,stamp=0;
   const locked=()=>dirty||busy||!!staged;
@@ -18,17 +19,20 @@ function transferPanel($,esc,download,trace,refreshParent){
     $('#trapply').disabled=!dirty;$('#trtrace').disabled=lock;
     for(const k of ['filter','sources','pages'])$('#tr'+k).inert=lock;
     $('#trright').inert=lock;
+    $('#trseq').disabled=$('#trbest').disabled=lock;
     refreshParent();
   }
   function clear(){
+    strategy='sequence';alternative=sequence=null;
     stamp++;q=audit=r=selected=staged=null;dirty=busy=verified=false;
     checks=new Map();rows=[];step=offset=0;
     $('#trview').hidden=true;$('#trqty').value=$('#trfind').value=$('#trfile').value='';
     $('#trscope').value='all';
-    for(const k of ['title','key','sources','stats','lots','reason','change','moves','info','label','caption','progress'])$('#tr'+k).textContent='';
+    for(const k of ['title','key','sources','stats','lots','reason','change','moves','info','label','caption','progress','diff','proof','trade'])$('#tr'+k).textContent='';
     message();
   }
-  function show(plan,current,example){
+  function show(plan,current,example,balance=false){
+    if(balance)strategy='capacity';
     q=plan;audit=current;
     $('#trview').hidden=false;
     $('#trtitle').textContent=(example?'模拟实领 · ':'')+BoardQueue.modes[q.mode]+' · 已分配 '+fmt(q.summary.boards)+' 块';
@@ -36,12 +40,19 @@ function transferPanel($,esc,download,trace,refreshParent){
     render(selected&&key(selected));
   }
   function render(prefer){
-    r=api.build(q,audit,checks).report;
+    alternative=api.build(q,audit,checks,'capacity').report;
+    sequence=null;
+    active(prefer);
+  }
+  function active(prefer){
+    r=strategy==='capacity'?alternative:(sequence??=api.build(q,audit,checks).report);
     const s=r.summary;
     if(s.blocked){
       $('#trreason').textContent='还有 '+s.pending+' 条实领未填，'+s.over+' 个库存行超可用。核实后再试算，未填不能按零处理。';
       controls();return;
     }
+    $('#trhint').textContent=(strategy==='capacity'?'板数优先，板数相同则少调件，再按原顺序。':'按排料顺序试算。')+'仅在同一库存行内调剂。修改实领、改变方案或关闭前请保存复点。';
+    $('#trexcel').textContent=strategy==='capacity'?'导出板数优先对比表':'导出调剂对比表';
     const stat=(title,value,aside,cls)=>'<div class="'+cls+'"><small>'+title+'</small><b>'+fmt(value)+' <em>/ '+fmt(s.boards)+' 块</em></b><small>'+aside+'</small></div>';
     $('#trstats').innerHTML=stat('当前实领可配',s.current,'原实领 '+fmt(s.counted)+' 件','')+
       stat('账面试算',s.estimate,'假设可调 '+fmt(s.estimateQty)+' 件','trassume')+
@@ -74,12 +85,41 @@ function transferPanel($,esc,download,trace,refreshParent){
     }
     controls();
   }
+  function switchTo(next){
+    if(locked()||!r||r.summary.blocked||strategy===next)return;
+    strategy=next;step=0;message();active(selected&&key(selected));
+  }
+  $('#trseq').onclick=()=>switchTo('sequence');
+  $('#trbest').onclick=()=>switchTo('capacity');
+  function compare(){
+    const kind=verified?'verified':'estimate',base=verified?'sequenceVerified':'sequenceEstimate';
+    const s=alternative.summary,c=alternative.comparison[kind],change=s[kind]-c.sequence,saving=c.sequenceQty-s[kind+'Qty'];
+    function option(sel,chosen,title,n,qty){
+      const b=$(sel);b.setAttribute('aria-pressed',String(chosen));
+      b.innerHTML='<span>'+title+'</span><b>'+fmt(n)+' 块 <small>调 '+fmt(qty)+' 件</small></b>'+
+        '<i aria-hidden="true"><em style="width:'+100*n/s.boards+'%"></em></i>';
+    }
+    option('#trseq',strategy==='sequence','按原顺序',c.sequence,c.sequenceQty);
+    option('#trbest',strategy==='capacity','板数优先',s[kind],s[kind+'Qty']);
+    const diff=change?'可多配 '+fmt(change)+' 块':saving?'可少调 '+fmt(saving)+' 件':'两种策略产量相同';
+    $('#trdiff').textContent=(verified?'复点对比':'账面对比')+' · '+diff;
+    const empty=verified&&!s.checked&&s.candidates;
+    $('#trproof').className=c.optimal?'':'trlimited';
+    $('#trproof').textContent=empty?'待复点':c.optimal?'板数优先已证最优':'未证最优 · 上界 '+fmt(c.upper)+' 块';
+    const shift=alternative.lots.filter(j=>j.pick&&j[kind]!==j[base]);
+    const list=shift.slice(0,5).map(j=>j.lot+' 批 '+fmt(j[base])+' → '+fmt(j[kind])+' 块').join('，');
+    $('#trtrade').textContent=empty?'请填入复点数量。账面假设中的余料不会自动计为可调。':
+      shift.length?'改用板数优先后，'+list+(shift.length>5?' 等 '+shift.length+' 批有变化':'')+'。':
+      '先比较总板数，再比较调剂件数。同分时优先满足排在前面的批次。';
+    $('#trcaption').textContent=(strategy==='capacity'?'板数优先':'按原顺序')+' · '+(verified?
+      '只计已复点的余料，按下列顺序接续试算。':'假设候选余料均可用，未采用复点限制。');
+  }
   function moves(){
+    compare();
     const list=verified?r.verifiedMoves:r.estimateMoves;
     $('#trrough').setAttribute('aria-pressed',String(!verified));
     $('#trreal').setAttribute('aria-pressed',String(verified));
-    $('#trcaption').textContent=verified?'只计已复点的可调余料。数量按下列顺序接续计算。':
-      '假设候选余料都可用，不含复点限制。请先核实实物与批号。';
+
     const side=(lot,from,to)=>'<span><b>'+esc(lot)+'</b><small>'+fmt(from)+' → '+fmt(to)+' 件</small></span>';
     const empty=verified&&r.sources.length&&!checks.size?'请先在“多领余料复点”中填写实际可调数量。':'当前没有可以增加可配板数的调剂建议。';
     const m=list[step];
@@ -88,6 +128,15 @@ function transferPanel($,esc,download,trace,refreshParent){
       side(m.to,m.toBefore,m.toAfter)+'</div>':'<p>'+empty+'</p>';
     $('#trmpages').hidden=list.length<=1;$('#trmprev').disabled=step===0;$('#trmnext').disabled=step+1>=list.length;
     $('#trmrange').textContent='建议 '+(step+1)+' / '+list.length;
+    if(strategy==='capacity'){
+      $('#trlots').innerHTML='<div class="trlot trboth"><span>批次</span><span>当前</span><span>原顺序</span><span>板数优先</span></div>'+
+        r.lots.filter(j=>j.pick).map(j=>{
+          const after=verified?j.verified:j.estimate,prev=verified?j.sequenceVerified:j.sequenceEstimate;
+          const delta=after-prev,mark=delta?'<em>'+(delta>0?'+':'')+fmt(delta)+'</em>':'';
+          return '<div class="trlot trboth '+(delta>0?'trgain':delta<0?'trcost':'')+'"><b>'+esc(j.lot)+'</b><span>'+fmt(j.current)+'</span><span>'+fmt(prev)+'</span><b>'+fmt(after)+mark+'</b></div>';
+        }).join('');
+      return;
+    }
     $('#trlots').innerHTML='<div class="trlot"><span>批次</span><span>当前可配</span><span>试算可配</span><span>增加</span></div>'+
       r.lots.filter(j=>j.pick).map(j=>{
         const after=verified?j.verified:j.estimate,plus=after-j.current;

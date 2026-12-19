@@ -14,6 +14,7 @@ function queuePanel($,esc,download){
   function reset(){last=[];jobs=[];mode='best'}
   function refresh(s,seed){
     stock=s;
+    if(seed==='balance'){last=BoardBalance.jobs();mode='best'}
     if(!$('#qpanel').hidden)show();
     if(seed&&r)dispatch.open(seed);
   }

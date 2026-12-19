@@ -467,6 +467,75 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_balance():
+        expect(el('#trwork')).to_be_visible()
+        assert el('#bcase').input_value()=='balance'
+        assert el('#trbest').get_attribute('aria-pressed')=='true'
+        def caps():return [t.split('/')[0].strip() for t in el('#trstats b').all_text_contents()]
+        def save(name,sel,fn):
+            data=download(sel,fn)
+            if dest:(dest/('balance-'+name)).write_bytes(data)
+            return data
+        def export(name):return save(name+'.xlsx','#trexcel','boarddelta-transfer.xlsx')
+        def snapshot(name):return save(name+'.json','#trsave','boarddelta-transfer-checks.json')
+        assert caps()==['1','3','1'] and '多配 1 块' in content('#trdiff')
+        assert 'B 批 1 → 0' in content('#trtrade') and '已证最优' in content('#trproof')
+        for width in [1400,320,390,540,680,768,941,1024,1101,1200]:
+            page.set_viewport_size(dict(width=width,height=1420))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for sel in ['#qdnav','#trbar','#trstats','#trcompare','#trpick','#trwhy','#trgrid','#trsources','#trfilter','#trmoves','#trlots']:
+                assert el(sel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(sel,width)
+            if dest and width in [1400,390]:page.screenshot(path=dest/('balance-'+str(width)+'.png'),full_page=True)
+        page.set_viewport_size(dict(width=1400,height=1230))
+        empty=snapshot('before')
+        export('before')
+        hit('#trreal')
+        assert '待复点' in content('#trproof')
+        hit('#trrough')
+        hit('#trseq')
+        assert caps()==['1','2','1'] and 'B' in content('#trmoves .trpath')
+        hit('#trbest')
+        assert 'C' in content('#trmoves .trpath')
+        hit('#trmnext')
+        assert 'D' in content('#trmoves .trpath')
+        hit('#trtrace')
+        original=save('input.json','#qdjson','boarddelta-dispatch.json')
+        hit('#trtab')
+        for i in [2,7]:
+            hit(f'[data-trkey="A:{i}"]')
+            el('#trqty').fill('1')
+            assert el('#trseq').is_disabled() and el('#trbest').is_disabled()
+            hit('#trapply')
+            if i==2:
+                assert caps()==['1','3','2']
+                export('partial')
+                snapshot('partial')
+        assert caps()==['1','3','3'] and '复点对比' in content('#trdiff')
+        assert len(el('#trlots .trgain').all())==2 and 'B' in content('#trlots .trcost')
+        done=snapshot('checked')
+        verified=export('checked')
+        if dest:el('#trview').screenshot(path=dest/'balance-result.png')
+        hit('#trseq')
+        assert caps()==['1','2','2'] and snapshot('sequence')==done
+        export('sequence')
+        hit('#trbest')
+        assert export('again')==verified
+        hit('#qdopen')
+        assert download('#qdjson','boarddelta-dispatch.json')==original
+        page.reload()
+        expect(el('#trwork')).to_be_visible()
+        assert snapshot('reload')==empty
+        el('#trfile').set_input_files(dict(name='复点.json',mimeType='application/json',buffer=done))
+        hit('#trcommit')
+        assert caps()==['1','3','3'] and export('restored')==verified
+        bcase('transfer')
+        expect(el('#trtitle')).to_contain_text('6 块')
+        assert el('#trseq').get_attribute('aria-pressed')=='true'
+        el('#trfile').set_input_files(dict(name='复点.json',mimeType='application/json',buffer=done))
+        expect(el('#trmessage')).to_contain_text('排料校验码不一致')
+        assert el('#trpreview').is_hidden() and caps()==['5','6','5']
+        print('ok balance UI: 10 widths, baseline vs capacity, batch tradeoffs, both move pages, partial checks, blocked edits, reload, export parity, stale input')
+    check_balance()
     def check_transfer():
         expect(el('#trwork')).to_be_visible()
         assert el('#bcase').input_value()=='transfer'
@@ -537,6 +606,7 @@ with sync_playwright() as pw:
         edit('')
         assert saved()==blank
         page.reload()
+        bcase('transfer')
         expect(el('#trwork')).to_be_visible()
         restore(done)
         hit('#trcommit')

@@ -234,8 +234,8 @@ function bomPanel($,esc,download){
   }
   function init(mode){
     reset();if(mode==='blank')return;
-    if(mode==='draft'||mode==='stock'||mode==='kit'||mode==='receipt'||mode==='recover'||mode==='handoff'||mode==='queue'||mode==='dispatch'||mode==='transfer'){
-      $('#bcase').value=mode;draft.reset(true);setProject(BoardBomCases.sample('located').files);compareNow();return;
+    if(mode==='draft'||mode==='stock'||mode==='kit'||mode==='receipt'||mode==='recover'||mode==='handoff'||mode==='queue'||mode==='dispatch'||mode==='transfer'||mode==='balance'){
+      $('#bcase').value=mode;draft.reset(true);if(mode==='balance')$('#gdboards').value='4';setProject(BoardBomCases.sample('located').files);compareNow();return;
     }
     if(mode==='xlsx'){$('#bcase').value=mode;return workbookDemo()}
     const s=BoardBomCases.sample(mode==='revision'?'located':mode);$('#bcase').value=mode;
@@ -368,7 +368,7 @@ function bomPanel($,esc,download){
       r.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+cards+'</body></html>';
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='boarddelta-bom.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
-  init('transfer');
+  init('balance');
   return (files,variant)=>{
     reset();borrowed={files,variant};$('#goBom').onclick();return refresh();
   };
