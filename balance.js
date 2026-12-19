@@ -24,7 +24,7 @@ const BoardBalance=(()=>{
   }
   // Integral residual paths. Nodes are donor pools, stock lines and receivers.
   // Pair the final incoming/outgoing flows at each line, never partial paths.
-  function route(net,needs,want,save,diagnose=false){
+  function route(net,needs,want,save,diagnose=false,shelf){
     if(!diagnose&&want>net.free)return false;
     if(!diagnose&&!save&&net.lines.size===1)return true; // each individual cap checked by hi
     const graph=[[],[]],node=()=>graph.push([])-1;
@@ -57,7 +57,17 @@ const BoardBalance=(()=>{
           parent[a.v]=u;path[a.v]=a;queue.push(a.v);
         }
       }
-      if(parent[1]===-1)return diagnose?want:false;
+      if(parent[1]===-1){
+        // Shelf edges are admitted only after all donor-only paths are
+        // exhausted. Residual paths can reroute donors but cannot undo a
+        // source edge. Thus every additional unit uses exactly one shelf unit.
+        if(!shelf)return diagnose?want:false;
+        for(const [line,bin] of lineNodes){
+          const limit=shelf.get(line)||0;
+          if(limit)bin.incoming.push({source:null,flow:edge(0,bin.v,limit)});
+        }
+        shelf=null;continue;
+      }
       let qty=want;
       for(let v=1;v;v=parent[v])qty=Math.min(qty,path[v].left);
       for(let v=1;v;v=parent[v]){
@@ -76,7 +86,7 @@ const BoardBalance=(()=>{
     }
     return diagnose?0:true;
   }
-  function solve(q,audit,state,verified,baseline,other,minima=new Map(),budget=1800000){
+  function prepare(audit,state,verified,minima){
     const {groups,sources}=state,r=audit.report,bps=r.batch.basisPoints;
     const origin=r.lots.map(j=>j.capacity??0),hi=r.lots.map(j=>j.pick);
     const start=origin.map((n,i)=>Math.max(n,minima.get(r.lots[i].lot)||0));
@@ -108,6 +118,10 @@ const BoardBalance=(()=>{
       }
     });
     const nets=[...bySku.values()].filter(n=>n.targets.length);
+    return {r,bps,origin,hi,start,need,nets};
+  }
+  function solve(q,audit,state,verified,baseline,other,minima=new Map(),budget=1800000){
+    const {r,bps,origin,hi,start,need,nets}=prepare(audit,state,verified,minima);
     const cost=1+sum(nets.map(n=>n.targets.length+n.lines.size+n.offers.size));
     // This is an exact feasibility check, independent of the search budget.
     // The unmatched demand is measured by max flow, never by adding row caps.
@@ -211,6 +225,6 @@ const BoardBalance=(()=>{
       optimal:!stopped,upper:stopped?upper:best.total,visited};
     return {parts,comparison,expected:best.x};
   }
-  return {jobs,example,solve};
+  return {jobs,example,solve,prepare,route};
 })();
 if(typeof module!=='undefined')module.exports=BoardBalance;

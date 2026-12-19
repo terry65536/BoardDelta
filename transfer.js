@@ -3,6 +3,7 @@
 // original inventory row. No observation is changed or marked as executed.
 const BoardTransfer=(()=>{
   const browser=typeof module==='undefined';
+  const shelf=browser?BoardShelf:require('./shelf');
   const balance=browser?BoardBalance:require('./balance');
   const dp=browser?BoardDispatch:require('./dispatch');
   const kit=browser?BoardKit:require('./kit');
@@ -124,7 +125,8 @@ const BoardTransfer=(()=>{
     ok(out.lots.every((j,i)=>(j.capacity??0)===expected[i]&&expected[i]>=Math.max(r.lots[i].capacity??0,minima.get(j.lot)??0)),'试算板数独立复核失败');
     return {moves,moved,lots:out.lots,capacity:out.summary.capacity,comparison};
   }
-  function build(q,audit,checks=new Map(),strategy='sequence',minima=new Map()){
+  function build(q,audit,checks=new Map(),strategy='sequence',minima=new Map(),shelfChecks){
+    ok(shelfChecks===undefined||minima?.size>0,'仓余试算必须先设置急单保底');
     ok(minima instanceof Map,'急单保底须按批次指定');
     const guarded=!!minima.size;
     ok(!guarded||strategy==='capacity','急单保底须使用板数优先策略');
@@ -138,7 +140,7 @@ const BoardTransfer=(()=>{
       const j=r.lots.find(x=>x.lot===lot);
       ok(j?.pick&&Number.isSafeInteger(n)&&n>=1&&n<=j.pick,'保底须指定已分配批次，板数应为 1 至该批分配数的整数');
     }
-    let protection,estimateGaps=[],verifiedGaps=[];
+    let supply,protection,estimateGaps=[],verifiedGaps=[];
     const summary={blocked,pending:s.pending,over:s.over,boards:s.boards,deferred:s.deferred,counted:s.counted,
       current:s.capacity,estimate:null,verified:null,candidates:0,checked:0,estimateQty:0,verifiedQty:0};
     let sources=[],lots=[],estimateMoves=[],verifiedMoves=[];
@@ -157,6 +159,7 @@ const BoardTransfer=(()=>{
           unrestrictedOptimal:free.comparison.optimal,gapCount:gaps.length,missing:sum(gaps,'missing')});
         protection={targets:r.lots.filter(j=>minima.has(j.lot)).map(j=>({lot:j.lot,minimum:minima.get(j.lot)})),
           estimate:details(guess,freeGuess,estimateGaps),verified:details(actual,freeActual,verifiedGaps)};
+        if(shelfChecks!==undefined)supply=shelf.plan(q,audit,state,minima,shelfChecks,{protection,verifiedGaps});
       }
       if(compare)Object.assign(comparison,{estimate:guess.comparison,verified:actual.comparison});
       estimateMoves=guess.moves;verifiedMoves=actual.moves;
@@ -172,28 +175,38 @@ const BoardTransfer=(()=>{
     const report={schema:'boarddelta.transfer/1',status,board,variant,planId,mode,batch,summary,sources,lots,estimateMoves,verifiedMoves};
     if(compare)Object.assign(report,{strategy,comparison:blocked?null:comparison});
     if(guarded)Object.assign(report,{protection,estimateGaps,verifiedGaps});
+    if(supply)report.shelf=supply;
     function query({scope='verified',lot,sku,line,offset=0,limit=12}={}){
+      const shelfScope=['shelfRows','shelfMaterials','shelfSteps','shelfLots'].includes(scope);
+      if(shelfScope){
+        ok(supply,'请先启用仓余补领试算');
+        ok(lot===undefined||scope==='shelfLots'||scope==='shelfSteps','请选择补领步骤或批次再按批次查询');
+        ok(sku===undefined||scope!=='shelfLots','批次表不按料号筛选');
+        ok(line===undefined||scope==='shelfSteps'||scope==='shelfRows','库存行仅适用于仓余行或补领步骤');
+      }
       const gapScope=['estimateGaps','verifiedGaps'].includes(scope);
-      ok(guarded&&gapScope||['estimate','verified','sources','lots'].includes(scope),'请选择调剂明细、来源或批次');
+      ok(shelfScope||guarded&&gapScope||['estimate','verified','sources','lots'].includes(scope),'请选择调剂明细、来源或批次');
       ok(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=50,'分页无效');
       ok(lot===undefined||r.lots.some(j=>j.lot===lot),'批次无效');
       ok(sku===undefined||scope!=='lots'&&typeof sku==='string'&&sku.trim(),'请在明细中指定料号');
       ok(line===undefined||!gapScope&&scope!=='lots'&&Number.isSafeInteger(line)&&line>0,'请在明细中指定库存原行');
-      const rows=({estimate:estimateMoves,verified:verifiedMoves,sources,lots,estimateGaps,verifiedGaps})[scope].filter(x=>
+      const rows=({shelfRows:supply?.rows,shelfLots:supply?.lots,shelfMaterials:supply?.materials,shelfSteps:supply?.steps,estimate:estimateMoves,verified:verifiedMoves,sources,lots,estimateGaps,verifiedGaps})[scope].filter(x=>
         (lot===undefined||x.lot===lot||x.from===lot||x.to===lot||x.targets?.some(t=>t.lot===lot))&&(sku===undefined||x.sku===sku)&&(line===undefined||x.line===line));
-      return {scope,blocked,...(guarded?{protection}:{}),total:rows.length,offset,items:rows.slice(offset,offset+limit),nextOffset:offset+limit<rows.length?offset+limit:null};
+      return {scope,blocked,...(supply?{shelf:supply.summary}:{}),...(guarded?{protection}:{}),total:rows.length,offset,items:rows.slice(offset,offset+limit),nextOffset:offset+limit<rows.length?offset+limit:null};
     }
     return {report,query};
   }
-  function archive(audit,checks,minima=new Map()){
-    return {schema:'boarddelta.transfer-checks/'+(minima.size?'2':'1'),input:dp.archive(audit.report),
+  function archive(audit,checks,minima=new Map(),shelfChecks){
+    return {schema:'boarddelta.transfer-checks/'+(shelfChecks?'3':minima.size?'2':'1'),input:dp.archive(audit.report),
+      ...(shelfChecks?{shelf:[...shelfChecks].sort(([a],[b])=>a-b)}:{}),
       ...(minima.size?{minima:[...minima].sort(([a],[b])=>a<b?-1:a>b?1:0)}:{}),
       checks:[...checks].sort(([a],[b])=>a<b?-1:a>b?1:0)};
   }
   function session(q,audit,text){
     let doc;
     try{doc=JSON.parse(text.replace(/^\uFEFF/,''))}catch{throw Error('无法解析复点 JSON')}
-    const guarded=doc?.schema==='boarddelta.transfer-checks/2';
+    const supplement=doc?.schema==='boarddelta.transfer-checks/3';
+    const guarded=supplement||doc?.schema==='boarddelta.transfer-checks/2';
     ok((guarded||doc?.schema==='boarddelta.transfer-checks/1')&&Array.isArray(doc.checks),'请选择跨批调剂复点记录');
     ok(guarded?Array.isArray(doc.minima)&&doc.minima.length>0&&doc.minima.length<=12:!Object.hasOwn(doc,'minima'),'急单保底存档格式无效');
     const minima=new Map();
@@ -208,7 +221,14 @@ const BoardTransfer=(()=>{
       ok(Array.isArray(pair)&&pair.length===2&&typeof pair[0]==='string'&&!map.has(pair[0]),'复点明细重复或无效');
       map.set(pair[0],pair[1]);
     }
-    build(q,audit,map,guarded?'capacity':'sequence',minima);return {checks:map,minima};
+    ok(supplement?Array.isArray(doc.shelf):!Object.hasOwn(doc,'shelf'),'仓余复点存档格式无效');
+    const shelfChecks=supplement?new Map():undefined;
+    for(const pair of doc.shelf||[]){
+      ok(Array.isArray(pair)&&pair.length===2&&Number.isSafeInteger(pair[0])&&pair[0]>0&&!shelfChecks.has(pair[0]),'仓余复点行号重复或无效');
+      shelfChecks.set(pair[0],pair[1]);
+    }
+    build(q,audit,map,guarded?'capacity':'sequence',minima,shelfChecks);
+    return {checks:map,minima,...(supplement?{shelfChecks}:{})};
   }
   function restore(q,audit,text){
     const s=session(q,audit,text);

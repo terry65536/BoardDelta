@@ -232,6 +232,23 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def shelf_pending(call):
+    meta=await call('summary')
+    assert not meta['shelf']['feasible'] and meta['shelf']['missing']==1 and meta['shelf']['bestMissing']==0
+    assert (await call('transfer',scope='shelfSteps'))['total']==0
+    assert (await call('transfer',scope='shelfRows',line=2))['items'][0]['verified'] is None
+
+async def shelf_checked(call):
+    meta=await call('summary')
+    assert 'steps' not in meta['shelf'] and meta['shelf']['feasible'] and meta['summary']['verified'] is None
+    assert meta['shelf']['projected']==3 and meta['shelf']['withdrawn']==1 and meta['shelf']['transferred']==2
+    assert (await call('transfer',scope='shelfLots',lot='B'))['items'][0]['projected']==1
+    assert (await call('transfer',scope='shelfMaterials',sku='C-0421'))['items'][0]['missing']==0
+    assert (await call('transfer',scope='shelfSteps',lot='C'))['items'][0]['kind']=='shelf'
+    assert (await call('transfer',scope='shelfSteps',limit=2))['nextOffset']==2
+    assert (await call('transfer'))['total']==0
+    await call('transfer',True,scope='shelfRows',lot='C')
+
 async def protect_ok(call):
     s=await call('summary')
     assert s['protection']['verified']['feasible'] and s['protection']['verified']['unrestricted']==3
@@ -457,6 +474,8 @@ async def main():
         await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
     await session(['--transfer','--demo-balance','--strategy=capacity','--verified=A:L2:1','--verified=A:L7:1'],transfer_balance)
     protect=['--transfer','--demo-balance','--verified=A:L2:1','--verified=A:L7:1','--protect=B:1']
+    await session(['--transfer','--demo-shelf'],shelf_pending)
+    await session(['--transfer','--demo-shelf','--shelf=L2:1'],shelf_checked)
     await session(protect,protect_ok)
     await session([*protect,'--protect=C:1'],protect_block)
     await session(['--transfer'],transfer_review)

@@ -2,11 +2,23 @@
 const fs=require('node:fs'),dp=require('./dispatch'),api=require('./transfer');
 module.exports=function load(args){
   const params=[],edits=new Map();let checksFile,strategy,demo=false,minima=new Map();
+  let shelfChecks,seed=false,preset=false;
   for(const arg of args){
-    if(arg==='--demo-balance'){
+    if(arg==='--shelf'){
+      if(preset)throw Error('仓余试算参数重复');
+      preset=true;shelfChecks??=new Map();
+    }else if(arg.startsWith('--shelf=')){
+      const m=/^--shelf=L([1-9]\d{0,6}):(\d{1,9})$/.exec(arg);
+      shelfChecks??=new Map();
+      if(!m||shelfChecks.has(+m[1]))throw Error('仓余行号重复或格式不符，请使用 --shelf=L2:1');
+      shelfChecks.set(+m[1],+m[2]);
+    }else if(arg==='--demo-shelf'){
+      if(demo)throw Error('补领演练参数重复');
+      seed=demo=true;shelfChecks??=new Map();
+    }else if(arg==='--demo-balance'){
       if(demo)throw Error('四批演练参数重复');
       demo=true;
-     }else if(arg.startsWith('--protect=')){
+    }else if(arg.startsWith('--protect=')){
       const m=/^--protect=([^:]+):([1-9]\d{0,5})$/.exec(arg);
       if(!m||minima.has(m[1]))throw Error('急单重复或格式不符，请使用 --protect=批次号:最低板数');
       minima.set(m[1],Number(m[2]));
@@ -36,16 +48,24 @@ module.exports=function load(args){
     audit=params.length?original:dp.check(q,original.report.planId,api.example(q));
   }
   let checks=edits;
+  if(seed){
+    if(checksFile||edits.size||minima.size)throw Error('补领演练已内置模拟余料复点和保底，请勿重复指定');
+    ({checks,minima}=require('./shelf').demo());
+  }
   if(checksFile){
     const stat=fs.lstatSync(checksFile);
     if(!stat.isFile()||stat.size>67108864||!/\.json$/i.test(checksFile))throw Error('请选择 64 MiB 以内的本地复点 JSON');
     const saved=api.session(q,audit,fs.readFileSync(checksFile,'utf8'));
     checks=saved.checks;
+    if(saved.shelfChecks){
+      if(shelfChecks!==undefined)throw Error('带仓余的复点存档不能叠加仓余参数');
+      shelfChecks=saved.shelfChecks;
+    }
     if(saved.minima.size){
       if(minima.size)throw Error('已含保底的复点存档不能再叠加 --protect');
       minima=saved.minima;
     }
   }
   if(minima.size)strategy??='capacity';
-  return api.build(q,audit,checks,strategy,minima);
+  return api.build(q,audit,checks,strategy,minima,shelfChecks);
 };
