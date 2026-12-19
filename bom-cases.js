@@ -21,7 +21,22 @@ const BoardBomCases=(()=>{
       'L1-L3,3,C2977795,SMMS0850-100M,10uH,IND-SMD_L8.5-W8.0_PCC-M0854M',
       'R1-R6,6,C2107912,CR0201-FW-4701GLF,4.7kΩ,R0201'].join('\n')+'\n'}
   };
+  function located(){
+    const files=variants.example('mix');
+    const pcb=files.find(f=>f.name==='Aligned.epcb2');
+    const origin=[[360,520,90,1],[670,390,0,1],[970,520,0,1],[150,220,180,1],[1110,160,90,1],
+      [380,480,0,2],[960,180,180,2],[570,120,270,1]];
+    pcb.name='Located.epcb2';
+    pcb.raw=pcb.raw.split('\n').map(s=>{
+      if(!s.startsWith('{"type":"COMPONENT"'))return s;
+      const [h,body]=s.split('||'),i=Number(JSON.parse(h).id.slice(1));
+      const [x,y,angle,layerId]=origin[i];
+      return h+'||'+JSON.stringify({...JSON.parse(body.slice(0,-1)),x,y,angle,layerId})+'|';
+    }).join('\n');
+    return files;
+  }
   function sample(mode='errors'){
+    if(mode==='located')return {files:located(),table:{...files.errors},variant:null};
     return {files:variants.example('mix'),table:{...files[mode==='plan'?'clean':mode]},variant:mode==='plan'?'v-port':null};
   }
   return {files,sample};

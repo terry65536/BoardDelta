@@ -65,7 +65,7 @@ const BoardCheck=(()=>{
       return {name,lines,documents:[...documents.values()],live:[...entries.values()].filter(r=>r.v!=='')};
     }
     need(uuid,name+' 未找到 '+kind+' 文档');
-    const components=new Map(),metadata=[];
+    const components=new Map(),metadata=[],origins=new Map();
     const live=[...entries.values()].filter(r=>r.v!=='');
     for(const r of live){
       if(r.doc==='FOOTPRINT'){
@@ -78,6 +78,10 @@ const BoardCheck=(()=>{
       else if(r.type==='COMPONENT'){
         need(obj(r.v.attrs??{}),bad(r.line,'元件属性格式无效'));
         components.set(r.id,{...r,custom:new Map()});
+        if(kind==='PCB'){
+          const {x,y,angle,layerId}=r.v;
+          origins.set(r.id,{x:x??null,y:y??null,angle:angle??null,layerId:layerId??null});
+        }
       }
     }
     need(metadata.length<=1,name+' 含多个有效 META');
@@ -119,7 +123,7 @@ const BoardCheck=(()=>{
       if(!skip&&text(ref)&&ref.includes('?'))item.alerts.push('待分配位号');
       items.push(item);
     }
-    return {name,uuid,title,items,ignored,notes,lines,devices,footprints,board:meta.board||null,schematic:meta.schematic||null};
+    return {name,uuid,title,items,ignored,notes,lines,devices,footprints,origins,board:meta.board||null,schematic:meta.schematic||null};
   }
   function scope(pcb,sheets,idx){
     const found=new Set(sheets.map(s=>s.uuid)),schemes=new Set(sheets.map(s=>s.schematic).filter(Boolean));
@@ -273,7 +277,12 @@ const BoardCheck=(()=>{
       need(t,'当前页找不到唯一的封装名称');
       return {file:t.file,line:t.line,body:byPage.get(page).lines[t.line-1]};
     }
-    return {report,query,lineAt,deviceAt,deviceLine,footprintAt,footprintLine};
+    function originAt(index){
+      const p=rows[index]?.right;
+      need(p&&pcb.origins.has(p.id),'未找到 PCB 元件原点记录');
+      return {file:pcb.name,line:p.line,value:pcb.origins.get(p.id),body:pcb.lines[p.line-1]};
+    }
+    return {report,query,lineAt,deviceAt,deviceLine,footprintAt,footprintLine,originAt};
   }
   return {analyze,fields,variantRecords:file=>parse(file,'VARIANT')};
 })();

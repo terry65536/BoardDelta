@@ -1,6 +1,7 @@
 'use strict';
 const BoardBom=(()=>{
   const table=typeof module==='undefined'?BoardBomTable:require('./bom-table');
+  const locate=typeof module==='undefined'?BoardBomLocations:require('./bom-locations');
   const cross=typeof module==='undefined'?BoardCheck:require('./cross');
   const variants=typeof module==='undefined'?BoardVariants:require('./variants');
   const need=(ok,m)=>{if(!ok)throw Error(m)};
@@ -137,24 +138,26 @@ const BoardBom=(()=>{
         review:items.length-counts.ok-counts.excluded,excluded:counts.excluded,matched:counts.ok};
       const selectedFields=Object.keys(compare).filter(k=>map[k]>=0);
       const status=summary.review||notes.length||!summary.matched?'review':'match';
+      const points=locate.prepare(base,items),positions=points.report;
       const report={schema:'boarddelta.bom/1',status,board:project.board,coverage:project.coverage,baseStatus:project.status,
         variant:selected?{uuid:variant,title:selected.title,file:va.report.file}:null,
         source:{file:data.file,...(data.sheet?{format:'xlsx',sheet:data.sheet}:{}),separator:data.separator,header:data.header,headers:data.headers,columns:map,selectedFields},
-        summary,notes,lines,definitions,items};
+        summary,notes,lines,definitions,items,positions};
       function find(index){need(Number.isSafeInteger(index)&&index>=0&&index<items.length,'位号序号无效');return items[index]}
       const evidence=index=>{
         const item=find(index);
-        return {item,project:item.candidates.map(i=>byId.get(i)),records:item.lines.map(i=>lines[i])};
+        return {item,location:positions.items[index],nearby:points.neighbors(index),project:item.candidates.map(i=>byId.get(i)),records:item.lines.map(i=>lines[i])};
       };
       function lineAt(index,field){
         const item=find(index),e=byId.get(item.candidates[0]);
+        if(field==='origin')return points.sourceLine(index);
         if(field==='pkgTitle'&&item.candidates.length===1&&e.footprint)return base.footprintLine(project.rows[e.baseIndex].left.uuid,e.fields.pkg.value);
         need(item.candidates.length===1&&Object.hasOwn(compare,field)&&e.fields[field],'缺少唯一可查字段');
         if(e.fields[field].source==='VARIANT DEVICE')return va.lineAt(e.override[0].index,'after');
         return base.lineAt(e.baseIndex,'left',compare[field]);
       }
       function query({scope='review',ref,index,offset=0,limit=12}={}){
-        need([...order,'review','all','rows'].includes(scope),'不支持此分类');
+        need([...order,'review','all','rows','top','bottom','unplaced'].includes(scope),'不支持此分类');
         need(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>0&&limit<=50,'分页无效');
         need(ref===undefined||typeof ref==='string'&&ref.trim()&&scope!=='rows','位号筛选无效');
         if(index!==undefined){
@@ -163,10 +166,11 @@ const BoardBom=(()=>{
           return {status,...ev,records:ev.records.slice(offset,offset+limit),project:ev.project.slice(offset,offset+limit),
             nextOffset:offset+limit<Math.max(ev.records.length,ev.project.length)?offset+limit:null};
         }
-        const list=scope==='rows'?lines:items.filter(t=>(ref===undefined||ref===t.ref)&&
+        const bySide=['top','bottom','unplaced'].includes(scope);
+        const list=bySide?positions.items.filter(t=>t.side===scope&&(ref===undefined||ref===t.ref)):scope==='rows'?lines:items.filter(t=>(ref===undefined||ref===t.ref)&&
           (scope==='all'||scope==='review'&&!['ok','excluded'].includes(t.kind)||scope===t.kind));
         const page=list.slice(offset,offset+limit).map(t=>{
-          if(scope==='rows')return t;
+          if(scope==='rows'||bySide)return t;
           return {index:t.index,ref:t.ref,kind:t.kind,diff:t.diff,alerts:t.alerts,lines:t.lines.slice(0,16).map(i=>lines[i].line),lineCount:t.lines.length};
         });
         return {status,scope,total:list.length,offset,items:page,nextOffset:offset+page.length<list.length?offset+page.length:null};
