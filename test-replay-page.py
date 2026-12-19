@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert download('#excel','boarddelta-rescue.xlsx')==(root/'checked.xlsx').read_bytes()
     for w in [1360,320,360,390,420,540,640,720,730,731,800,920,921,1040,1180]:
         page.set_viewport_size({'width':w,'height':1180})
-        for s in ['html','header .wrap','.tools','.intro','.story','#reference','#options','#lots','.focus','#filters','#list','footer']:
+        for s in ['html','header .wrap','.tools','.intro','.story','#reference','#options','#lots','.focus','#filters','#list','#case footer']:
             assert loc(s).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(w,s)
         if out and w in [1360,390]:page.screenshot(path=out/('replay-'+str(w)+'.png'),full_page=True)
     click('[data-id="D"]')

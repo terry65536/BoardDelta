@@ -1,0 +1,69 @@
+#pairHeader{margin:22px 0 16px}
+#pairHeader small{font-size:13px;font-weight:600;display:block;margin-bottom:4px}
+#singleNav,.actions,.cardTop,.cardTop>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.actions{justify-content:flex-end}
+#singleNav{padding-top:14px}
+#pairSave{background:#05685e;color:white;border-color:#05685e}
+#pairSave:hover{background:#07574e}
+#pairCards,.pairWork{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#pairCards>div{padding:17px 21px;border-radius:13px;color:#fff;background:#163d4c}
+#pairCards>div+div{background:#0b534e}
+.cardTop{justify-content:space-between;border-bottom:1px solid #d6e6ed33;padding-bottom:13px;margin-bottom:14px}
+.cardTop span{display:inline-block;border-radius:6px;background:#d0eef4;color:#144552;text-align:center;width:25px;line-height:25px;font-size:15px;font-weight:700}
+#rightCard .cardTop span{background:#acedd9}
+.cardTop b{font-size:16px}.cardTop small{font-family:Consolas,monospace;font-size:13px}
+.cardTop button{border-color:#c5f6eb55;background:#ffffff0d;color:#eaf6fa;font-size:13px;padding:5px 9px}
+.cardTop button:hover:enabled{background:#ffffff21;border-color:#9cd8ce}
+.cardData{display:grid;grid-template-columns:1.45fr 1fr .75fr .8fr;align-items:center;gap:10px}
+.cardData>div+div{border-left:1px solid #cde8e333;padding-left:13px}
+#pairCards small{color:#c4dfe1}
+.cardData b,.cardData strong{font-size:19px;display:block;margin-top:2px}
+.cardData strong{font-size:24px}
+.cardData .isReady strong{color:#9aefd4}.cardData .isShort strong{color:#ffd8a6}
+#pairReason{background:#e1f3ed;border-radius:10px;color:#085b52;padding:13px 18px;margin:14px 0;font-weight:600}
+.pairWork{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);align-items:stretch}
+#pairFilter{display:grid;grid-template-columns:142px minmax(0,1fr);gap:8px;margin-bottom:12px}
+#pairFilter>*{max-width:100%;width:100%}
+.pairRow{display:grid;grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr));align-items:center;gap:8px;text-align:right;border-bottom:1px solid var(--line);padding:11px 9px}
+.pairRow.labels{padding-block:8px}
+.pairRow>:first-child{text-align:left}
+.pairRow small{display:block;font-size:12px;margin-top:3px}
+#pairList>p{padding:14px 2px}#pairPages{margin-top:10px}
+.matrixGrid{display:grid;grid-template-columns:minmax(0,.75fr) repeat(2,minmax(0,1fr));text-align:center;gap:7px;align-items:center}
+.matrixGrid span{font-size:13px;color:var(--muted);font-weight:600}
+.matrixGrid span:nth-child(3n+1){text-align:left}
+.mx{padding:12px 4px;border-radius:9px;border:1px dashed #ced9dc;display:grid;gap:2px}
+.mx b{font-size:17px}
+button.mx{font-weight:500;text-align:center}
+button.mx:hover:enabled,button.mx[aria-pressed=true]{box-shadow:0 0 0 2px #156a69;border-color:transparent}
+button.mx.warn:hover:enabled{background:#fff1dc}
+button.mx.ok:hover:enabled{background:#cff3e6}
+.mx.warn{color:#884416;background:#fff6e8;border-color:#d9b581}
+.mx.ok{color:#056254;background:#e0f6ef;border-color:#74bcad}
+.mx[data-matrix=base],.mx[data-matrix=both]{border-style:solid;border-width:2px}
+.mx small{color:inherit;font-size:12px}
+#pairNote{color:#476071;font-size:13px;background:#f2f6f8;line-height:1.7;margin-top:14px;border-radius:9px;padding:11px 13px}
+.countProof>div{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--line);gap:10px}
+.countProof b{color:#046b60}
+@media(max-width:950px){
+ .pairWork{grid-template-columns:minmax(0,1fr)}
+ #pairCards>div{padding:13px}.cardTop small{font-size:12px}
+ .cardData{gap:6px}.cardData>div+div{padding-left:8px}
+ .cardData strong{font-size:19px}.cardData b{font-size:16px}
+}
+@media(max-width:740px){
+ #pairHeader{margin:16px 0 12px}#pairHeader .actions{width:100%}
+ #pairHeader button{flex:auto}
+ #pairCards{grid-template-columns:minmax(0,1fr);gap:8px}
+ .cardTop{margin-bottom:8px;padding-bottom:8px}
+ .cardData{grid-template-columns:1.2fr 1fr .85fr .85fr}
+ #pairCards small{font-size:12px}.cardData strong{font-size:18px}.cardData b{font-size:15px}
+ #pairReason{font-size:13px;padding:10px 13px;margin:11px 0}
+ #pairFilter{grid-template-columns:110px minmax(0,1fr)}
+ #pairFilter>*{font-size:13px;padding:8px 6px}
+ .pairRow{grid-template-columns:minmax(0,2.25fr) repeat(3,minmax(0,1fr));padding:9px 3px;gap:4px;font-size:13px}
+ .pairRow.labels,.matrixGrid span{font-size:12px}
+ .matrixGrid{gap:4px}.mx b{font-size:15px}
+ .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tools:has(#other[hidden]){grid-template-columns:.9fr 1.2fr 1fr}
+}

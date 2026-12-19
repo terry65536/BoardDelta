@@ -69,33 +69,80 @@
     $('pages').hidden=items.length<=perPage;$('prev').disabled=!pos;$('next').disabled=pos+perPage>=items.length;
     $('range').textContent=items.length?(pos+1)+'–'+Math.min(pos+perPage,items.length)+' / '+items.length:'0 条';
   }
-  async function read(input){
-    const n=++version;alertText();
-    $('load').disabled=$('start').disabled=$('json').disabled=$('excel').disabled=true;
+  const pairApi=BoardReplayPair;
+  const layout=BoardReplayLayout.replace('@@APP_BODY@@',()=>document.currentScript.textContent);
+  let paired=null,showingPair=false;
+  const panel=pairPanel($,esc,fmt,inspect);
+  function controls(loading){
+    $('start').disabled=$('load').disabled=loading;
+    $('other').hidden=showingPair;$('other').disabled=loading||!r;
+    $('json').disabled=$('excel').disabled=loading||!r&&!showingPair;
+    $('reverse').disabled=$('pairSave').disabled=$('returnPair').disabled=loading;
+    $('pairCards').inert=loading;
+    $('excel').textContent=showingPair?'导出对照表':'导出补料表';
+    $('json').textContent=showingPair?'保存双档 JSON':'保存 JSON';
+    $('singleNav').hidden=showingPair||!paired;
+  }
+  function inspect(side){
+    const left=side==='A';
+    book=left?paired.left:paired.right;data=left?paired.doc.left:paired.doc.right;r=book.report;
+    $('singleName').textContent=left?'基准档 A':'对照档 B';
+    showingPair=false;$('pair').hidden=true;alertText();draw();controls(false);
+  }
+  function showPair(result){
+    paired=result;showingPair=true;
+    $('case').hidden=$('empty').hidden=true;$('pair').hidden=false;
+    panel.show(paired);
+  }
+  async function read(input,compare=false){
+    const n=++version;alertText();controls(true);
     $('loading').textContent='正在重新计算…';
     try{
-      const doc=api.parse(await input);
-      const out=await api.webOpen(doc);if(n!==version)return;
-      data=doc;book=out;r=out.report;
-      draw();
+      const doc=api.parse(await input,!compare);
+      if(compare||doc?.schema===pairApi.schema){
+        const result=compare?await pairApi.webCompare(data,doc):await pairApi.webOpen(doc);
+        if(n!==version)return;
+        showPair(result);
+      }else{
+        const out=await api.webOpen(doc);if(n!==version)return;
+        data=doc;book=out;r=out.report;paired=null;showingPair=false;$('pair').hidden=true;
+        draw();
+      }
     }catch(e){
       if(n!==version)return;
-      alertText(e.message+(r?'。仍显示上一份已核对的记录。':'。请另选一份完整复盘。'));
+      alertText(e.message+(r||paired?'。仍显示上一份已核对的记录。':'。请另选一份完整复盘。'));
       $('loading').textContent='无法完成复盘';
-    }finally{
-      if(n===version){$('load').disabled=$('start').disabled=false;$('json').disabled=$('excel').disabled=!r}
-    }
+    }finally{if(n===version)controls(false)}
   }
-  $('load').onclick=$('start').onclick=()=>$('file').click();
-  $('file').onchange=e=>{
-    const f=e.target.files[0];e.target.value='';if(!f)return;
-    if(!/\.(json|html)$/i.test(f.name)||f.size>18*1024*1024){alertText('请选择不超过 18 MiB 的复盘 HTML 或 JSON。');return}
-    read(f.text());
+  $('reverse').onclick=async()=>{
+    if(!paired)return;
+    const n=++version;controls(true);alertText();
+    try{
+      const result=await pairApi.webCompare(paired.doc.right,paired.doc.left);
+      if(n===version)showPair(result);
+    }catch(e){if(n===version)alertText(e.message)}
+    finally{if(n===version)controls(false)}
   };
-  $('json').onclick=()=>download('boarddelta-replay.json',JSON.stringify(data),'application/json');
+  $('returnPair').onclick=()=>{if(paired){alertText();showPair(paired);controls(false)}};
+  $('pairSave').onclick=()=>{
+    try{
+      download('boarddelta-pair.html',api.page(layout,paired.doc),'text/html;charset=utf-8');
+    }catch(e){alertText(e.message)}
+  };
+  $('load').onclick=$('start').onclick=()=>$('file').click();
+  $('other').onclick=()=>$('otherFile').click();
+  $('file').onchange=$('otherFile').onchange=e=>{
+    const f=e.target.files[0],compare=e.target.id==='otherFile';e.target.value='';if(!f)return;
+    const limit=compare?18:35;
+    if(!/\.(json|html)$/i.test(f.name)||f.size>limit*1024*1024){alertText('请选择不超过 '+limit+' MiB 的复盘 HTML 或 JSON。');return}
+    read(f.text(),compare);
+  };
+  $('json').onclick=()=>download(showingPair?'boarddelta-pair.json':'boarddelta-replay.json',JSON.stringify(showingPair?paired.doc:data),'application/json');
   $('excel').onclick=()=>{
-    try{download('boarddelta-rescue.xlsx',BoardDraftExcel.rescue(book.rescue),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
-    catch(e){alertText(e.message)}
+    try{
+      const bytes=showingPair?BoardDraftExcel.replayPair(paired.report):BoardDraftExcel.rescue(book.rescue);
+      download(showingPair?'boarddelta-pair.xlsx':'boarddelta-rescue.xlsx',bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }catch(e){alertText(e.message)}
   };
   $('lots').onclick=e=>{const b=e.target.closest('[data-id]');if(b)focus(b.dataset.id)};
   $('drill').onclick=()=>{$('scope').value='rows';$('lot').value=selected;$('find').value='';pos=0;render();$('ledger').scrollIntoView({block:'start'})};

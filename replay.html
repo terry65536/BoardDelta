@@ -10,11 +10,36 @@
 <body>
 <header><div class="wrap">
   <div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M3 22h8l11-11h11M12 3v8m12 22v-9"/><circle cx="12" cy="13" r="2"/><circle cx="24" cy="22" r="2"/></svg><b>板差</b><span>保产复盘</span></div>
-  <div class="tools"><input id="file" type="file" hidden accept=".json,.html"><button id="load">载入复盘</button><button id="json" disabled>保存 JSON</button><button id="excel" disabled>导出补料表</button></div>
+  <div class="tools"><input id="file" type="file" hidden accept=".json,.html"><button id="load">载入复盘</button><input id="otherFile" type="file" hidden accept=".json,.html"><button id="other" disabled>对比另一份</button><button id="json" disabled>保存 JSON</button><button id="excel" disabled>导出补料表</button></div>
 </div></header>
 <main class="wrap">
   <div id="alert" role="alert" hidden></div>
   <section id="empty"><h1 id="loading">正在重新计算…</h1><p>只在本机读取复盘 HTML 或 JSON。原始工程文件无需复制到这台设备。</p><button id="start">选择复盘文件</button></section>
+  <div id="pair" hidden>
+    <div class="heading" id="pairHeader"><div><small id="pairTitle"></small><h1 id="pairHeadline"></h1></div>
+      <div class="actions"><button id="reverse">⇄ 交换基准</button><button id="pairSave">导出对照页</button></div>
+    </div>
+    <div id="pairCards">
+      <div id="leftCard"></div><div id="rightCard"></div>
+    </div>
+    <div id="pairReason"></div>
+    <div class="pairWork">
+      <section id="pairLedger">
+        <div class="heading"><h2>查看差异</h2><small id="pairRange"></small></div>
+        <div id="pairFilter"><select id="pairScope" aria-label="对照明细"><option value="changes">输入变化</option><option value="steps">保产步骤</option><option value="lots">各批预计板数</option><option value="materials">物料缺口</option></select>
+        <input type="search" id="pairFind" aria-label="筛选对照明细" placeholder="查批次、料号、库位或 L 原行"></div>
+        <div id="pairList"></div>
+        <div class="actions" id="pairPages"><button id="pairPrev">上一页</button><button id="pairNext">下一页</button></div>
+        <p class="key" id="pairTip"></p>
+      </section>
+      <section id="pairProof">
+        <div class="heading"><h2 id="proofTitle">交叉试算</h2><small id="proofLabel"></small></div>
+        <div id="matrix"></div><div id="pairNote" aria-live="polite"></div>
+      </section>
+    </div>
+    <footer><span id="pairId"></span><span>对照页内含两份记录。已在本机重算，不代表现场已调拨或已确认交接。</span></footer>
+  </div>
+  <div id="singleNav" hidden><button id="returnPair">← 返回双档对照</button><b id="singleName"></b></div>
   <div id="case" hidden>
     <div class="intro"><div><small id="source"></small><h1 id="headline"></h1></div><span id="seal">已重算 · 结果相符</span></div>
     <div class="story">
@@ -43,8 +68,5 @@
   </div>
 </main>
 <script id="boarddelta-replay" type="application/json">@@REPLAY_INPUT@@</script>
-<script>
-/*ENGINE*/
-/*READER*/
-</script>
+<script>@@APP_BODY@@</script>
 </body></html>
