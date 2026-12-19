@@ -11,7 +11,7 @@ function kitPanel($,esc,download,trace){
     current=focus=active=null;page=groupPage=0;edited=pending=false;checked.clear();
     rows=[];byLimit=[];
     $('#kview').hidden=$('#kxlsx').disabled=$('#kjson').disabled=true;
-    $('#kfind').value=$('#kcount').value='';
+    $('#klot').value=$('#kfind').value=$('#kcount').value='';
     for(const k of ['stats','detail','list','caption','groups','done','hint','range','span'])$('#k'+k).innerHTML='';
     warn();
   }
@@ -25,14 +25,14 @@ function kitPanel($,esc,download,trace){
       '<div><small>本次领用'+(!edited&&s.pick?' · '+fmt(s.pick)+' 块':'')+'</small><div><strong>'+(edited?'—':fmt(s.total))+'</strong> 件</div></div>'+
       '<div><small>净用 + 备用</small><div>'+(edited||s.net==null?'—':'<b>'+fmt(s.net)+'</b> + <b>'+fmt(s.spare)+'</b>')+'</div></div>';
   }
-  function refresh(stock,n,seed=false){
-    const next=BoardKit.plan(stock,n).report;
-    clear();current=next;receipt.refresh(current,seed);
+  function refresh(stock,n,seed=false,lot=''){
+    const next=BoardKit.plan(stock,n,seed==='handoff'?BoardHandoff.exampleLot:lot).report;
+    clear();current=next;$('#klot').value=current.lot||'';receipt.refresh(current,seed);
     const s=current.summary,ready=current.status==='ready';
     $('#kview').hidden=$('#kjson').disabled=false;
     $('#kbar').hidden=$('#kxlsx').disabled=!ready;
     $('#kwork').hidden=s.state==='unknown';
-    $('#kcaption').textContent='点击领料行核对。更改板数、工程或库存会重置勾选和实领记录。';
+    $('#kcaption').textContent='批次号区分大小写。更改批次或计划会重置进度，请先保存。';
     $('#khint').textContent='同料按库存表行序分配，按库位显示。仅在本页核对，未扣账。';
     if(s.state==='unknown'){
       warn('无法核实齐套板数，请在“库存与缺口”或“工程用量”中检查待核实项。');
@@ -90,20 +90,21 @@ function kitPanel($,esc,download,trace){
     if(!current)return;
     $('#htab').disabled=true;
     edited=true;$('#kwork').hidden=$('#kxlsx').disabled=$('#kjson').disabled=true;
-    overview();warn('板数已编辑，请点“重算”更新本次领料。');
+    overview();warn('板数或批次号已编辑，请点“重算”更新本次领料。');
   }
   function apply(n){
     if(!current)return;
-    if(String(current.summary.pick)===(n===undefined?String(current.summary.capacity):n)){
+    const lot=$('#klot').value;
+    if(lot===(current.lot||'')&&String(current.summary.pick)===(n===undefined?String(current.summary.capacity):n)){
       $('#htab').disabled=false;
       edited=false;$('#kcount').value=String(current.summary.pick);
       $('#kwork').hidden=$('#kxlsx').disabled=$('#kjson').disabled=false;
       warn(current.summary.unlocated?'请按库存表原行核实未标明的库位。':'');overview();return;
     }
-    try{refresh(current.stock,n)}catch(e){edit();warn(e.message)}
+    try{refresh(current.stock,n,false,lot)}catch(e){edit();warn(e.message)}
   }
-  $('#kcount').oninput=edit;
-  $('#kcount').onkeydown=e=>{if(e.key==='Enter')apply($('#kcount').value)};
+  $('#klot').oninput=$('#kcount').oninput=edit;
+  $('#klot').onkeydown=$('#kcount').onkeydown=e=>{if(e.key==='Enter')apply($('#kcount').value)};
   $('#kapply').onclick=()=>apply($('#kcount').value);
   $('#kmax').onclick=()=>apply();
   $('#kfind').oninput=()=>{focus=null;filter()};

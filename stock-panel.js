@@ -42,7 +42,7 @@ function stockPanel($,esc,download,jump){
     $('#stheader').value=$('#stname').textContent=$('#stfile').value='';
   }
   function demo(kitting=false,receiving=false){
-    seedReceipt=receiving&&$('#bcase').value==='recover'?'recover':receiving;
+    seedReceipt=receiving&&['recover','handoff'].includes($('#bcase').value)?$('#bcase').value:receiving;
     table=BoardBomTable.parse(kitting?{name:'Orbit-kit.csv',raw:BoardKitSample}:{name:'Orbit-stock.csv',raw:BoardStockSample});
     $('#stname').textContent='模拟库存 · '+table.file;toggle(true,kitting&&!receiving,receiving);
   }

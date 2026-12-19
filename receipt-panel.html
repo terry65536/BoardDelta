@@ -1,17 +1,19 @@
         <div id="hr" hidden>
           <div id="hnotice" role="status" hidden></div>
           <div id="hview" hidden>
-            <div class="line rcvnav"><div class="rswitch"><button id="haudit" aria-pressed="true">实领明细</button><button id="hresolve" aria-pressed="false">补退建议</button></div><small id="rsummary"></small></div>
+            <div class="line rcvnav"><div class="rswitch"><button id="haudit" aria-pressed="true">实领明细</button><button id="jhtab" aria-pressed="false">班组交接</button><button id="hresolve" aria-pressed="false">补退建议</button></div><small id="rsummary"></small></div>
             <div class="line hbar">
               <div><strong id="hplan"></strong><small id="hkey"></small></div>
               <div class="line">
                 <button id="htemplate">下载回填模板</button>
+                <input type="file" id="jhfiles" multiple hidden accept=".xlsx,.json"><button id="jhload" hidden>选择多份回填</button>
                 <input id="hfile" type="file" hidden accept=".xlsx,.json"><button id="hpick">导入实领记录</button>
               </div>
             </div>
             <div class="line" id="hpreview" hidden>
               <span id="hpreviewtxt"></span><div class="line"><button id="hcancel">保留当前</button><button id="huse" class="ok">采用回填</button></div>
             </div>
+            <!--HANDOFF-->
             <!--RECOVERY-->
             <div id="hauditbody">
             <div id="hstats" aria-live="polite"></div>

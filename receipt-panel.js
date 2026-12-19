@@ -4,10 +4,23 @@ function receiptPanel($,esc,download,trace){
   const recovery=recoveryPanel($,esc,download,(sku,line)=>{
     display(false);$('#hfind').value=sku;$('#hscope').value='all';filter(line);
   },controls);
-  function display(show){
-    $('#rview').hidden=!show;$('#hauditbody').hidden=show;
-    $('#hresolve').setAttribute('aria-pressed',String(show));$('#haudit').setAttribute('aria-pressed',String(!show));
+  const handoff=handoffPanel($,esc,()=>({kit,key,current:r}),merged=>{
+    const keep=new Map(recovery.checks());
+    for(const t of r.items)if(t.actual!==merged.get(t.line))keep.delete(t.line);
+    counts=new Map(merged);
+    $('#hfind').value='';
+    $('#hplan').textContent='交接 · 本次 '+fmt(kit.summary.pick)+' 块 · 应领 '+fmt(kit.summary.total)+' 件';
+    render('all',undefined,keep,true);display(false);
+    message('已采用交接数量，请核实实领差异并保存。未执行出入库。');
+  });
+  function display(show,merge=false){
+    $('#rview').hidden=!show;$('#hauditbody').hidden=show||merge;
+    $('#jhview').hidden=$('#jhload').hidden=!merge;
+    $('#hpick').hidden=$('#rsummary').hidden=merge;
+    $('#jhtab').setAttribute('aria-pressed',String(merge));
+    $('#hresolve').setAttribute('aria-pressed',String(show));$('#haudit').setAttribute('aria-pressed',String(!show&&!merge));
   }
+  $('#jhtab').onclick=()=>{display(false,true);message()};
   $('#haudit').onclick=()=>display(false);
   $('#hresolve').onclick=()=>display(true);
   const size=7,rank={conflict:0,short:1,extra:2,pending:3,match:4};
@@ -17,7 +30,7 @@ function receiptPanel($,esc,download,trace){
   function message(s=''){$('#hnotice').textContent=s;$('#hnotice').hidden=!s}
   function controls(){
     const locked=dirty||!!staged||busy||!r;
-    $('#hresolve').disabled=$('#haudit').disabled=locked||recovery.editing();
+    $('#jhtab').disabled=$('#hresolve').disabled=$('#haudit').disabled=locked||recovery.editing();
     $('#rwork').inert=busy||!!staged;
     $('#hpick').disabled=locked||recovery.editing();
     for(const id of ['hfind','hscope','htrace'])$('#'+id).disabled=locked;
@@ -29,7 +42,7 @@ function receiptPanel($,esc,download,trace){
     $('#hpreview').hidden=!staged;
   }
   function clear(){
-    recovery.clear();display(false);
+    handoff.clear();recovery.clear();display(false);
     version++;busy=dirty=false;kit=r=active=counts=staged=null;rows=[];key='';offset=0;
     $('#hview').hidden=true;$('#hfile').value=$('#hqty').value=$('#hfind').value='';
     for(const id of ['hplan','hkey','hscope','hlist','hstats','hdetail','hgroup','hrange','hpreviewtxt'])$('#'+id).innerHTML='';
@@ -44,13 +57,15 @@ function receiptPanel($,esc,download,trace){
       if(stamp!==version)return;
       kit=k;key=id;
       const demo=seed&&k.summary.pick===6&&k.picks.length===7;
-      counts=demo?(seed==='recover'?BoardRecovery.example(k):api.example(k)):new Map();
+      counts=demo&&seed!=='handoff'?(seed==='recover'?BoardRecovery.example(k):api.example(k)):new Map();
       $('#hplan').textContent=(demo?'模拟实领 · ':'')+'本次 '+fmt(kit.summary.pick)+' 块 · 应领 '+fmt(kit.summary.total)+' 件';
-      $('#hkey').textContent='计划 '+key.slice(0,12)+' · 备用 '+k.stock.draft.batch.spare+'%';
-      $('#hview').hidden=false;message();render('all');display(seed==='recover');
+      $('#hkey').textContent=(kit.lot?'批次 '+kit.lot:'批次未指定')+' · 计划 '+key.slice(0,12)+' · 备用 '+k.stock.draft.batch.spare+'%';
+      $('#hview').hidden=false;message();render('all');display(seed==='recover',seed==='handoff');
+      if(demo&&seed==='handoff')handoff.demo();
     }catch(e){if(version===stamp)message(e.message)}
   }
-  function render(scope,prefer,recounts=new Map()){
+  function render(scope,prefer,recounts=new Map(),fromHandoff=false){
+    if(!fromHandoff)handoff.clear();
     r=api.check(kit,key,counts).report;
     recovery.refresh(kit,r,recounts);
     const s=r.summary,n=s.counts,attention=s.lines-n.match;

@@ -1,0 +1,30 @@
+            <div id="jhview" hidden>
+              <div id="jhmessage" role="status" hidden></div>
+              <div id="jhempty" hidden>
+                <h3>合并同一批次的班组记录</h3>
+                <p>按同一份模板分工填写 F 列，保留所有库存行。没有经手的物料请留空，实际未领请填 0。</p>
+                <p>一次选择 2 至 12 份实领 XLSX 或 JSON。当前明细有已填行时自动作为第一份记录，另选至少一份。相同数值只计一次，不同数值需核实后选择。</p>
+                <button id="jhlot">去齐套页设置批次号</button>
+              </div>
+              <div id="jhcontent" hidden>
+                <div id="jhstats" aria-live="polite"></div>
+                <div class="gdwork">
+                  <div class="gdleft">
+                    <div id="jhfilter"><select id="jhscope" aria-label="交接行筛选"></select><input type="search" id="jhfind" placeholder="查料号、库位、库存行" aria-label="查找交接记录"></div>
+                    <div id="jhhead" class="jhrow"><span>库存行</span><span>料号 / 库位</span><span>应领</span><span>采用</span><span>合并情况</span></div>
+                    <div id="jhlist"></div>
+                    <div class="line gdpage"><small id="jhrange"></small><div><button id="jhprev" aria-label="交接上一页">‹</button> <button id="jhnext" aria-label="交接下一页">›</button></div></div>
+                  </div>
+                  <div class="gdright">
+                    <div id="jhdetail"></div>
+                    <div id="jhchoices"></div>
+                    <button id="jhundo" hidden>撤销本行选择</button>
+                    <details id="jhfilesinfo"><summary>查看来源与填报行数</summary><div id="jhsources"></div></details>
+                  </div>
+                </div>
+                <div class="line gdsave">
+                  <small id="jhhint"></small>
+                  <div class="line"><button id="jhexcel">导出交接表</button><button class="ok" id="jhuse">采用到实领明细</button></div>
+                </div>
+              </div>
+            </div>
