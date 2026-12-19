@@ -4,10 +4,11 @@
 const path=require('node:path');
 const args=process.argv.slice(2);
 const demo=!args.length||(args.length===1&&['--layout','--demo','--routes','--pours','--records','--footprints'].includes(args[0]));
-if(!demo&&(args.length<2||args.length>3||args.some(x=>!x))){
-  console.error('node config.js [--demo | --layout | --routes | --pours | --records | --footprints | 旧版 新版 [清单]]');process.exitCode=2;
+const cross=args[0]==='--cross';
+if(!cross&&!demo&&(args.length<2||args.length>3||args.some(x=>!x))){
+  console.error('node config.js [--demo | --layout | --routes | --pours | --records | --footprints | --cross [工程目录] | 旧版 新版 [清单]]');process.exitCode=2;
 }else{
-  const params=demo?[args[0]||'--demo']:args.map(a=>path.resolve(a));
+  const params=cross?['--cross',...args.slice(1).map(p=>path.resolve(p))]:demo?[args[0]||'--demo']:args.map(a=>path.resolve(a));
   const config={mcpServers:{boarddelta:{command:process.execPath,args:[path.join(__dirname,'mcp.js'),...params]}}};
   console.log(JSON.stringify(config,null,2));
 }

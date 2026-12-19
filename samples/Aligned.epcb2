@@ -1,0 +1,38 @@
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"c100","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"CAP-100N","attributes":{"Convert to PCB":"yes","Footprint":"C0402","Value":"100nF","Manufacturer Part":"CAP-100N","Supplier Part":"C-0421"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"reg","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"REG-33","attributes":{"Convert to PCB":"yes","Footprint":"SOT-23-5","Value":"3.3V","Manufacturer Part":"REG-33","Supplier Part":"P-8812"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"r10","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"RES-10K","attributes":{"Convert to PCB":"yes","Footprint":"R0603","Value":"10kΩ","Manufacturer Part":"RES-10K","Supplier Part":"R-2100"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"mcu","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"ORBIT-M","attributes":{"Convert to PCB":"yes","Footprint":"QFN-32","Value":"MCU","Manufacturer Part":"ORBIT-M","Supplier Part":"U-4384"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"diode","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"D-GRN","attributes":{"Convert to PCB":"yes","Footprint":"LED0603","Value":"绿","Manufacturer Part":"D-GRN","Supplier Part":"L-3060"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"wire","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"CON-2","attributes":{"Convert to PCB":"yes","Footprint":"JST-2","Value":"2P","Manufacturer Part":"CON-2","Supplier Part":"J-1120"}}|
+{"type":"DOCHEAD"}||{"docType":"PCB","uuid":"orbit","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"Orbit","board":"b1"}|
+{"type":"COMPONENT","id":"p0","ticket":10}||{"attrs":{"Device":"c100","Unique ID":"obj-101"}}|
+{"type":"ATTR","id":"r0","ticket":10}||{"parentId":"p0","key":"Designator","value":"C1"}|
+{"type":"ATTR","id":"k0","ticket":10}||{"parentId":"p0","key":"Footprint","value":"C0402"}|
+{"type":"COMPONENT","id":"p1","ticket":10}||{"attrs":{"Device":"reg","Unique ID":"obj-102"}}|
+{"type":"ATTR","id":"r1","ticket":10}||{"parentId":"p1","key":"Designator","value":"U1"}|
+{"type":"ATTR","id":"k1","ticket":10}||{"parentId":"p1","key":"Footprint","value":"SOT-23-5"}|
+{"type":"COMPONENT","id":"p2","ticket":10}||{"attrs":{"Device":"r10","Unique ID":"obj-103"}}|
+{"type":"ATTR","id":"r2","ticket":10}||{"parentId":"p2","key":"Designator","value":"R1"}|
+{"type":"ATTR","id":"k2","ticket":10}||{"parentId":"p2","key":"Footprint","value":"R0603"}|
+{"type":"COMPONENT","id":"p3","ticket":10}||{"attrs":{"Device":"wire","Unique ID":"obj-104"}}|
+{"type":"ATTR","id":"r3","ticket":10}||{"parentId":"p3","key":"Designator","value":"J1"}|
+{"type":"ATTR","id":"k3","ticket":10}||{"parentId":"p3","key":"Footprint","value":"JST-2"}|
+{"type":"COMPONENT","id":"p4","ticket":10}||{"attrs":{"Device":"mcu","Unique ID":"obj-105"}}|
+{"type":"ATTR","id":"r4","ticket":10}||{"parentId":"p4","key":"Designator","value":"U2"}|
+{"type":"ATTR","id":"k4","ticket":10}||{"parentId":"p4","key":"Footprint","value":"QFN-32"}|
+{"type":"COMPONENT","id":"p5","ticket":10}||{"attrs":{"Device":"r10","Unique ID":"obj-106"}}|
+{"type":"ATTR","id":"r5","ticket":10}||{"parentId":"p5","key":"Designator","value":"R2"}|
+{"type":"ATTR","id":"k5","ticket":10}||{"parentId":"p5","key":"Footprint","value":"R0603"}|
+{"type":"COMPONENT","id":"p6","ticket":10}||{"attrs":{"Device":"r10","Unique ID":"obj-107"}}|
+{"type":"ATTR","id":"r6","ticket":10}||{"parentId":"p6","key":"Designator","value":"R3"}|
+{"type":"ATTR","id":"k6","ticket":10}||{"parentId":"p6","key":"Footprint","value":"R0603"}|
+{"type":"COMPONENT","id":"p7","ticket":10}||{"attrs":{"Device":"diode","Unique ID":"obj-108"}}|
+{"type":"ATTR","id":"r7","ticket":10}||{"parentId":"p7","key":"Designator","value":"D1"}|
+{"type":"ATTR","id":"k7","ticket":10}||{"parentId":"p7","key":"Footprint","value":"LED0603"}|

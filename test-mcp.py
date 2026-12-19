@@ -16,7 +16,10 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout','boarddelta_routes','boarddelta_pours','boarddelta_records','boarddelta_footprints'}
+            if args[0]=='--cross':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_cross'}
+            else:
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout','boarddelta_routes','boarddelta_pours','boarddelta_records','boarddelta_footprints'}
             assert all(t.annotations.readOnlyHint and not t.annotations.openWorldHint for t in tools)
             async def call(tool,fail=False,**data):
                 reply=await client.call_tool('boarddelta_'+tool,arguments=data)
@@ -150,9 +153,26 @@ async def missing_pad(call):
     assert (await call('summary'))['footprints']['issues']==4
     assert (await call('footprints',scope='issues',ref='U3'))['items'][0]['code']=='missing_pad'
 
+async def cross(call):
+    r=await call('summary')
+    assert r['coverage']['complete'] and r['summary']['review']==4
+    assert (await call('cross',ref='U5'))['items'][0]['ref']=='U2'
+    assert (await call('cross',scope='all',offset=9))['items'][0]['kind']=='excluded'
+    assert (await call('cross',index=0))['item']['left']['fields']['Value']['source']=='DEVICE'
+    assert (await call('cross',limit=2))['nextOffset']==2
+    for bad in [dict(path='other'),dict(scope='other'),dict(index=100),dict(limit=51),dict(index=0,ref='C1')]:
+        await call('cross',True,**bad)
+
+async def partial(call):
+    assert (await call('summary'))['status']=='partial'
+    assert (await call('cross',scope='pcbOnly'))['total']==0
+    assert (await call('cross',scope='uncovered'))['total']==4
+
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--cross'],cross)
+    await session(['--cross',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'Power.esch2'],partial)
     await session(['--demo'],demo)
     await session(['--layout'],placement)
     await session(['--routes'],routes)
@@ -173,5 +193,5 @@ async def main():
     await session([samples/'base.epcb2',samples/'missing.epcb2',samples/'intent.json'],missing)
 
 if __name__=='__main__':
-    asyncio.run(asyncio.wait_for(main(),timeout=50))
+    asyncio.run(asyncio.wait_for(main(),timeout=110))
 

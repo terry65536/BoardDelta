@@ -1,0 +1,30 @@
+{
+  "name": "Orbit",
+  "profile": {
+    "pcbs": {
+      "orbit": {
+        "uuid": "orbit",
+        "title": "Orbit",
+        "board": "b1"
+      }
+    },
+    "schematics": {
+      "sch": {
+        "uuid": "sch",
+        "board": "b1"
+      }
+    },
+    "sheets": {
+      "power": {
+        "uuid": "power",
+        "title": "电源",
+        "schematic_uuid": "sch"
+      },
+      "logic": {
+        "uuid": "logic",
+        "title": "控制",
+        "schematic_uuid": "sch"
+      }
+    }
+  }
+}

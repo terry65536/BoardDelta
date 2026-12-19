@@ -1,0 +1,31 @@
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"c100","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"CAP-100N","attributes":{"Convert to PCB":"yes","Footprint":"C0402","Value":"100nF","Manufacturer Part":"CAP-100N","Supplier Part":"C-0421"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"reg","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"REG-33","attributes":{"Convert to PCB":"yes","Footprint":"SOT-23-5","Value":"3.3V","Manufacturer Part":"REG-33","Supplier Part":"P-8812"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"r10","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"RES-10K","attributes":{"Convert to PCB":"yes","Footprint":"R0603","Value":"10kΩ","Manufacturer Part":"RES-10K","Supplier Part":"R-2100"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"mcu","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"ORBIT-M","attributes":{"Convert to PCB":"yes","Footprint":"QFN-32","Value":"MCU","Manufacturer Part":"ORBIT-M","Supplier Part":"U-4384"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"diode","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"D-GRN","attributes":{"Convert to PCB":"yes","Footprint":"LED0603","Value":"绿","Manufacturer Part":"D-GRN","Supplier Part":"L-3060"}}|
+{"type":"DOCHEAD"}||{"docType":"DEVICE","uuid":"wire","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"CON-2","attributes":{"Convert to PCB":"yes","Footprint":"JST-2","Value":"2P","Manufacturer Part":"CON-2","Supplier Part":"J-1120"}}|
+{"type":"DOCHEAD"}||{"docType":"SCH_PAGE","uuid":"logic","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"控制","schematic":"sch"}|
+{"type":"COMPONENT","id":"s4","ticket":10}||{"attrs":{"Device":"mcu"}}|
+{"type":"ATTR","id":"u4","ticket":10}||{"parentId":"s4","key":"Unique ID","value":"obj-105"}|
+{"type":"ATTR","id":"d4","ticket":10}||{"parentId":"s4","key":"Designator","value":"U2"}|
+{"type":"ATTR","id":"f4","ticket":10}||{"parentId":"s4","key":"Footprint","value":null}|
+{"type":"COMPONENT","id":"s5","ticket":10}||{"attrs":{"Device":"r10"}}|
+{"type":"ATTR","id":"u5","ticket":10}||{"parentId":"s5","key":"Unique ID","value":"obj-103"}|
+{"type":"ATTR","id":"d5","ticket":10}||{"parentId":"s5","key":"Designator","value":"R2"}|
+{"type":"ATTR","id":"f5","ticket":10}||{"parentId":"s5","key":"Footprint","value":null}|
+{"type":"COMPONENT","id":"s6","ticket":10}||{"attrs":{"Device":"r10"}}|
+{"type":"ATTR","id":"u6","ticket":10}||{"parentId":"s6","key":"Unique ID","value":"obj-107"}|
+{"type":"ATTR","id":"d6","ticket":10}||{"parentId":"s6","key":"Designator","value":"R3"}|
+{"type":"ATTR","id":"f6","ticket":10}||{"parentId":"s6","key":"Footprint","value":null}|
+{"type":"COMPONENT","id":"s7","ticket":10}||{"attrs":{"Device":"diode"}}|
+{"type":"ATTR","id":"u7","ticket":10}||{"parentId":"s7","key":"Unique ID","value":"obj-108"}|
+{"type":"ATTR","id":"d7","ticket":10}||{"parentId":"s7","key":"Designator","value":"D1"}|
+{"type":"ATTR","id":"f7","ticket":10}||{"parentId":"s7","key":"Footprint","value":null}|
+{"type":"COMPONENT","id":"test","ticket":10}||{"attrs":{"Designator":"TP1","Unique ID":"test-1","Convert to PCB":"no"}}|

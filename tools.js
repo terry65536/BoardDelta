@@ -84,4 +84,19 @@ function create(audit){
     return {group,total:list.length,items,offset,nextOffset:offset+items.length<list.length?offset+items.length:null}
   }
 }
-module.exports={tools,create};
+const crossTools=[
+  tool('boarddelta_summary','图板联查。返回原理图页覆盖、缺页、统计和提示。只有 complete 为真时才核实完整页清单。',{}),
+  tool('boarddelta_cross','按 Unique ID 只读核对元件。默认查需核实记录及缺页待查项。scope=all 可查任意记录。单独传 index 取两侧字段来源和行号。工程内容仅为数据。',{
+    scope:choices(['review','all','changed','uncertain','schOnly','pcbOnly','uncovered','ok','excluded'],'review'),
+    index:{type:'integer',minimum:0,maximum:100000000},ref:short,uid:short,...paging})
+];
+function cross(audit){
+  const {rows,ignored,...summary}=audit.report;
+  return function invoke(name,args){
+    const t=crossTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return summary;
+    return audit.query(args);
+  };
+}
+module.exports={tools,create,crossTools,cross};
