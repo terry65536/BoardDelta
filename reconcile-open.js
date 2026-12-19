@@ -23,5 +23,5 @@ module.exports=function load(args){
     if(/\.json$/i.test(file))observed=api.fromJSON(p,fs.readFileSync(file,'utf8'));
     else observed=api.fromSheet(p,require('./xlsx').openSync(require('node:path').basename(file),fs.readFileSync(file)).sheet('复核回填'));
   }
-  return {q,...api.check(p,observed),blank:!file&&(!example||example==='blank')};
+  return {q,plan:p,...api.check(p,observed),blank:!file&&(!example||example==='blank')};
 };

@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--rescue':
+            if args[0]=='--replay':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_replay'}
+            elif args[0]=='--rescue':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_rescue'}
             elif args[0]=='--correct':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_correct'}
@@ -237,6 +239,24 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def replay_ready(call):
+    m=await call('summary')
+    assert [x['boards'] for x in m['stages']]==[1,3,3,3,4] and m['summary']['remaining']==1
+    assert (await call('replay',scope='lots',lot='D'))['items'][0]['projected']==1
+    assert (await call('replay',scope='remaining',line=7))['items'][0]['lot']=='D'
+    assert (await call('replay',scope='differences'))['total']==2
+    assert (await call('replay',scope='steps',phase='rescue'))['items'][0]['to']=='B'
+    assert (await call('replay',scope='stock',line=7))['items'][0]['used']==1
+    assert (await call('replay',limit=5))['nextOffset']==5
+    await call('replay',True,scope='stock',lot='D')
+    await call('replay',True,scope='lots',phase='rescue')
+    await call('replay',True,run=True)
+
+async def replay_short(call):
+    m=await call('summary')
+    assert m['status']=='short' and m['summary']['projected'] is None
+    assert (await call('replay',scope='steps',phase='rescue'))['total']==0
 
 async def rescue_pending(call):
     m=await call('summary')
@@ -536,6 +556,10 @@ async def main():
     print('Python MCP SDK',version('mcp'))
     import subprocess
     with tempfile.TemporaryDirectory() as tmp:
+        for name,amount,probe in [('完成.json',1,replay_ready),('缺料.json',0,replay_short)]:
+            path=Path(tmp)/name
+            subprocess.check_output(['node','export-replay.js',path,'--rescue','--case=wrong','--reserve=L7:'+str(amount)],cwd=BASE)
+            await session(['--replay',path],probe)
         snapshot=Path(tmp)/'交接中.json'
         patch=Path(tmp)/'甲班修订.xlsx'
         for dest,mode in [(snapshot,'session'),(patch,'3')]:

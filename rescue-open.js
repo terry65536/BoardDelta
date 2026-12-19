@@ -13,11 +13,12 @@ module.exports=function load(args){
     checks.set(+m[1],+m[2]);
   }
   const core=require('./correct-open')(params);
+  const resolve=values=>({plan:core.plan,...api.analyze(core,core.observed,values)});
   if(file){
     if(checks.size||!file.toLowerCase().endsWith('.json'))throw Error('请仅用一份保产复点 JSON，不要叠加手填仓余');
     const stat=fs.lstatSync(file);
     if(!stat.isFile()||stat.size>67108864)throw Error('请选择不超过 64 MiB 的本机保产复点 JSON');
-    return api.analyze(core,core.observed,api.restore(core.report,fs.readFileSync(file,'utf8')));
+    return resolve(api.restore(core.report,fs.readFileSync(file,'utf8')));
   }
-  return api.analyze(core,core.observed,checks);
+  return resolve(checks);
 };

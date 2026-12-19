@@ -9,6 +9,6 @@ module.exports=function load(args){
     if(caps.has(key))throw Error('同一批次和原行不能重复指定上限');
     caps.set(key,+m[3]);
   }
-  const {q,report}=require('./reconcile-open')(params);
-  return {q,observed:report,caps,...require('./correct').compare(q,report,caps)};
+  const {q,plan,report}=require('./reconcile-open')(params);
+  return {q,plan,observed:report,caps,...require('./correct').compare(q,report,caps)};
 };

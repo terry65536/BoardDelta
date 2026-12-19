@@ -3,6 +3,14 @@
 const BoardQueue=(()=>{
   const draft=typeof module==='undefined'?BoardBomDraft:require('./bom-draft');
   const kit=typeof module==='undefined'?BoardKit:require('./kit');
+  // Only active queue reports can supply material inputs to the local replay writer.
+  // The stock object stays out of exported queue reports.
+  const origins=new WeakMap();
+  function inputs(q){
+    const stock=origins.get(q);
+    if(!stock)throw Error('请从本次分批排料重新进入保产试算');
+    return stock.items.map((x,i)=>[x.sku,q.items[i].perBoard,x.sources.map(b=>[b.line,b.location,b.available])]);
+  }
   const modes={whole:'顺序整批',split:'允许拆批',best:'整批优选'};
   const ok=(v,m)=>{if(!v)throw Error(m)};
   const sum=a=>a.reduce((n,x)=>n+x,0);
@@ -128,8 +136,9 @@ const BoardQueue=(()=>{
         (scope!=='short'||x.gap>0)&&(lot===undefined||x.lot===lot)&&(sku===undefined||x.sku===sku)&&(location===undefined||x.location===location));
       return {status,mode,scope,total:rows.length,offset,items:rows.slice(offset,offset+limit),nextOffset:offset+limit<rows.length?offset+limit:null};
     }
+    origins.set(report,stock);
     return {report,query};
   }
-  return {modes,example,plan};
+  return {modes,example,plan,inputs};
 })();
 if(typeof module!=='undefined')module.exports=BoardQueue;

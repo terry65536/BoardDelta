@@ -5,6 +5,11 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--replay'){
+    const audit=require('./replay-open')(args.slice(1));
+    fs.writeFileSync(file,require('./draft-xlsx').rescue(audit.rescue),{flag:'wx'});
+    console.log('已由复盘文件重新生成 '+file+'，未更改原始记录。');return;
+  }
   if(args[0]==='--rescue'){
     const {report}=require('./rescue-open')(args.slice(1));
     fs.writeFileSync(file,require('./draft-xlsx').rescue(report),{flag:'wx'});

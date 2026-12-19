@@ -224,6 +224,20 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const replayTools=[
+  tool('boarddelta_summary','离线复盘五阶段。原实领、原试算和独立实点用于对照，恢复试算和保产补料是从独立实点出发的两套假设。空白表示无法给出结果。',{}),
+  tool('boarddelta_replay','只读复盘。differences 为实点差异，remaining 为保产后的预计差异，未达标时无预计值。steps 可指定 initial、restore 或 rescue，另有 lots、rows、stock、sources 与 materials。',{
+    scope:choices(['lots','rows','steps','differences','remaining','stock','sources','materials'],'rows'),
+    phase:{type:'string',enum:['initial','restore','rescue']},lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+];
+function replay(audit){
+  const {schema,status,caseId,planId,proposalId,board,summary,stages}=audit.report;
+  return function invoke(name,args){
+    const t=replayTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,caseId,planId,proposalId,board,summary,stages}:audit.query(args);
+  };
+}
 const rescueTools=[
   tool('boarddelta_summary','保产补料试算。check 表示需另行复点，short 为仍有缺口，ready 为按本次仓余复点可行。各批至少达到当前及原试算板数。未执行调剂或领料。',{}),
   tool('boarddelta_rescue','rows 为当前账面和本次仓余复点，sources 为受调出上限约束的批次，lots 对比恢复原计划与保产后的板数，materials 为缺口，steps 只在整体可行时列出。',{
@@ -325,4 +339,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
