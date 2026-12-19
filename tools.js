@@ -226,15 +226,22 @@ function recover(audit){
 }
 const handoffTools=[
   tool('boarddelta_summary','只读实领交接。核对批次与来源。canApply 仅表示无待选择行，仍应检查未填或超可用记录。',{}),
-  tool('boarddelta_handoff','按库存行查询各份原值和选择依据。conflict 待选择，selected 已选择，same 多份一致，single 单份，pending 未填，attention 需复核。',{
-    scope:choices(['all','attention',...Object.keys(require('./handoff').labels)],'all'),location:short,sku:short,...paging})
+  tool('boarddelta_handoff','按库存行查询各份原值和选择依据。conflict 待选择，selected 已选择，same 多份一致，single 单份，pending 未填，attention 需复核，revision 查询替换时的逐行变化。',{
+    scope:choices(['all','attention','revision',...Object.keys(require('./handoff').labels)],'all'),location:short,sku:short,...paging})
 ];
 function handoff(audit){
-  const {schema,status,lot,planId,sources,summary,receipt:r}=audit.report;
+  const {schema,status,lot,planId,sources,summary,receipt:r,revision}=audit.report;
+  const meta=revision?{source:revision.source,previousName:revision.previousName,name:revision.name,summary:revision.summary}:undefined;
   return function invoke(name,args){
     const t=handoffTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
     validate(t,args);
-    if(name==='boarddelta_summary')return {schema,status,lot,planId,sources,summary,board:r.board,batch:r.batch};
+    if(name==='boarddelta_summary')return {schema,status,lot,planId,sources,summary,board:r.board,batch:r.batch,...(meta?{revision:meta}:{})};
+    if(args.scope==='revision'){
+      if(!revision)throw Error('当前未替换来源');
+      const {offset=0,limit=12,sku,location}=args;
+      const rows=revision.changes.filter(x=>(sku===undefined||x.sku===sku)&&(location===undefined||x.location===location));
+      return {scope:'revision',revision:meta,total:rows.length,offset,items:rows.slice(offset,offset+limit),nextOffset:offset+limit<rows.length?offset+limit:null};
+    }
     return audit.query(args);
   };
 }

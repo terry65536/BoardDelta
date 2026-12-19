@@ -236,6 +236,16 @@ async def handoff(call):
     for bad in [dict(scope='approve'),dict(choose=2),dict(limit=51)]:
         await call('handoff',True,**bad)
 
+async def handoff_revised(call):
+    data=await call('summary')
+    assert data['revision']['summary']==dict(changed=3,retained=1,cleared=1,newConflicts=1,resolved=1,remaining=2)
+    assert not data['summary']['canApply']
+    assert (await call('handoff',scope='revision',limit=2))['nextOffset']==2
+    assert (await call('handoff',scope='revision',location='B02'))['items'][0]['previousSource']==2
+    assert (await call('handoff',scope='revision',offset=2))['items'][0]['to']==0
+    assert (await call('handoff',scope='selected'))['items'][0]['line']==5
+    await call('handoff',True,scope='revision',source=1)
+
 async def handoff_chosen(call):
     s=(await call('summary'))['summary']
     assert s['capacity']==6 and s['canApply'] and s['total']==54
@@ -360,6 +370,13 @@ async def bom_variant(call):
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    import subprocess
+    with tempfile.TemporaryDirectory() as tmp:
+        snapshot=Path(tmp)/'交接中.json'
+        patch=Path(tmp)/'甲班修订.xlsx'
+        for dest,mode in [(snapshot,'session'),(patch,'3')]:
+            dest.write_bytes(subprocess.check_output(['node','test-session.js','--sample',mode],cwd=BASE))
+        await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
     await session(['--handoff'],handoff)
     await session(['--handoff','--choose=L7:2'],handoff_chosen)
     await session(['--recover'],recover)
