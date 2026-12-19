@@ -1,0 +1,28 @@
+<section id="layout" hidden>
+  <div class="line layout-head">
+    <div class="line"><h2>布局核对</h2><span id="geoNums"></span></div>
+    <button id="mapExport">导出位置图 ↗</button>
+  </div>
+  <div id="layoutGrid">
+    <div class="draft">
+      <div class="line mapTools">
+        <div id="modes"><button data-mode="before">改版前</button><button data-mode="both" aria-pressed="true">叠加</button><button data-mode="after">改版后</button></div>
+        <div class="zooms"><button id="less" aria-label="缩小">−</button><button id="fit">全图</button><button id="more" aria-label="放大">＋</button></div>
+      </div>
+      <div id="plot"></div>
+      <div class="line mapKey"><span><i></i>旧版　<b></b>新版　<em></em>换层</span><span id="mapInfo"></span></div>
+    </div>
+    <div class="readout">
+      <form id="jump"><input id="seek" required placeholder="查位号，如 J1" aria-label="查找布局位号" list="refs"><select id="which" aria-label="识别布局位号的版本"><option value="head">新版</option><option value="base">旧版</option></select><button>定位</button></form>
+      <datalist id="refs"></datalist>
+      <div id="inspect" aria-live="polite"></div>
+      <div id="origins"><form id="anchorPick"><input id="anchorName" required aria-label="参考位号" placeholder="参考位号，如 C1" list="refs"><button>设为参考</button></form>
+        <div class="line" id="aligned" hidden><label><input type="checkbox" id="align"> 扣除参考平移</label><button id="unpin">清除参考</button></div>
+        <p id="relativeInfo"></p><button id="residual" hidden></button>
+      </div>
+      <p id="mapError" role="alert"></p>
+    </div>
+  </div>
+  <div class="line" id="mapFoot"><div id="quick"></div><div class="line"><button id="prevComp" aria-label="上一项布局变化">‹</button><span id="pageGeo"></span><button id="nextComp" aria-label="下一项布局变化">›</button></div></div>
+  <p class="mapNote">圆点表示元件原点，短线表示记录角度。坐标单位为 mil，向上为正 Y。参考平移只调整视图，清单始终按原始记录核对。</p>
+</section>

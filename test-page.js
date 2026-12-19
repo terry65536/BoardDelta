@@ -29,6 +29,16 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 ]}});
 const detail=()=>el('trace').innerHTML;
 (async()=>{
+  assert(!el('layout').hidden);assert.match(el('inspect').innerHTML,/2.54 mm/);
+  assert.match(el('plot').innerHTML,/^<svg/);assert.match(el('verdict').innerHTML,/已匹配 1/);
+  hit('plot',{idx:'1'});assert.match(el('inspect').innerHTML,/90°/);
+  hit('list',{row:'2'});assert.match(el('inspect').innerHTML,/底层/);
+  el('more').onclick();assert.equal(el('fit').textContent,'2×');
+  sample('drift');el('anchorName').value='C1';el('anchorPick').onsubmit({preventDefault(){}});
+  assert.match(el('relativeInfo').innerHTML,/0.762 mm/);
+  el('mapExport').onclick();assert.equal(downloaded,'boarddelta-layout.svg');
+  assert.match(await blob.text(),/已扣除平移/);
+  sample('extra');assert(el('layout').hidden);assert.equal(el('plot').innerHTML,'');
   assert(!el('impact').hidden);assert.match(detail(),/U1\.3/);assert.match(detail(),/R1\.2/);
   assert.match(detail(),/SDA · L6/);assert.match(detail(),/GND · L23/);
   hit('trace',{rel:'gained'});assert.match(detail(),/J1\.2/);assert.match(detail(),/U1\.1/);
