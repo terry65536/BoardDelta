@@ -2,7 +2,7 @@
 import json, sys
 from pathlib import Path
 from xml.etree import ElementTree
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 base=Path(__file__).resolve().parent
 samples=base/'samples'
 file=base/'build/index.html'
@@ -37,17 +37,67 @@ with sync_playwright() as pw:
     def input_file(i,name,data=None):
         target=el('#picks input').nth(i)
         target.set_input_files(samples/name if data is None else dict(name=name,mimeType='text/plain',buffer=data))
-        page.wait_for_function("!document.body.innerText.includes('读取中')")
+        expect(el('#picks .drop b').nth(i)).to_have_text(name)
     def ready():
         el('#layout').wait_for()
         assert '2.54 mm' in content('#inspect') and '未匹配 2' in content('#verdict')
         assert '移动 1' in ' '.join(content('#geoNums').split())
+    assert 'VCC' in content('#rinfo') and '240 mil' in content('#rinfo')
+    assert '未匹配 2' in content('#verdict')
+    assert el('#rplot svg [data-span]').count()==24
+    capture('route-desktop')
+    for width in [320,390,680,768,941,1200]:
+        page.set_viewport_size(dict(width=width,height=900))
+        assert page.viewport_size['width']==width
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        assert el('#rplot svg').bounding_box()['width']>250
+        assert el('#routes').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+        if width==390 and dest: el('#routes').screenshot(path=dest/'route-mobile.png')
+    page.set_viewport_size(dict(width=1400,height=1010))
+    hit('#rplot g[data-span="1"]')
+    assert 'SDA' in content('#rinfo') and '24 mil' in content('#rinfo')
+    hit('#rzoom');hit('[data-show="head"]')
+    assert '该版本无此区间' in content('#rplot')
+    hit('[data-show="base"]');assert '9 mil' in content('#rplot')
+    hit('#rzoom');hit('[data-show="both"]')
+    hit('#rnext')
+    assert 'SCL' in content('#rinfo') and '已匹配' in content('#rinfo')
+    el('#rnet').select_option(label='GND')
+    el('#rlayer').select_option(label='顶层')
+    assert el('#rplot svg [data-span]').count()==5 and '无变化' in content('#rindex')
+    hit('tr[data-row="0"] button')
+    assert 'VCC' in content('#rinfo') and 'L14' in content('#rinfo')
+    exported=download('#rsave','boarddelta-routes.svg')
+    ElementTree.fromstring(exported)
+    assert '16 → 6 mil' in exported.decode()
+    if dest:(dest/'routes.svg').write_bytes(exported)
+    hit('input[data-index="2"]')
+    rule=download('#allow','intent.json')
+    assert json.loads(rule)['changes']==[['route',['SCL',1,214,138,639,138],9,12]]
+    input_file(0,'traces.epcb2');input_file(1,'rework.epcb2')
+    assert '未匹配 3' in content('#verdict')
+    input_file(2,'approval.json',rule)
+    assert '未匹配 2' in content('#verdict')
+    raw=json.loads(download('#out','boarddelta-report.json'))
+    assert raw['routes']['lengths']['removed']==24
+    malicious=(samples/'rework.epcb2').read_bytes().replace(b'"VCC"',b'"<image onload=bad()>&"')
+    input_file(1,'special.epcb2',malicious)
+    el('#rnet').select_option(label='<image onload=bad()>&')
+    assert '<image' in content('#rinfo') and not el('#routes image').count()
+    svg=ElementTree.fromstring(download('#rsave','boarddelta-routes.svg'))
+    assert not any(e.tag.endswith('image') for e in svg.iter())
+    input_file(1,'invalid.epcb2',b'bad')
+    assert not el('#routes').is_visible() and not el('#rplot svg').count()
+    choose('split')
+    assert '未发现变化' in content('#verdict') and '无变化' in content('#rindex')
+    print('ok routes: seven widths, SVG selection, filtering, absence, export, approval re-import, escaping and resets')
+    choose('shift')
     ready()
     check_width()
     capture('desktop')
     for width in [320,390,680,768,941,1200]:
         page.set_viewport_size(dict(width=width,height=844))
-        page.wait_for_function('(w)=>innerWidth===w',arg=width)
+        assert page.viewport_size['width']==width
         check_width()
         if width==390:capture('mobile')
     page.set_viewport_size(dict(width=1400,height=1010))

@@ -1,0 +1,21 @@
+<section id="routes" hidden>
+ <div class="line band">
+   <div class="line"><h2>直线走线核对</h2><small id="rcount"></small></div>
+   <div class="line filters"><select id="rnet" aria-label="筛选网名"></select><select id="rlayer" aria-label="筛选走线层"></select><button id="rsave">导出区间图 ↗</button></div>
+ </div>
+ <div id="routeGrid">
+   <div class="draft">
+     <div class="line mapTools">
+       <div id="rmode"></div><div class="zooms"><button id="rzoom">放大选段</button></div>
+     </div>
+     <div id="rplot"></div>
+     <div class="line rlegend"><span><i></i>减宽或减少　<b></b>加宽或新增　<em></em>相同</span><span id="rvisible"></span></div>
+   </div>
+   <div class="rside">
+     <div id="rinfo" aria-live="polite"></div>
+     <div class="line rnav"><button id="rprev" aria-label="上一处走线变化">‹</button><small id="rindex"></small><button id="rnext" aria-label="下一处走线变化">›</button></div>
+   </div>
+ </div>
+ <div id="rbuttons"></div>
+ <div id="rscope"></div>
+</section>

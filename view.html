@@ -45,10 +45,10 @@ code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 /*LAYOUTCSS*/
 </style></head>
 <body>
-<header><i></i><b>板差</b><span>BoardDelta / 0.3</span><small>● 离线运行　只读</small></header>
+<header><i></i><b>板差</b><span>BoardDelta / 0.4</span><small>● 离线运行　只读</small></header>
 <main>
 <nav><h1>PCB 改版核对</h1><div class="line"><select id="case" aria-label="切换案例">
-<option value="shift">布局　网络没变，元件动了</option><option value="drift">布局　整板平移后找偏移</option><option value="extra">案例 01　多改了一根线</option><option value="planned">案例 02　符合改版清单</option><option value="rename">案例 03　网络整体改名</option><option value="missing">案例 04　焊盘记录消失</option><option value="swapped">案例 05　两根信号交换</option><option value="blank">载入自己的文件</option>
+<option value="rework">走线　线宽改动与局部缺段</option><option value="split">走线　只拆段和反向</option><option value="shift">布局　网络没变，元件动了</option><option value="drift">布局　整板平移后找偏移</option><option value="extra">案例 01　多改了一根线</option><option value="planned">案例 02　符合改版清单</option><option value="rename">案例 03　网络整体改名</option><option value="missing">案例 04　焊盘记录消失</option><option value="swapped">案例 05　两根信号交换</option><option value="blank">载入自己的文件</option>
 </select><button id="reset">清空文件</button></div></nav>
 <div id="picks">
 <label class="drop"><span>选择</span><small>01　改版前 · .epcb2</small><b>选择旧版 PCB</b><input type="file" aria-label="旧版" accept=".epcb2"></label>
@@ -73,7 +73,7 @@ code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 <footer>从工程目录的 pcb 子目录各选一份同源 .epcb2，最大 32 MiB。导入第一个文件会清空全部示例。所有数据仅保存在当前页面内存。
 <details><summary>如何核对下一版，以及哪些变化不在范围内</summary>
 <p>点击一行查看证据。勾选确认要保留的变更，再导出 JSON 清单。下次以同一旧版为基准并载入清单，核对新增改动或未落地的目标。勾选本身不会改变本次核对结果。</p>
-<p>比对元件原点、角度、层号、逻辑焊盘的网络分组、位号、元件增删和指定器件属性。线宽、布线路径、封装外形、铺铜、规则、完整 BOM 和实际电气连通性不在范围内。网络同组改名仍需复核。没有差异仅指这些字段。</p>
+<p>比对元件原点、角度、层号、逻辑焊盘的网络分组、位号、元件增删和指定器件属性。仅核对有网名的 LINE 直线区间、线宽、网名和层号。圆弧、过孔、封装外形、铺铜、规则、完整 BOM 和实际电气连通性不在范围内。网络同组改名仍需复核。没有差异仅指这些字段。</p>
 </details></footer>
 </main>
 <script>/*CORE*/</script>
@@ -87,20 +87,23 @@ const txt=v=>esc(val(v));
 let files=[],report=null,focus=-1,selected=new Set(),rev=0,serial=[0,0,0];
 const impactView=impactPanel($('#impact'),esc,download);
 const layoutView=layoutPanel($,esc);
+const routesView=routePanel($,esc);
 function init(mode) {
   rev++;files=[];$('#case').value=mode;
   drops.forEach((d,i)=>{d.querySelector('b').textContent=uiNames[i];d.querySelector('input').value=''});
   if(mode!=='blank'){
     const geo=['shift','drift'].includes(mode);
-    files=geo?[layoutCases.origin,layoutCases[mode]]:[examples.base,examples[mode]];
+    const copper=['rework','split'].includes(mode);
+    files=copper?[routeCases.traces,routeCases[mode]]:geo?[layoutCases.origin,layoutCases[mode]]:[examples.base,examples[mode]];
+    if(mode==='rework')files.push(JSON.stringify(routeCases.permit));
     if(mode==='shift')files.push(JSON.stringify(layoutCases.plan));
     if(['planned','extra'].includes(mode))files.push(JSON.stringify(examples.intent));
-    files.forEach((f,i)=>drops[i].querySelector('b').textContent=[geo?'origin.epcb2':'base.epcb2',mode+'.epcb2',geo?'plan.json':'intent.json'][i]);
+    files.forEach((f,i)=>drops[i].querySelector('b').textContent=[copper?'traces.epcb2':geo?'origin.epcb2':'base.epcb2',mode+'.epcb2',copper?'permit.json':geo?'plan.json':'intent.json'][i]);
   }
   checkNow()
 }
 function displayError(t){
-  impactView.update(null);layoutView.update(null);
+  impactView.update(null);layoutView.update(null);routesView.update(null);
   $('#verdict').className='banner error';$('#verdict').textContent='无法核对 · '+t;$('#sheet').hidden=true;$('#metrics').textContent='';report=null;
 }
 drops.forEach((d,i)=>d.querySelector('input').onchange=async e=>{
@@ -115,7 +118,7 @@ drops.forEach((d,i)=>d.querySelector('input').onchange=async e=>{
   }catch(err){if(generation!==rev||token!==serial[i])return;d.querySelector('b').textContent='读取失败';displayError(err.message)}
 });
 function checkNow(){
-  impactView.update(null);layoutView.update(null);
+  impactView.update(null);layoutView.update(null);routesView.update(null);
   report=null;selected.clear();focus=-1;$('#only').checked=false;$('#filter').value='';$('#metrics').textContent='';$('#sheet').hidden=true;
   const v=$('#verdict');v.className='banner';v.textContent='请选择同一张 PCB 的前后两个版本';
   if(files.includes(null)){v.textContent='有文件正在读取或无效，请检查输入';return}
@@ -124,7 +127,7 @@ function checkNow(){
     let a=files[2]?JSON.parse(files[2].replace(/^\uFEFF/,'')):null;
     if(files[2]&&!a)throw Error('清单无效');
     const audit=BoardDelta.analyze(files[0],files[1],a);
-    report=audit.report;impactView.update(audit);layoutView.update(audit);
+    report=audit.report;impactView.update(audit);layoutView.update(audit);routesView.update(audit);
     let r=report;
     v.className='banner'+(r.status==='match'?' good':'');
     let title=r.status==='match'?(a?'与预期清单一致':'检查范围内未发现变化'):'需要复核';
@@ -132,6 +135,7 @@ function checkNow(){
     [...r.problems,...r.missing.map(m=>'未出现　'+JSON.stringify(m))].map(t=>'<p>'+esc(t)+'</p>').join('');
     $('#metrics').innerHTML=[['元件','components'],['逻辑焊盘','pads'],['非空网络','nets'],['所读相关记录','records']].map(([n,k])=>'<span>'+n+'　<strong>'+r.base[k]+' → '+r.head[k]+'</strong></span>').join('');
     if(r.layout.coverage==='none')$('#metrics').innerHTML+='<span>无布局字段，未核对位置、角度和层号</span>';
+    if(!r.routes.items.length)$('#metrics').innerHTML+='<span>无可比较的有网名直线，仅查其他支持字段</span>';
     $('#sheet').hidden=false;render()
   }catch(err){displayError(err.message)}
 }
@@ -141,11 +145,12 @@ function render(){
   rows.sort((x,y)=>Number(x.approved)-Number(y.approved));
   if(!rows.some(r=>r.i===focus))focus=rows[0]?.i??-1;
   const visible=rows.slice(0,250);
-  $('#list').innerHTML='<table><thead><tr><th>选入</th><th>对象</th><th>变化</th><th>原值</th><th>新值</th><th>清单</th></tr></thead><tbody>'+visible.map(r=>'<tr data-row="'+r.i+'" class="'+(focus===r.i?'chosen':'')+'"><td><input type="checkbox" aria-label="选入 '+esc(r.label)+'" data-index="'+r.i+'" '+(selected.has(r.i)?'checked':'')+'></td><td><button>'+esc(r.label)+'</button></td><td>'+BoardDelta.kinds[r.kind]+'</td><td><code>'+txt(r.before)+'</code></td><td><code>'+txt(r.after)+'</code></td><td><span class="tag '+(r.approved?'pass':'')+'">'+(r.approved?'已匹配':'未匹配')+'</span></td></tr>').join('')+'</tbody></table>'+(!rows.length?'<div style="padding:20px">无符合条件的条目</div>':rows.length>250?'<p>仅显示首 250 项，请搜索或导出全部结果。</p>':'');
+  const coords=r=>r.kind==='route'?'<br><small>('+esc(r.id.slice(2,4).join(', '))+') → ('+esc(r.id.slice(4).join(', '))+')</small>':'';
+  $('#list').innerHTML='<table><thead><tr><th>选入</th><th>对象</th><th>变化</th><th>原值</th><th>新值</th><th>清单</th></tr></thead><tbody>'+visible.map(r=>'<tr data-row="'+r.i+'" class="'+(focus===r.i?'chosen':'')+'"><td><input type="checkbox" aria-label="选入 '+esc(r.label)+'" data-index="'+r.i+'" '+(selected.has(r.i)?'checked':'')+'></td><td><button>'+esc(r.label)+coords(r)+'</button></td><td>'+BoardDelta.kinds[r.kind]+'</td><td><code>'+txt(r.before)+'</code></td><td><code>'+txt(r.after)+'</code></td><td><span class="tag '+(r.approved?'pass':'')+'">'+(r.approved?'已匹配':'未匹配')+'</span></td></tr>').join('')+'</tbody></table>'+(!rows.length?'<div style="padding:20px">无符合条件的条目</div>':rows.length>250?'<p>仅显示首 250 项，请搜索或导出全部结果。</p>':'');
   const r=report.rows[focus],detail=$('#detail');detail.hidden=!r;
   if(r){
     const box=(title,number,value)=>'<div class="box"><p>'+title+(number?' · L'+number:'')+'</p><b>'+txt(value)+'</b></div>';
-    const note={placement:'元件原点、角度、层号或记录完整性发生改变。请在布局核对中查看坐标与行号。',pin:'该逻辑焊盘的网络名发生变化，请核对原理图和同网成员。',pad:'记录发生增删。请检查引脚、器件或日志来源，单凭缺失不能断言开路。',net_name:'相同的一组 '+r.count+' 个焊盘使用了新网名，请核对跨板接口。',net_reuse:'成员分组保持一致，但网名在其他组复用，请重点检查。',part:'检查选型、规格与采购记录。',open:'记录在有名网络与空网之间切换。',ref:'相同元件标识，位号变化。',component:'元件标识出现或消失，请核对是否重新实例化。'}[r.kind];
+    const note={route:'直线覆盖范围或线宽发生了变化，单位为 mil。增减只描述日志中的几何区间。请对照区间图核对，不可据此认定开路或短路。',placement:'元件原点、角度、层号或记录完整性发生改变。请在布局核对中查看坐标与行号。',pin:'该逻辑焊盘的网络名发生变化，请核对原理图和同网成员。',pad:'记录发生增删。请检查引脚、器件或日志来源，单凭缺失不能断言开路。',net_name:'相同的一组 '+r.count+' 个焊盘使用了新网名，请核对跨板接口。',net_reuse:'成员分组保持一致，但网名在其他组复用，请重点检查。',part:'检查选型、规格与采购记录。',open:'记录在有名网络与空网之间切换。',ref:'相同元件标识，位号变化。',component:'元件标识出现或消失，请核对是否重新实例化。'}[r.kind];
     detail.innerHTML='<h2>'+esc(r.label)+'　<code>'+BoardDelta.kinds[r.kind]+'</code></h2><div class="wires">'+box('改版前',r.src,r.before)+'<div class="arrow">→</div>'+box('改版后',r.dst,r.after)+'</div><p>'+esc(note)+'</p>'
   }
   sync()
@@ -155,12 +160,12 @@ $('#list').onclick=e=>{
   const row=e.target.closest('tr[data-row]');if(!row)return;
   let i=+row.dataset.row;
   if(e.target.matches('input')){if(e.target.checked)selected.add(i);else selected.delete(i);sync();return}
-  focus=i;render();impactView.focus(report.rows[i]);layoutView.focusRow(report.rows[i]);if(['pin','pad','open'].includes(report.rows[i].kind))$('#impact').scrollIntoView({block:'start'})
+  focus=i;render();impactView.focus(report.rows[i]);layoutView.focusRow(report.rows[i]);routesView.focusRow(report.rows[i]);if(['pin','pad','open'].includes(report.rows[i].kind))$('#impact').scrollIntoView({block:'start'})
 };
 function download(name,obj){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 $('#out').onclick=()=>download('boarddelta-report.json',report);
 $('#allow').onclick=()=>download('intent.json',BoardDelta.contract(report,report.rows.filter((_,i)=>selected.has(i))));
-$('#filter').oninput=render;$('#only').onchange=render;$('#case').onchange=e=>init(e.target.value);$('#reset').onclick=()=>init('blank');init('shift');
+$('#filter').oninput=render;$('#only').onchange=render;$('#case').onchange=e=>init(e.target.value);$('#reset').onclick=()=>init('blank');init('rework');
 </script></body></html>

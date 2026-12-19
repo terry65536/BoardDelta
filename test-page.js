@@ -29,6 +29,13 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 ]}});
 const detail=()=>el('trace').innerHTML;
 (async()=>{
+  assert(!el('routes').hidden);assert.match(el('rinfo').innerHTML,/VCC/);
+  assert.match(el('rplot').innerHTML,/16 → 6 mil/);
+  el('rnext').onclick();assert.match(el('rinfo').innerHTML,/SDA/);
+  hit('list',{row:'2'});assert.match(el('rinfo').innerHTML,/SCL/);
+  el('rsave').onclick();assert.equal(downloaded,'boarddelta-routes.svg');
+  sample('split');assert.match(el('verdict').innerHTML,/未发现变化/);
+  sample('shift');assert(el('routes').hidden);assert.equal(el('rplot').innerHTML,'');
   assert(!el('layout').hidden);assert.match(el('inspect').innerHTML,/2.54 mm/);
   assert.match(el('plot').innerHTML,/^<svg/);assert.match(el('verdict').innerHTML,/已匹配 1/);
   hit('plot',{idx:'1'});assert.match(el('inspect').innerHTML,/90°/);
