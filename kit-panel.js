@@ -1,11 +1,13 @@
 'use strict';
 function kitPanel($,esc,download,trace){
+  const receipt=receiptPanel($,esc,download,trace);
   let current=null,edited=false,pending=false,focus=null,active=null,byLimit=[],rows=[],page=0,groupPage=0;
   const size=7,groupSize=6,checked=new Set();
   const fmt=n=>n==null?'—':n.toLocaleString('en-US');
   const short=(v,n=56)=>esc(v?.length>n?v.slice(0,n)+'…':v||'—');
   function warn(t=''){$('#kwarn').textContent=t;$('#kwarn').hidden=!t}
   function clear(){
+    receipt.clear();$('#htab').disabled=false;
     current=focus=active=null;page=groupPage=0;edited=pending=false;checked.clear();
     rows=[];byLimit=[];
     $('#kview').hidden=$('#kxlsx').disabled=$('#kjson').disabled=true;
@@ -23,14 +25,14 @@ function kitPanel($,esc,download,trace){
       '<div><small>本次领用'+(!edited&&s.pick?' · '+fmt(s.pick)+' 块':'')+'</small><div><strong>'+(edited?'—':fmt(s.total))+'</strong> 件</div></div>'+
       '<div><small>净用 + 备用</small><div>'+(edited||s.net==null?'—':'<b>'+fmt(s.net)+'</b> + <b>'+fmt(s.spare)+'</b>')+'</div></div>';
   }
-  function refresh(stock,n){
+  function refresh(stock,n,seed=false){
     const next=BoardKit.plan(stock,n).report;
-    clear();current=next;
+    clear();current=next;receipt.refresh(current,seed);
     const s=current.summary,ready=current.status==='ready';
     $('#kview').hidden=$('#kjson').disabled=false;
     $('#kbar').hidden=$('#kxlsx').disabled=!ready;
     $('#kwork').hidden=s.state==='unknown';
-    $('#kcaption').textContent='点击领料行核对。更改板数、工程或库存会重置勾选。';
+    $('#kcaption').textContent='点击领料行核对。更改板数、工程或库存会重置勾选和实领记录。';
     $('#khint').textContent='同料按库存表行序分配，按库位显示。仅在本页核对，未扣账。';
     if(s.state==='unknown'){
       warn('无法核实齐套板数，请在“库存与缺口”或“工程用量”中检查待核实项。');
@@ -86,12 +88,14 @@ function kitPanel($,esc,download,trace){
   }
   function edit(){
     if(!current)return;
+    $('#htab').disabled=true;
     edited=true;$('#kwork').hidden=$('#kxlsx').disabled=$('#kjson').disabled=true;
     overview();warn('板数已编辑，请点“重算”更新本次领料。');
   }
   function apply(n){
     if(!current)return;
     if(String(current.summary.pick)===(n===undefined?String(current.summary.capacity):n)){
+      $('#htab').disabled=false;
       edited=false;$('#kcount').value=String(current.summary.pick);
       $('#kwork').hidden=$('#kxlsx').disabled=$('#kjson').disabled=false;
       warn(current.summary.unlocated?'请按库存表原行核实未标明的库位。':'');overview();return;

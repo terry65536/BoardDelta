@@ -1,0 +1,38 @@
+        <div id="hr" hidden>
+          <div id="hnotice" role="status" hidden></div>
+          <div id="hview" hidden>
+            <div id="hstats" aria-live="polite"></div>
+            <div class="line hbar">
+              <div><strong id="hplan"></strong><small id="hkey"></small></div>
+              <div class="line">
+                <button id="htemplate">下载回填模板</button>
+                <input id="hfile" type="file" hidden accept=".xlsx,.json"><button id="hpick">导入实领记录</button>
+              </div>
+            </div>
+            <div class="line" id="hpreview" hidden>
+              <span id="hpreviewtxt"></span><div class="line"><button id="hcancel">保留当前</button><button id="huse" class="ok">采用回填</button></div>
+            </div>
+            <div class="gdwork">
+              <div class="gdleft">
+                <div id="hfilter"><select id="hscope" aria-label="实领状态筛选"></select><input type="search" id="hfind" placeholder="查库位、料号、库存行" aria-label="查找实领记录"></div>
+                <div id="hhead" class="hrow"><span>库位</span><span>料号 / 库存行</span><span>应领</span><span>实领</span><span>差额</span><span>状态</span></div>
+                <div id="hlist"></div>
+                <div class="line gdpage"><small id="hrange"></small><div><button id="hprev" aria-label="实领上一页">‹</button> <button id="hnext" aria-label="实领下一页">›</button></div></div>
+              </div>
+              <div class="gdright">
+                <div id="hdetail"></div>
+                <div id="hedit" hidden>
+                  <label for="hqty">实领件数</label>
+                  <div class="hentry"><input id="hqty" type="text" inputmode="numeric" autocomplete="off" placeholder="未填"><button id="happly" class="ok">确认并继续</button></div>
+                  <div class="line"><small>未核实留空，确认未领填 0</small><button id="hundo" hidden>撤销编辑</button></div>
+                  <div id="hgroup"></div>
+                  <button id="htrace">查看库存来源 ↗</button>
+                </div>
+              </div>
+            </div>
+            <div class="line gdsave">
+              <small id="hhint">切换工程、库存或重算前请导出记录。差异按库位逐行统计，未执行扣账。</small>
+              <div class="line"><button id="hjson">保存实领 JSON</button><button class="ok" id="hxlsx">导出复核 Excel</button></div>
+            </div>
+          </div>
+        </div>

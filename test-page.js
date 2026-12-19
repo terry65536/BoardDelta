@@ -31,6 +31,7 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 const detail=()=>el('trace').innerHTML;
 (async()=>{
   await vm.runInContext('initialAudit',context);
+  el('bcase').onchange({target:{value:'kit'}});
   assert.match(el('kstats').innerHTML,/54/);
   el('kxlsx').onclick();assert.equal(downloaded,'boarddelta-kit.xlsx');
   el('bcase').onchange({target:{value:'stock'}});
