@@ -107,6 +107,28 @@ with sync_playwright() as pw:
     expect(el('#verdict')).to_contain_text('未发现变化')
     assert not el('#fpGrid').is_visible()
     print('ok footprints: 7 widths, overlay, linked pad and net selection, evidence, approval parity, escaping and missing pad alerts')
+    def wide_pad(revised):
+        def entry(kind,ident,data):
+            return json.dumps(dict(type=kind,id=ident,ticket=130))+'||'+json.dumps(data)+'|\n'
+        raw=(samples/'library.epcb2').read_text(encoding='utf-8')
+        for i in range(5):
+            raw+=entry('COMPONENT','z'+str(i),dict(attrs=dict(Designator='Z'+str(i),Footprint='fp-a'),x=i,y=1,angle=0,layerId=1))
+            raw+=entry('PAD_NET',json.dumps(['PAD_NET','z'+str(i),'2','p2']),dict(padNet='ALT'+str(i)))
+        raw+='{"type":"DOCHEAD"}||{"docType":"FOOTPRINT","uuid":"fp-a","client":"sample"}|\n'
+        raw+=entry('PAD','p2',dict(num='2',centerX=-65,centerY=0,params=[revised]*9))
+        return raw.encode()
+    input_file(0,'many-before.epcb2',wide_pad(0))
+    input_file(1,'many-after.epcb2',wide_pad(1))
+    fp_ready('/params/0')
+    hit('#fpRefsNext')
+    assert 'ALT4' in content('#fpMembers') and el('#fpRefsNext').is_disabled()
+    hit('#fpFieldsNext');hit('#fpFieldsNext')
+    assert '/params/8' in content('#fpFields') and el('#fpFieldsNext').is_disabled()
+    all_refs=json.loads(download('#fpSave','boarddelta-footprint.json'))
+    assert len(all_refs['references'])==9 and all_refs['before']['body']['params']==[0]*9
+    hit('#fpRefsPrev');hit('#fpFieldsPrev')
+    assert 'IN1' in content('#fpMembers') and '/params/4' in content('#fpFields')
+    print('ok footprints: 9 references and 9 fields, last pages, full export and previous pages')
     choose('edited')
     record_ready('stroMin')
     assert '未匹配 7' in content('#verdict') and '10 处差异' in content('#recordCount')

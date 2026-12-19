@@ -44,7 +44,7 @@ const BoardFootprints=(()=>{
       const signal={number:t.number,net:t.net,line:t.line,verified:!!rec&&rec.value.num!=null&&String(rec.value.num)===t.number};
       if(bindings.has(k)){
         issues.push({code:'ambiguous',uuid,ref:c.name,padId:t.pid,line:t.line});
-        bindings.set(k,null);continue;
+        bindings.set(k,{verified:false,ambiguous:true});continue;
       }
       bindings.set(k,signal);
       if(!rec)issues.push({code:'missing_pad',uuid,ref:c.name,padId:t.pid,line:t.line,number:t.number});

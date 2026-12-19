@@ -56,6 +56,15 @@ test('same-number lands stay distinct; no invented links and no cross-document l
   assert.equal(unused.footprints.summary.affectedComponents,0);
   assert.equal(unused.footprints.summary.added,1);
 });
+test('a repeated physical binding never reports a verified network',()=>{
+  const d=rec('PAD_NET',JSON.stringify(['PAD_NET','u1','2','p2','duplicate']),{padNet:'IN1'});
+  const a=c.analyze(library,library+d+doc('fp-a')+rec('PAD','p2',{num:'2',centerX:20}));
+  const p=a.footprints({scope:'refs',index:0,ref:'U1'}).items[0];
+  assert.equal(p.before.signal.verified,true);
+  assert.deepEqual(p.after.signal,{verified:false,ambiguous:true});
+  assert.equal(a.footprints({scope:'issues'}).items[0].code,'ambiguous');
+  assert.equal(a.report.status,'review');
+});
 test('300 generated edits agree with direct membership lookup',()=>{
   let seed=19;
   const rng=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>7)%n;
