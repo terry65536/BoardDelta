@@ -180,4 +180,20 @@ function stock(audit){
     return audit.query(args);
   };
 }
-module.exports={stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+const kitTools=[
+  tool('boarddelta_summary','目标内可齐套板数、首个无法满足的板数、此次领料小计。unknown 为无法核实，none 为不足一套，未执行扣账。',{}),
+  tool('boarddelta_kit','只读齐套分析。groups 查看各物料，blockers 查看限制下一块的物料，short 为整批缺料，picks 按库位查看本次领料明细。sku、location 精确匹配。',{
+    scope:choices(['groups','blockers','short','picks'],'groups'),location:short,sku:short,...paging})
+];
+function kit(audit){
+  const {schema,status,summary,stock:s}=audit.report;
+  return function invoke(name,args){
+    const t=kitTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {schema,status,summary,source:s.source,board:s.draft.board,variant:s.draft.variant,batch:s.draft.batch,
+      draftStatus:s.draft.status,draftSummary:s.draft.summary,stockSummary:s.summary,notes:s.draft.notes.slice(0,12),
+      issues:s.items.filter(t=>t.issues.length).slice(0,8).map(t=>({sku:t.sku,issues:t.issues.slice(0,3)}))};
+    return audit.query(args);
+  };
+}
+module.exports={kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

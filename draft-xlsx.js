@@ -168,6 +168,34 @@ const BoardDraftExcel=(()=>{
     }
     return assemble(sheets);
   }
+  function kit(r,checked=new Set()){
+    ok(r?.schema==='boarddelta.kit/1'&&r.status==='ready'&&r.summary.pick>0&&r.stock.status==='ready','没有可供领料的齐套方案');
+    const {summary:s,items,picks,stock}=r,{draft:d,source}=stock;
+    const sub=d.board.title+'   /   '+(d.variant?.title||'基础设计')+'    ·    目标 '+s.target+' 块    ·    其中可齐套 '+s.capacity+' 块    ·    备用 '+d.batch.spare+'%';
+    const origin=source.file+(source.sheet?' / '+source.sheet:'')+'   ·   表头 L'+source.header;
+    const id=x=>'G'+String(x.index+1).padStart(3,'0');
+    const rows=picks.map(x=>[x.location||'未标库位',x.sku,x.mpn,id(x),x.available,x.take,x.after,'L'+x.line,checked.has(x.line)?'已核对':'']);
+    const data=items.map(x=>[id(x),x.sku,x.perBoard,x.available,x.limit,x.net,x.spare,x.need,x.after,x.nextNeed??'',x.nextGap??'',x.targetGap]);
+    const refs=d.records.filter(t=>t.kind==='included').map(t=>[id({index:t.group}),t.ref,t.values.sku,t.values.mpn,t.values.value,t.values.pkg,
+      t.source?t.source.file+' · L'+t.source.line:'',t.pcb?t.pcb.file+' · L'+t.pcb.line:'']);
+    const detail=stock.items.flatMap(x=>x.sources.map(t=>[id(x),x.sku,t.location||'未标库位','L'+t.line,t.onHand??'',t.reserved??'',t.safety??'',t.available]));
+    return assemble([
+      ['领料单',sheet('01    领料单    /    本次 '+s.pick+' 块    ·    '+s.total+' 件',sub,
+        '按库存表行序分配后按库位显示。核对标记仅供人工复核，未扣账。'+(s.unlocated?'请核实 '+s.unlocated+' 行未标明的库位。':'')+'库存来源见第 3 页。',
+        ['库位','供应商料号','制造商料号','分组','可用','本次领用','模拟余量','原表行','人工复核'],
+        [20,24,28,13,14,16,15,14,17],rows,['合计','','','','',s.total,'','',rows.filter(row=>row[8]).length+' 行已核对'],5)],
+      ['齐套分析',sheet('02    齐套分析    /    本次净用 '+s.net+' 件 + 备用 '+s.spare+' 件',sub,
+        s.next?'各组上限以目标板数为限。扩至 '+s.next+' 块还需补齐 '+s.blockers+' 种，共 '+s.nextGap+' 件。缺口按原库存计算。':'各组上限以目标板数为限。现有库存可覆盖全部目标。',
+        ['分组','供应商料号','单板','可用','上限板数','本次净用','本次备用','本次领用','模拟余量',s.next?s.next+' 块需求':'下档需求',s.next?s.next+' 块缺口':'下档缺口','整批缺口'],
+        [13,25,12,13,14,14,14,14,14,17,17,14],data,['合计','','','','',s.net,s.spare,s.total,'','',s.nextGap??'',stock.summary.gap],7)],
+      ['库存来源',sheet('03    库存来源    /    '+(source.mode==='available'?'直接可用':'分库位抵扣'),origin,
+        (source.defaults.join('，')||'采用表内数量')+'。数量为库存表快照，未向任何系统写入。',
+        ['分组','供应商料号','库位','原表行','账面库存','已占用','安全库存','可用库存'],[14,25,24,15,17,16,17,17],detail,null,7)],
+      ['位号来源',sheet('04    位号来源    /    本次计入的元件',sub,
+        '同组共用供应商料号。领料前请结合独立 BOM 与工程核实元件和封装。',
+        ['分组','位号','供应商料号','制造商料号','标称值','封装','原理图','PCB'],[14,14,23,26,20,25,29,29],refs)]
+    ]);
+  }
   function assemble(sheets){
     const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
     const links=(rows)=>'<Relationships xmlns="'+pack+'">'+rows.map(([type,target],i)=>
@@ -185,6 +213,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template};
+  return {build,template,kit};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;

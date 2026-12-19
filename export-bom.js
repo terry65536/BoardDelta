@@ -5,6 +5,17 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--kit'){
+    const {report:r}=require('./kit-open')(args.slice(1));
+    if(r.status!=='ready'){
+      console.error('库存不足以齐套或数据尚需核实，未创建领料单');
+      process.exitCode=1;
+    }else{
+      fs.writeFileSync(file,require('./draft-xlsx').kit(r),{flag:'wx'});
+      console.log('已创建 '+file+'　领料 '+r.summary.pick+' 块，共 '+r.summary.total+' 件');
+    }
+    return;
+  }
   const stock=args[0]==='--stock'?require('./stock-open')(args.slice(1)).report:null;
   const report=stock?stock.draft:require('./draft-open')(args).report;
   if(stock&&stock.status!=='ready'){

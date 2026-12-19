@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--stock':
+            if args[0]=='--kit':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_kit'}
+            elif args[0]=='--stock':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_stock'}
             elif args[0]=='--draft':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_draft'}
@@ -218,6 +220,22 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def kit(call):
+    s=(await call('summary'))['summary']
+    assert s['capacity']==6 and s['total']==54 and s['nextGap']==3
+    g=(await call('kit',scope='blockers'))['items']
+    assert len(g)==1 and g[0]['sku']=='R-2100' and g[0]['targetGap']==12 and g[0]['nextNeed']==23
+    assert (await call('kit',scope='picks',limit=3))['nextOffset']==3
+    v=(await call('kit',scope='picks',location='B03'))['items'][0]
+    assert v['take']==9 and v['after']==1 and v['refs']==['R1','R2','R3']
+    for bad in [dict(location='B03'),dict(limit=51),dict(scope='write'),dict(pick=10)]:
+        await call('kit',True,**bad)
+
+async def kit_small(call):
+    s=(await call('summary'))['summary']
+    assert s['pick']==3 and s['capacity']==6 and s['total']==30
+    assert (await call('kit',scope='picks',sku='R-2100'))['total']==1
+
 async def stock(call):
     s=await call('summary')
     assert s['summary']['buy']==44 and s['status']=='ready'
@@ -291,6 +309,8 @@ async def bom_variant(call):
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--kit'],kit)
+    await session(['--kit','--pick=3'],kit_small)
     await session(['--stock'],stock)
     await session(['--draft','--boards=10','--spare=5'],draft)
     await session(['--draft','--variant=v-port'],draft_plan)

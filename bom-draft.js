@@ -14,6 +14,12 @@ const BoardBomDraft=(()=>{
     const basisPoints=Number(i)*100+Number(d.padEnd(2,'0'));
     return {boards:Number(boards),spare:basisPoints/100,basisPoints};
   }
+  function quantity(perBoard,boards,basisPoints){
+    const net=perBoard*boards;
+    // Round the spare allowance once for each material group in this lot.
+    const spare=Math.floor((net*basisPoints+9999)/10000);
+    return {net,spare,total:net+spare};
+  }
   function build(inventory,options={}){
     const {project,expected,orphans,variant}=inventory;
     const batch=parameters(options);
@@ -58,9 +64,8 @@ const BoardBomDraft=(()=>{
         }
         continue;
       }
-      const perBoard=g.indices.length,net=perBoard*batch.boards;
-      // Integer basis points prevent binary rounding at exact piece boundaries.
-      const spare=Math.floor((net*batch.basisPoints+9999)/10000),total=net+spare;
+      const perBoard=g.indices.length;
+      const {net,spare,total}=quantity(perBoard,batch.boards,batch.basisPoints);
       const index=groups.length;
       for(const n of g.indices)records[n].group=index;
       groups.push({index,...g,perBoard,net,spare,total});
@@ -95,6 +100,6 @@ const BoardBomDraft=(()=>{
     }
     return {report,query};
   }
-  return {build,parameters,labels};
+  return {build,parameters,labels,quantity};
 })();
 if(typeof module!=='undefined')module.exports=BoardBomDraft;
