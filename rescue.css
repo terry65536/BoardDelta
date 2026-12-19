@@ -53,6 +53,7 @@
  #rsstats b{font-size:22px}
  #rsbar>div,#fxentry>div{width:100%}
  #rstools button,#fxentry button{flex:auto}
+ #rsbar #rstools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  #bm #gd #rstools button{padding-inline:8px;font-size:13px}
  #rslots>div,#rsgaps>div,#rslots>div:first-child,#rsgaps>div:first-child{padding:9px 4px;gap:3px;font-size:12px}
  #rsview small{font-size:12px}

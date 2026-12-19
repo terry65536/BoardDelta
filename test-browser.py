@@ -478,7 +478,11 @@ with sync_playwright() as pw:
         def save(tag):
             record=download('#rssave','boarddelta-reserves.json')
             book=download('#rsexcel','boarddelta-rescue.xlsx')
+            portable=download('#rsexport','boarddelta-replay.html')
+            assert b'boarddelta.replay/1' in portable
+            expect(el('#rsmsg')).to_contain_text('已核对复盘数据')
             if dest:
+                (dest/('replay-'+tag+'.html')).write_bytes(portable)
                 (dest/('rescue-'+tag+'.json')).write_bytes(record)
                 (dest/('rescue-'+tag+'.xlsx')).write_bytes(book)
             return record,book
@@ -494,7 +498,7 @@ with sync_playwright() as pw:
         if dest:el('#rsview').screenshot(path=dest/'rescue-pending.png')
         for value in ['-1','1.5','2']:
             el('#rsqty').fill(value)
-            assert all(el(s).is_disabled() for s in ['#rsload','#rssave','#rsexcel','#rsback','#rscompare','#rsline'])
+            assert all(el(s).is_disabled() for s in ['#rsload','#rssave','#rsexcel','#rsexport','#rsback','#rscompare','#rsline'])
             hit('#rsset')
             expect(el('#rsmsg')).to_contain_text('0 至 1')
             hit('#rsundo')

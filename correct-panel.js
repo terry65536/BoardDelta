@@ -4,12 +4,12 @@ function correctPanel($,esc,download){
   const signed=x=>x==null?'—':(x>0?'+':'')+fmt(x);
   let q=null,r=null,result=null,caps=new Map(),mode='keep',pos=0,list=[],dirty=false,sourceIndex=new Map();
   const perPage=4;
-  let core=null;
+  let core=null,proposal=null;
   const rescue=rescuePanel($,esc,download,()=>visible(false));
   function connect(){
     if(!core)core=api.compare(q,r,caps);
     result=core.report;
-    rescue.bind(core,r);
+    rescue.bind(core,r,proposal);
   }
   const put=(id,s)=>{$('#fx'+id).textContent=s};
   function visible(on){
@@ -24,12 +24,12 @@ function correctPanel($,esc,download){
     if(!on){$('#fxprev').disabled=pos===0;$('#fxnext').disabled=pos+perPage>=list.length}
   }
   function clear(){
-    rescue.clear();core=null;visible(false);q=r=result=null;caps=new Map();list=[];pos=0;sourceIndex.clear();error();lock(false);
+    rescue.clear();core=proposal=null;visible(false);q=r=result=null;caps=new Map();list=[];pos=0;sourceIndex.clear();error();lock(false);
     for(const id of ['intro','code','status','explain','keep','restore','lots','paths','impact','source','max','note','title','change','qty','range','route'])put(id,'');
     $('#fxcap').value='';$('#fxopen').disabled=true;
   }
   function prepare(plan,report){
-    clear();q=plan;r=report;
+    clear();proposal=plan;q=plan.q;r=report;
     const blocked=!!(r.summary.pending||r.summary.over);
     $('#fxopen').disabled=blocked;
     if(!blocked&&r.summary.hidden&&r.lots.some(t=>t.count<t.target))connect();

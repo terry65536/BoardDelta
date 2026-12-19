@@ -168,7 +168,7 @@ const BoardReplay=(()=>{
   function page(template,doc){
     const encoded=JSON.stringify(doc).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
     ok(size(encoded)<=max,'复盘数据超过 16 MiB');
-    return template.replace('@@REPLAY_INPUT@@',()=>encoded);
+    return template.replace('@@REPLAY_'+'INPUT@@',()=>encoded);
   }
   return {record,save,webSave,open,webOpen,parse,page};
 })();

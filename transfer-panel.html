@@ -42,7 +42,7 @@
                 <div id="rsview" hidden>
                   <div class="line" id="rsbar">
                     <div class="line"><button id="rsback">← 返回复核</button><h3>保产补料</h3><small id="rsid"></small></div>
-                    <div class="line" id="rstools"><input id="rsfile" type="file" accept=".json" hidden><button id="rsload">恢复复点</button><button id="rssave">保存复点</button><button id="rsexcel" class="ok">导出补料表</button></div>
+                    <div class="line" id="rstools"><input id="rsfile" type="file" accept=".json" hidden><button id="rsload">恢复复点</button><button id="rssave">保存复点</button><button id="rsexcel">导出补料表</button><button id="rsexport" class="ok">导出复盘页</button></div>
                   </div>
                   <div id="rsmsg" role="status" hidden></div>
                   <div id="rsstage" class="line" hidden><span id="rschange"></span><div class="line"><button id="rscancel">取消</button><button class="ok" id="rsuse">采用复点</button></div></div>
@@ -69,7 +69,7 @@
                         <div class="line" id="rspages" hidden><small id="rsrange"></small><div><button id="rsprev" aria-label="上一页">‹</button> <button id="rsnext" aria-label="下一页">›</button></div></div>
                       </div>
                     </div>
-                    <div id="rsfoot"><span id="rsnote"></span><small>保产方案从当前实点单独试算，不能与其他方案相加。未调拨或扣账。</small></div>
+                    <div id="rsfoot"><span id="rsnote"></span><small>保产方案从当前实点单独试算，不能与其他方案相加。未调拨或扣账。</small><small>离线复盘页包含板名、料号、库位、原行可用量和各批记录。请按内部资料保管。</small></div>
                   </div>
                 </div>
                 <div id="fxview" hidden>

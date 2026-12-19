@@ -1,28 +1,28 @@
 'use strict';
 function rescuePanel($,esc,download,back){
   const api=BoardRescue,fmt=n=>n==null?'—':n.toLocaleString('en-US'),size=3;
-  let core=null,r=null,run=null,checks=new Map(),dirty=false,busy=false,stage=null,generation=0,pos=0;
+  let proposal=null,core=null,r=null,run=null,checks=new Map(),dirty=false,busy=false,stage=null,generation=0,pos=0;
   const put=(id,s)=>$('#rs'+id).textContent=s;
   const message=(s='')=>{put('msg',s);$('#rsmsg').hidden=!s};
   function controls(){
     const lock=dirty||busy||!!stage;
-    for(const id of ['back','load','save','excel','line','compare'])$('#rs'+id).disabled=lock;
+    for(const id of ['back','load','save','excel','export','line','compare'])$('#rs'+id).disabled=lock;
     $('#rswork').inert=busy||!!stage;
     $('#rsstage').hidden=!stage;$('#rsset').disabled=$('#rsundo').hidden=!dirty;
     $('#rsprev').disabled=lock||pos===0;$('#rsnext').disabled=lock||pos+size>=(run?.report.steps.length||0);
   }
   function clear(){
-    generation++;core=r=run=stage=null;dirty=busy=false;pos=0;checks=new Map();
+    generation++;proposal=core=r=run=stage=null;dirty=busy=false;pos=0;checks=new Map();
     $('#rsjump').hidden=$('#rsentry').hidden=$('#rsview').hidden=true;
     for(const id of ['id','change','status','reason','stats','progress','line','math','max','gaps','lots','moves','steps','range','note'])put(id,'');
     $('#rsqty').value=$('#rsfile').value='';message();controls();
   }
-  function bind(next,observed){
+  function bind(next,observed,model){
     if(core===next)return;
     const reset=!!checks.size;
     clear();
     if(!api.eligible(next.report))return;
-    core=next;r=observed;
+    core=next;r=observed;proposal=model;
     $('#rsjump').hidden=$('#rsentry').hidden=false;
     if(reset)message('调出上限已变，请重新核实仓余。');
   }
@@ -101,6 +101,20 @@ function rescuePanel($,esc,download,back){
   $('#rssave').onclick=()=>{
     if(new Blob([JSON.stringify(run.archive,null,2)]).size>67108864){message('复点 JSON 超过 64 MiB，请分批核对。');return}
     download('boarddelta-reserves.json',run.archive);
+  };
+  $('#rsexport').onclick=async()=>{
+    if(!run||!proposal||dirty||busy||stage)return;
+    const id=generation;
+    busy=true;controls();message('正在独立重算原方案和保产结果…');
+    try{
+      const doc=await BoardReplay.webSave(proposal,run);if(id!==generation)return;
+      const html=BoardReplay.page(BoardReplayTemplate,doc),a=document.createElement('a');
+      a.download='boarddelta-replay.html';
+      a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      message('已核对复盘数据。下载的 HTML 可直接离线打开，包含库存和批次记录。');
+    }catch(e){if(id===generation)message(e.message)}
+    finally{if(id===generation){busy=false;controls()}}
   };
   $('#rsexcel').onclick=()=>{
     try{

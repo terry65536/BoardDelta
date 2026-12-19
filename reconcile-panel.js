@@ -51,7 +51,7 @@ function reconcilePanel($,esc,download,refresh,notify){
   }
   function calculate(prefer){
     r=api.check(plan,values).report;
-    correction.prepare(plan.q,r);
+    correction.prepare(plan,r);
     const s=r.summary;
     index=new Map(r.bins.map(t=>[t.line,t]));related=new Map();
     for(const t of r.rows){

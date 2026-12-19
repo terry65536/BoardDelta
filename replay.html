@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>板差 · 保产复盘</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M3 22h8l11-11h11M12 3v8m12 22v-9"/><circle cx="12" cy="13" r="2"/><circle cx="24" cy="22" r="2"/></svg><b>板差</b><span>保产复盘</span></div>
+  <div class="tools"><input id="file" type="file" hidden accept=".json,.html"><button id="load">载入复盘</button><button id="json" disabled>保存 JSON</button><button id="excel" disabled>导出补料表</button></div>
+</div></header>
+<main class="wrap">
+  <div id="alert" role="alert" hidden></div>
+  <section id="empty"><h1 id="loading">正在重新计算…</h1><p>只在本机读取复盘 HTML 或 JSON。原始工程文件无需复制到这台设备。</p><button id="start">选择复盘文件</button></section>
+  <div id="case" hidden>
+    <div class="intro"><div><small id="source"></small><h1 id="headline"></h1></div><span id="seal">已重算 · 结果相符</span></div>
+    <div class="story">
+      <div class="reference"><h2>数量对照</h2><div id="reference"></div></div>
+      <div class="fork"><h2>从同一次实点出发</h2><div id="options"></div></div>
+    </div>
+    <div id="summary"></div>
+    <div class="work">
+      <section class="primary"><div class="heading"><h2>批次可配板数</h2><small>选一批查看原因</small></div>
+        <div class="lot labels"><span>批次</span><span>原实领</span><span>原试算</span><span>实点</span><span>恢复</span><span>保产</span></div>
+        <div id="lots" role="group" aria-label="选择批次"></div><p class="key">“恢复”只要求达到原试算板数。“保产”还须保住该批当前可配数。未得出方案时显示横线。</p>
+      </section>
+      <section class="focus"><div class="heading"><h2 id="who"></h2><button id="drill">看本批明细 ↓</button></div><div id="detail"></div></section>
+    </div>
+    <section id="ledger">
+      <div class="heading"><h2>逐行核对</h2><small id="range"></small></div>
+      <div id="filters">
+        <select id="scope" aria-label="查看范围"><option value="differences">实点差异</option><option value="remaining">保产后预计差异</option><option value="steps">试算步骤</option><option value="stock">本次仓余</option><option value="sources">调出上限</option><option value="rows">全部实点</option></select>
+        <select id="lot" aria-label="筛选批次"></select>
+        <input id="find" type="search" placeholder="查料号、库位或 L 原行" aria-label="查料号、库位或原行">
+        <button id="clear">重置</button>
+      </div>
+      <div id="list"></div><div id="pages"><button id="prev">上一页</button><button id="next">下一页</button></div>
+    </section>
+    <footer><span id="proof"></span><span>校验只用于发现记录变化，不能确认来源身份或交接事实。全部试算均未扣账。</span></footer>
+  </div>
+</main>
+<script id="boarddelta-replay" type="application/json">@@REPLAY_INPUT@@</script>
+<script>
+/*ENGINE*/
+/*READER*/
+</script>
+</body></html>
