@@ -15,7 +15,7 @@ function load(args){
     if(a.startsWith('--variant=')){
       if(variant!==null||!a.slice(10).trim())throw Error('请仅指定一个装配变体 UUID');
       variant=a.slice(10);
-     }else if(a.startsWith('--sheet=')){
+    }else if(a.startsWith('--sheet=')){
       if(sheet!==undefined||!a.slice(8).trim())throw Error('请仅指定一个有效工作表');
       sheet=a.slice(8);
     }else if(a.startsWith('--header=')){

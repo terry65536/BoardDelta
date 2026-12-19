@@ -83,7 +83,7 @@ const BoardWorkbook=(()=>{
     return {value};
   }
   function sheetData(file,name,body,shared,styles){
-    const rows=[],merges=[];
+    const rows=[],merges=[],ranges=[];
     let row=null,c=null,last=0,previous=-1,width=0,used=0,chars=0,seen=false;
     xml(body,'worksheet',(k,a,p)=>{
       if(k==='sheetData'){ok(!seen&&p==='worksheet');seen=true}
@@ -98,7 +98,14 @@ const BoardWorkbook=(()=>{
         ok(line===last&&i>previous,'单元格重复或顺序异常');
         previous=i;
         c={i,t:a.t||'n',style:+(a.s||0),v:'',inline:'',formula:false};
-      }else if(k==='f'&&c)c.formula=true;
+      }else if(k==='f'&&c){
+        c.formula=true;
+        if(a.ref&&a.ref.includes(':')){
+          const ends=a.ref.split(':');
+          ok(ends.length===2&&ranges.length<20000,'公式引用范围异常');
+          ranges.push([coord(ends[0]),coord(ends[1]),a.ref]);
+        }
+      }
       else if(k==='mergeCell'){
         ok(merges.length<20000,'合并区域过多');
         const range=a.ref?.split(':');
@@ -150,7 +157,13 @@ const BoardWorkbook=(()=>{
       const headers=Array.from({length:width},(_,i)=>head.cells[i]??'');
       function validate(map){
         const indices=Object.values(map).filter(i=>i>=0);
+        for(const [[left,top],[right,bottom],addr] of ranges){
+          ok(left<=right&&top<=bottom,'公式引用范围无效');
+          if(bottom>=line&&indices.some(i=>i>=left&&i<=right))
+            throw Error(name+'!'+addr+' 含跨格公式，请核实后改用纯文本值');
+        }
         for(const [[left,top],[right,bottom],addr] of merges){
+          ok(left<=right&&top<=bottom,'合并区域无效');
           if(bottom>=line&&indices.some(i=>i>=left&&i<=right))
             throw Error(name+'!'+addr+' 参与核对的区域含合并单元格，请先拆分并核实每行取值');
         }

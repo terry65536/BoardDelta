@@ -17,17 +17,90 @@ function bomPanel($,esc,download){
     $('#bmsg').hidden=!s;$('#bmsg').className=error?'berr':'';$('#bmsg').textContent=s;$('#bresult').hidden=true;
     for(const id of ['bsummary','bitems','bhero','bdiff','brow','bwarn','bnotes','brange'])$('#'+id).innerHTML='';
   }
-  function chooseMap(){
-    columns=null;editMap={...parsed.auto};
+  let book=null,sheet=null;
+  function hideBook(){
+    book=sheet=null;$('#bx').hidden=true;$('#bxpreview').hidden=true;$('#bxpreview').open=false;
+    $('#bxsheet').innerHTML=$('#bxrows').innerHTML=$('#bxline').value=$('#bxinfo').textContent='';
+  }
+  function dropTable(){
+    parsed=columns=editMap=null;$('#bmap').hidden=true;$('#bmap').open=false;$('#bmapBody').innerHTML='';
+    $('#bplan').disabled=true;
+  }
+  function useHeader(restored=null){
+    if(!sheet)return;
+    dropTable();clear();
+    try{
+      const line=Number($('#bxline').value);
+      parsed=sheet.select(line);
+      $('#bxinfo').textContent=(sheet.header===line?'识别到表头':'手动表头')+' · 第 '+line+' 行　/　'+parsed.rows.length+' 条数据';
+      $('#bxpreview').open=false;$('#bxapply').disabled=true;
+      chooseMap(restored);$('#bplan').disabled=!project?.plans.length;compareNow();
+    }catch(e){
+      $('#bxpreview').open=true;$('#bxinfo').textContent='请核对行号';clear(e.message,true);
+    }
+  }
+  async function readSheet(line,restored){
+    const n=++generation,key=$('#bxsheet').value;
+    sheet=null;dropTable();clear();
+    $('#bxrows').innerHTML=$('#bxline').value='';
+    $('#bxline').disabled=$('#bxapply').disabled=$('#bxpreview').hidden=true;
+    $('#bxinfo').textContent=book.names.length+' 张可见工作表';
+    if(!key){clear('请选择要核对的工作表。每次只核对一张表。');return}
+    clear('正在读取工作表…');
+    try{
+      const ready=await book.sheet(key);
+      if(n!==generation)return;
+      sheet=ready;
+      $('#bxrows').innerHTML=sheet.preview.map(({line,preview,candidate})=>
+        '<button data-bx="'+line+'" title="'+esc(short(preview,180))+'"><b>'+line+(candidate?' • 表头':'')+'</b><span>'+esc(preview)+'</span></button>').join('');
+      $('#bxpreview').hidden=$('#bxline').disabled=false;
+      $('#bxline').value=String(line||sheet.header||'');
+      if($('#bxline').value)useHeader(restored);
+      else{
+        $('#bxpreview').open=true;$('#bxinfo').textContent='待指定表头行';
+        clear('未能确定唯一表头，请在预览中点选表头，或填入原表行号。');
+      }
+    }catch(e){if(n===generation)clear(e.message,true)}
+  }
+  function showBook(file,loaded,selected,line,restored){
+    bomFile=file;book=loaded;
+    $('#bfileName').textContent=file.name;$('#bx').hidden=false;
+    $('#bxsheet').innerHTML='<option value="">请选择工作表</option>'+book.names.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('');
+    $('#bxsheet').value=book.names.includes(selected)?selected:book.names.length===1?book.names[0]:'';
+    return readSheet(line,restored);
+  }
+  $('#bxsheet').onchange=()=>readSheet();
+  $('#bxline').oninput=()=>{
+    dropTable();$('#bxinfo').textContent='待应用表头行';$('#bxapply').disabled=false;clear('表头行已更改，请点“应用”。');
+  };
+  $('#bxline').onkeydown=e=>{if(e.key==='Enter')useHeader()};
+  $('#bxapply').onclick=()=>useHeader();
+  $('#bxrows').onclick=e=>{
+    const row=e.target.closest('[data-bx]');
+    if(row){$('#bxline').value=row.dataset.bx;useHeader()}
+  };
+  async function workbookDemo(){
+    const n=++generation;
+    clear('正在读取示例工作簿…');
+    try{
+      const name='Orbit.xlsx',data=Uint8Array.from(atob(BoardXlsxSample),c=>c.charCodeAt(0));
+      const ready=await BoardWorkbook.open(name,data);
+      if(n!==generation)return;
+      setProject(BoardBomCases.sample().files);
+      return showBook({name},ready,'试产复核');
+    }catch(e){if(n===generation)clear(e.message,true)}
+  }
+  function chooseMap(restored=null){
+    columns=restored;editMap={...(restored??parsed.auto)};
     $('#bmap').hidden=false;
     $('#bmapTitle').textContent='列映射 · '+parsed.headers.length+' 列';
     $('#bmapBody').innerHTML=Object.entries(names).map(([k,label])=>'<label>'+label+
       '<select aria-label="映射'+label+'" data-bcol="'+k+'"><option value="-1">不使用</option>'+
-      parsed.headers.map((s,j)=>'<option value="'+j+'"'+(editMap[k]===j?' selected':'')+'>'+(j+1)+' · '+esc(short(s||'空表头',36))+'</option>').join('')+
+      parsed.headers.map((s,j)=>'<option value="'+j+'"'+(editMap[k]===j?' selected':'')+'>'+(parsed.sheet?BoardWorkbook.column(j):j+1)+' · '+esc(short(s||'空表头',36))+'</option>').join('')+
       '</select></label>').join('');
   }
   function reset(){
-    generation++;folder=upload=borrowed=null;clear();project=parsed=columns=editMap=bomFile=null;manual=[[],[],[],[]];
+    generation++;hideBook();folder=upload=borrowed=null;clear();project=parsed=columns=editMap=bomFile=null;manual=[[],[],[],[]];
     for(const id of [...inputs,'bfolder','btable'])$('#'+id).value='';
     $('#bcase').value='blank';$('#bmanual').open=$('#bmap').open=false;$('#bmap').hidden=true;$('#bmapBody').innerHTML='';
     $('#bplan').innerHTML='<option value="">基础设计</option>';$('#bplan').value='';$('#bplan').disabled=true;
@@ -99,7 +172,7 @@ function bomPanel($,esc,download){
     const {item:t,project:ps,records}=active,e=ps.length===1?ps[0]:null,r=records[rowIndex],mode=report.variant?.title||'基础设计';
     const origin=e?.source,key=report.source.columns.sku>=0&&(r?.values.sku||!r?.values.mpn)?'sku':'mpn';
     const source=origin?esc(origin.file)+' · L'+origin.line:ps.length?'同名位号 '+ps.length+' 条':'未配对';
-    const dest=r?esc(report.source.file)+' · '+rowNo(r):'表中无此位号';
+    const dest=r?esc(report.source.file)+(report.source.sheet?' / '+esc(report.source.sheet):'')+' · '+rowNo(r):'表中无此位号';
     const linked=(k,s)=>'<button data-bline="'+k+'">'+esc(s)+'</button>';
     const v=x=>out(x??'—');
     $('#bhero').innerHTML='<div class="line"><div><strong>'+out(t.ref||'无有效位号')+'</strong>　'+esc(mode)+'</div>'+badge(t)+'</div>'+
@@ -112,7 +185,7 @@ function bomPanel($,esc,download){
         const showPackage=k==='pkg'&&e?.footprint?.title&&r?.values.pkg!==f?.value;
         return '<div class="bg'+(changed?' bchanged':'')+'"><span>'+names[k]+'</span><div><b>'+v(showPackage?e.footprint.title:f?.value)+'</b>'+
           (f?'<small>'+linked(k,f.source+' · L'+f.line)+(showPackage?'　'+linked('pkgTitle','名称 L'+e.footprint.line):'')+'</small>':'')+'</div><div><b>'+v(r?.values[k])+'</b>'+
-          (r?'<small>'+linked('table',rowNo(r)+' · '+short(report.source.headers[report.source.columns[k]],26))+'</small>':'')+'</div></div>';
+          (r?'<small>'+linked('table',(r.addresses?.[k]||rowNo(r))+' · '+short(report.source.headers[report.source.columns[k]],26))+'</small>':'')+'</div></div>';
       }).join('');
     const warnings=[...t.alerts,...(r?.warnings||[])];
     if(t.mentions>1&&t.discrepancies.length)warnings.push('字段异常行　'+t.discrepancies.slice(0,10).map(d=>rowNo(report.lines[d.index])).join('、'));
@@ -126,6 +199,7 @@ function bomPanel($,esc,download){
   }
   function init(mode){
     reset();if(mode==='blank')return;
+    if(mode==='xlsx'){$('#bcase').value=mode;return workbookDemo()}
     const s=BoardBomCases.sample(mode);$('#bcase').value=mode;
     setProject(s.files,s.variant);setTable(s.table);compareNow();
   }
@@ -148,7 +222,9 @@ function bomPanel($,esc,download){
   let folder=null,upload=null,borrowed=null;
   async function refresh(retainPlan=false){
     const plan=retainPlan&&project?($('#bplan').value===''?null:project.plans[Number($('#bplan').value)]?.uuid):borrowed?.variant;
-    const n=++generation;
+    const n=++generation,selected=upload&&bomFile===upload?$('#bxsheet').value:null;
+    const line=selected?Number($('#bxline').value):null,restored=selected&&line===parsed?.header?columns:null;
+    hideBook();
     clear('正在读取本地文件…');project=bomFile=editMap=columns=parsed=null;
     $('#bmap').hidden=true;$('#bplan').disabled=true;
     $('#bfileName').textContent=upload?upload.name:'选择单板物料表';
@@ -157,9 +233,13 @@ function bomPanel($,esc,download){
     try{
       if(upload&&upload.size>8388608)throw Error('BOM 最多 8 MiB');
       const ready=manual[0].length&&manual[1].length;
-      const [raw,table]=await Promise.all([folder?folderFiles(folder):borrowed?borrowed.files:ready?readFiles(manual.flat()):null,upload?.text()]);
+      const excel=upload&&/\.xlsx$/i.test(upload.name);
+      const chosen=upload;
+      const reading=excel?chosen.arrayBuffer().then(b=>BoardWorkbook.open(chosen.name,b)):chosen?.text();
+      const [raw,table]=await Promise.all([folder?folderFiles(folder):borrowed?borrowed.files:ready?readFiles(manual.flat()):null,reading]);
       if(n!==generation)return;
       if(raw)setProject(raw,plan);
+      if(excel)return showBook(upload,table,selected,line,restored);
       if(table!==undefined)setTable({name:upload.name,raw:table});
       compareNow();
     }catch(e){if(n===generation)clear('无法核对　'+e.message,true)}
@@ -206,7 +286,11 @@ function bomPanel($,esc,download){
     let src;
     if(k==='table'){
       const r=active.records[rowIndex];
-      src={file:bomFile.name,line:r.line,body:bomFile.raw.replace(/\r\n?/g,'\n').split('\n').slice(r.line-1,r.end).join('\n')};
+      if(parsed.sheet){
+        const row=parsed.rows[r.index];
+        const body=parsed.headers.map((h,i)=>row.cells[i]||h?BoardWorkbook.column(i)+r.line+'   '+(h||'未命名列')+'   '+(row.cells[i]||'—'):'').filter(Boolean).join('\n');
+        src={file:bomFile.name+' / '+parsed.sheet,line:r.line,body};
+      }else src={file:bomFile.name,line:r.line,body:bomFile.raw.replace(/\r\n?/g,'\n').split('\n').slice(r.line-1,r.end).join('\n')};
     }else src=audit.lineAt(active.item.index,k);
     $('#borigin').textContent=src.file+' · L'+src.line;$('#bsrc').textContent=short(src.body,20000);
     $('#braw').hidden=false;$('#braw').scrollIntoView({block:'nearest'});
@@ -222,7 +306,7 @@ function bomPanel($,esc,download){
       const ev=audit.evidence(t.index),e=ev.project.length===1?ev.project[0]:null;
       const f=e?.source;
       const rowRecords=ev.records.map(line=>'<p><b>'+rowNo(line)+'</b>　'+esc(short(line.values.ref,110))+'　用量 '+brief(line.values.qty)+' · '+line.unique+' 个位号　'+
-        r.source.selectedFields.map(k=>names[k]+' '+brief(line.values[k])).join('　')+' '+esc(short(line.warnings.join('、'),320))+'</p>').join('');
+        r.source.selectedFields.map(k=>names[k]+(line.addresses?' ('+line.addresses[k]+')':'')+' '+brief(line.values[k])).join('　')+' '+esc(short(line.warnings.join('、'),320))+'</p>').join('');
       const source=e?'<p>工程　'+(f?esc(f.file)+' L'+f.line:'无原理图元件')+'　'+r.source.selectedFields.map(k=>{
         const d=e.fields[k];return names[k]+' '+brief(k==='pkg'&&e.footprint?e.footprint.title:d?.value)+(d?' (L'+d.line+')':'');
       }).join('　')+'</p>':'<p>没有唯一的工程匹配项</p>';
@@ -230,7 +314,7 @@ function bomPanel($,esc,download){
     }).join('');
     const css='body{max-width:940px;margin:25px auto;padding:0 15px;font:14px/1.6 system-ui;overflow-wrap:anywhere;color:#153447}article{break-inside:avoid;border-top:1px solid #bfd2d7;padding:12px 0}h1,h2{color:#006659}h2{margin:0;font-size:18px}p{margin:5px 0}article>b{color:#943609}';
     const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>物料表复核单</title><style>'+css+'</style><body><h1>单板物料表复核单</h1>'+
-      '<b>'+esc(r.board.title)+' · '+esc(r.variant?.title||'基础设计')+' · '+esc(r.source.file)+'　'+(r.status==='match'?'所查字段一致':'需要复核')+'</b>'+
+      '<b>'+esc(r.board.title)+' · '+esc(r.variant?.title||'基础设计')+' · '+esc(r.source.file)+(r.source.sheet?' / '+esc(r.source.sheet)+' · 表头第 '+r.source.header+' 行':'')+'　'+(r.status==='match'?'所查字段一致':'需要复核')+'</b>'+
       '<p>'+s.rows+' 行 · '+s.unique+' 个表内位号 · '+s.review+' 条待查 · '+s.quantityRows+' 行数量异常</p>'+
       '<p>核对字段　'+r.source.selectedFields.map(k=>names[k]).join('、')+'。仅核对单板用量和已映射字段，未判定实际贴装或采购数量。长字段仅预览，完整内容见 JSON。</p>'+
       r.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+cards+'</body></html>';

@@ -199,6 +199,15 @@ async def bom(call):
     for bad in [dict(path='other'),dict(limit=51),dict(index=200),dict(index=0,ref='C1'),dict(scope='rows',ref='C1')]:
         await call('bom',True,**bad)
 
+async def bom_workbook(call):
+    s=await call('summary')
+    assert s['source']['sheet']=='试产复核' and s['source']['header']==5
+    assert s['summary']['review']==7
+    assert (await call('bom',scope='rows',offset=2,limit=1))['items'][0]['addresses']['qty']=='C9'
+    assert (await call('bom',index=0))['records'][0]['addresses']['sku']=='D6'
+    assert (await call('bom',scope='duplicate'))['items'][0]['lines']==[8,12]
+    await call('bom',True,sheet='已校正')
+
 async def bom_variant(call):
     assert (await call('summary'))['variant']['uuid']=='v-port'
     assert (await call('bom',scope='blocked'))['total']==2
@@ -209,6 +218,7 @@ async def main():
     global target
     print('Python MCP SDK',version('mcp'))
     await session(['--bom'],bom)
+    await session(['--bom',samples/'Orbit.xlsx','--sheet=试产复核','--header=5',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2'],bom_workbook)
     await session(['--bom',samples/'Orbit-clean.tsv','--variant=v-port',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2',samples/'Orbit.evar'],bom_variant)
     await session(['--variants'],variants)
     await session(['--variants',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2',samples/'Duplicate.evar'],collision)

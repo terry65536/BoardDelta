@@ -1,13 +1,24 @@
 <main id="bm">
   <div class="line btop"><h1>物料表核对</h1><div class="line">
-    <select id="bcase" aria-label="物料表示例"><option value="errors">示例 · 错料、漏项与数量</option><option value="clean">示例 · 一致的分组表</option><option value="plan">示例 · 核对便携版</option><option value="custom">示例 · 自定义列名</option><option value="blank">我的工程</option></select>
+    <select id="bcase" aria-label="物料表示例"><option value="errors">示例 · 错料、漏项与数量</option><option value="xlsx">示例 · Excel 多工作表</option><option value="clean">示例 · 一致的分组表</option><option value="plan">示例 · 核对便携版</option><option value="custom">示例 · 自定义列名</option><option value="blank">我的工程</option></select>
     <button id="bclear">清空文件</button>
   </div></div>
   <div id="bfiles">
     <label><input type="file" id="bfolder" webkitdirectory multiple><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11zM7 12h10m-10 3h6"/></svg><span>工程目录<b id="bprojectName"></b></span><i>选择</i></label>
-    <label><input type="file" id="btable" accept=".csv,.tsv"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11"/></svg><span>单板 CSV / TSV<b id="bfileName"></b></span><i>选择</i></label>
+    <label><input type="file" id="btable" accept=".xlsx,.csv,.tsv"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11"/></svg><span>单板 XLSX / CSV / TSV<b id="bfileName"></b></span><i>选择</i></label>
     <label class="bselect"><span>核对方案<select id="bplan" aria-label="核对方案"><option value="">基础设计</option></select></span></label>
   </div>
+  <section id="bx" hidden aria-label="Excel 工作簿">
+    <div class="bxbar">
+      <label>工作表<select id="bxsheet" aria-label="选择工作表"></select></label>
+      <div><label>表头行<input id="bxline" aria-label="表头行号" type="number" inputmode="numeric" min="1" max="1048576"></label>
+        <button id="bxapply">应用</button></div>
+      <small id="bxinfo"></small>
+    </div>
+    <details id="bxpreview" hidden><summary>预览前 30 条非空行 · 点击设为表头</summary>
+      <div id="bxrows"></div>
+    </details>
+  </section>
   <div class="bopts">
     <details id="bmanual"><summary>逐项选择工程文件</summary><div class="binputs">
       <label>原理图 · 可多选<input id="bsch" type="file" accept=".esch2" multiple></label><label>PCB<input id="bpcb" type="file" accept=".epcb2"></label>
@@ -32,8 +43,8 @@
         <div id="bdiff"></div>
         <div id="bwarn"></div>
         <div id="brow"></div>
-        <div id="bproof" class="bpad line"><small>点行号查看原文</small><button id="bone">导出单项证据</button></div>
-        <div id="braw" hidden><div class="line"><b id="borigin"></b><button id="bclose">收起原文</button></div><pre id="bsrc" tabindex="0"></pre></div>
+        <div id="bproof" class="bpad line"><small>点行号或坐标查看来源</small><button id="bone">导出单项证据</button></div>
+        <div id="braw" hidden><div class="line"><b id="borigin"></b><button id="bclose">收起来源</button></div><pre id="bsrc" tabindex="0"></pre></div>
       </div>
     </div>
     <div class="line bend"><small>按每块板的位号核对。需核实项和未映射字段请另行检查。</small><div class="line"><button id="bjson">完整报告 JSON</button><button id="bprint" class="ok">导出复核单</button></div></div>

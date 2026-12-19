@@ -144,3 +144,27 @@ header small{display:block}
 #bm #bitems button{padding-inline:8px}
 #bitems .line{flex-wrap:wrap}
 }
+#bx{background:#eef8f6;border:1px solid #bfdfd9;border-radius:10px;color:#195e5c;padding:10px 15px;margin-top:12px;font-size:13px}
+.bxbar,.bxbar label,.bxbar>div{display:flex;gap:10px;min-width:0;align-items:center}
+.bxbar{flex-wrap:wrap;gap:9px 20px}
+.bxbar label{white-space:nowrap;font-weight:550;max-width:100%}
+#bm #bxsheet,#bm #bxline,#bm #bxapply{font-size:14px;color:#153c44;border:1px solid #bfded8;background:white;border-radius:6px;padding:5px 8px;height:34px;min-width:0}
+#bm #bxsheet{width:205px}
+#bm #bxline{width:90px}
+#bm #bxapply{color:white;background:#00685f;border-color:#00685f;padding:5px 14px}
+#bm #bxapply:disabled{color:#497071;background:transparent;border-color:#b4d5d2;opacity:.85}
+#bxpreview{margin-top:7px}
+#bxpreview summary{cursor:pointer}
+#bxinfo{color:#306969;font-size:13px}
+#bxrows{max-height:235px;overflow:auto;margin-top:6px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#bm #bxrows button{text-align:left;display:grid;grid-template-columns:80px minmax(0,1fr);width:100%;font-size:13px;color:var(--ink);padding:8px 12px}
+#bxrows b{color:#00665d}
+#bxrows span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#bm #bxrows button:hover{border-color:#008471;background:#f9fffe}
+@media(max-width:690px){
+#bx{padding:10px 12px}
+.bxbar>label{width:100%}
+#bm #bxsheet{flex:1;width:0}
+#bxinfo,#bxpreview summary{font-size:12px}
+#bm #bxrows button{grid-template-columns:56px minmax(0,1fr)}
+}

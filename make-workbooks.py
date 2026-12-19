@@ -106,3 +106,16 @@ make(wb,'长编号',clean)['D6']=1234567890123456
 make(wb,'错误值',clean)['D6']='#REF!'
 make(wb,'隐藏工作表',clean).sheet_state='hidden'
 save(wb,'Workbook-checks.xlsx',True)
+# A cached result in C8 belongs to an array anchored in A6, outside the mapping.
+wb=new()
+ws=make(wb,'跨格公式',clean)
+ws['A6']='=1'
+data=io.BytesIO()
+wb.save(data)
+with zipfile.ZipFile(data) as origin,zipfile.ZipFile(out/'Range-check.xlsx','x',zipfile.ZIP_DEFLATED) as dest:
+    for path in origin.namelist():
+        part=origin.read(path)
+        if path=='xl/worksheets/sheet1.xml':
+            assert b'<f>1</f>' in part
+            part=part.replace(b'<f>1</f>',b'<f t="array" ref="A6:C8">1</f>')
+        dest.writestr(path,part)
