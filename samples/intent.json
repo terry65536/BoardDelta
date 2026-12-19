@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "board": "bd-example-01",
+  "changes": [
+    [
+      "part",
+      [
+        "r",
+        "Value"
+      ],
+      "4.7k",
+      "10k"
+    ]
+  ]
+}
