@@ -15,6 +15,10 @@ test('UID pairing survives a rename, separates single-sided records and explains
   assert.deepEqual(c.left.fields.Value,{line:2,source:'DEVICE',value:'100nF'});
   assert.equal(c.left.fields.Footprint.nullLine,18);
   assert.equal(c.right.fields.Footprint.source,'ATTR');
+  assert.match(a.lineAt(0,'left','Footprint',true).body,/"value":null/);
+  assert.match(a.lineAt(0,'right','Value').body,/10nF/);
+  assert.throws(()=>a.lineAt(0,'left','__proto__'));
+  assert.throws(()=>a.lineAt(2,'right','Value'));
   assert.equal(u.right.ref,'U5');assert.deepEqual(u.diff,['Designator','Footprint']);
   assert.equal(a.query({ref:'U5'}).items[0].uid,'obj-105');
   assert.equal(a.query({index:1}).item,u);

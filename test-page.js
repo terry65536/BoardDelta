@@ -31,6 +31,11 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 const detail=()=>el('trace').innerHTML;
 (async()=>{
   await vm.runInContext('initialAudit',context);
+  assert.match(el('xlist').innerHTML,/C1/);assert.match(el('xmatrix').innerHTML,/100nF/);
+  el('xone').onclick();assert.equal(downloaded,'boarddelta-pair.json');
+  assert.deepEqual(JSON.parse(await blob.text()).item.diff,['Value','Supplier Part']);
+  el('xcase').onchange({target:{value:'partial'}});assert.match(el('xcoverage').textContent,/控制/);
+  el('goBoard').onclick();assert(el('xc').hidden);assert(!el('boardMain').hidden);
   assert(!el('footprints').hidden);assert.match(el('fpMembers').innerHTML,/IN4/);
   assert.match(el('fpFields').innerHTML,/焊盘宽度/);
   el('fpNext').onclick();assert.match(el('fpFields').innerHTML,/ELLIPSE/);

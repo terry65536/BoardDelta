@@ -1,0 +1,36 @@
+<main id="xc">
+  <div class="line xheading"><h1>原理图与 PCB 联查</h1><div class="line">
+    <select aria-label="联查案例" id="xcase">
+      <option value="drift">示例 · 选型与位号未同步</option><option value="clean">示例 · 图板一致</option>
+      <option value="partial">示例 · 缺少一页原理图</option><option value="duplicate">示例 · 跨页身份重复</option><option value="blank">我的工程</option>
+    </select><button id="xreset">清空文件</button>
+  </div></div>
+  <div id="xfiles">
+    <label><input type="file" accept=".esch2" multiple id="xsch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM7 11h3v-3h4v8h-4v-5M14 12h3"/></svg><span>原理图 · 可多选<b id="xschName"></b></span><i>选择</i></label>
+    <label><input type="file" accept=".epcb2" id="xpcb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 5V2m6 3V2M9 22v-3m6 3v-3M5 9H2m3 6H2m20-6h-3m3 6h-3M9 9h6v6H9z"/></svg><span>PCB · 单板<b id="xpcbName"></b></span><i>选择</i></label>
+    <label><input type="file" accept=".eprj3" id="xidx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V5h7l2 3h9v12zM7 12h10M7 16h6"/></svg><span>工程索引 · 可选<b id="xidxName"></b></span><i>选择</i></label>
+  </div>
+  <div id="xmsg" role="status" hidden></div>
+  <div id="xresult" hidden>
+    <div id="xtotals" aria-live="polite"></div>
+    <div id="xcoverage" hidden></div>
+    <div id="xdesk">
+      <div class="xcard xleft">
+        <div class="xbar"><h2>元件清单</h2><select aria-label="筛选联查状态" id="xscope"></select></div>
+        <div class="xfinder"><input id="xfind" aria-label="查找位号、页面或 ID" placeholder="搜索位号、页面或 ID" type="search" autocomplete="off"></div>
+        <div id="xlist"></div>
+        <div id="xpages" class="xbar"><small id="xrange"></small><div><button id="xback" aria-label="上一页">‹</button> <button id="xmore" aria-label="下一页">›</button></div></div>
+      </div>
+      <div class="xcard" id="xdetail">
+        <div id="xpair"></div>
+        <div id="xmatrix"></div>
+        <div id="xsource" hidden><div class="line"><strong id="xorigin"></strong><button id="xclose">收起原文</button></div><pre id="xraw" tabindex="0"></pre></div>
+        <div id="xaction" class="xbar"><small>点击行号查原文，DEVICE 表示器件库默认值</small><button id="xone">导出本项证据</button></div>
+      </div>
+    </div>
+    <details id="xinv"><summary>已读页面和核对范围</summary><div id="xsheets"></div></details>
+    <div class="xbar xend"><small>仅核对元件和选型字段，未检查走线、电气连通性或装配变体。</small>
+      <div class="line"><button id="xjson">完整报告 JSON</button><button class="ok" id="xsheet">导出复核单</button></div>
+    </div>
+  </div>
+</main>

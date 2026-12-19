@@ -107,7 +107,7 @@ const BoardCheck=(()=>{
       if(!skip&&text(ref)&&ref.includes('?'))item.alerts.push('待分配位号');
       items.push(item);
     }
-    return {name,uuid,title,items,ignored,notes,board:meta.board||null,schematic:meta.schematic||null};
+    return {name,uuid,title,items,ignored,notes,lines,board:meta.board||null,schematic:meta.schematic||null};
   }
   function scope(pcb,sheets,idx){
     const found=new Set(sheets.map(s=>s.uuid)),schemes=new Set(sheets.map(s=>s.schematic).filter(Boolean));
@@ -224,7 +224,16 @@ const BoardCheck=(()=>{
         index,ref,uid,kind,diff,alerts,sheet:left?.title??null,schematicRef:left?.ref??null,pcbRef:right?.ref??null}));
       return {status:report.status,complete:coverage.complete,total:list.length,items,offset,nextOffset:offset+items.length<list.length?offset+items.length:null};
     }
-    return {report,query};
+    // Source rows stay out of the exported report and are never exposed to MCP.
+    function lineAt(index,side,key,origin=false){
+      const row=rows[index],part=side==='left'?row?.left:side==='right'?row?.right:null;
+      need(part&&attrs.has(key),'不存在的元件或字段');
+      const field=part.fields[key],line=origin?field?.nullLine:field?.line;
+      const file=side==='left'?sheets.find(s=>s.uuid===part.uuid):pcb;
+      need(file&&line,'没有对应源行');
+      return {file:file.name,line,body:file.lines[line-1]};
+    }
+    return {report,query,lineAt};
   }
   return {analyze,fields};
 })();
