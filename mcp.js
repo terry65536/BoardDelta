@@ -3,6 +3,7 @@
 // Read once from explicit startup arguments. No client-supplied paths or writes.
 const service=require('./tools'),open=require('./open');
 function connect(args){
+  if(args[0]==='--correct')return service.correct(require('./correct-open')(args.slice(1)));
   if(args[0]==='--reconcile')return service.reconcile(require('./reconcile-open')(args.slice(1)));
   if(args[0]==='--transfer')return service.transfer(require('./transfer-open')(args.slice(1)));
   if(args[0]==='--dispatch')return service.dispatch(require('./dispatch-open')(args.slice(1)));
@@ -44,7 +45,7 @@ function connect(args){
   return service.create(open(args))
 }
 function start(args) {
-  const invoke=connect(args),available=args[0]==='--reconcile'?service.reconcileTools:args[0]==='--transfer'?service.transferTools:args[0]==='--dispatch'?service.dispatchTools:args[0]==='--queue'?service.queueTools:args[0]==='--handoff'?service.handoffTools:args[0]==='--recover'?service.recoverTools:args[0]==='--receipt'?service.receiptTools:args[0]==='--kit'?service.kitTools:args[0]==='--stock'?service.stockTools:args[0]==='--draft'?service.draftTools:args[0]==='--recheck'?service.recheckTools:args[0]==='--bom'?service.bomTools:args[0]==='--variants'?service.variantTools:args[0]==='--cross'?service.crossTools:service.tools;
+  const invoke=connect(args),available=args[0]==='--correct'?service.correctTools:args[0]==='--reconcile'?service.reconcileTools:args[0]==='--transfer'?service.transferTools:args[0]==='--dispatch'?service.dispatchTools:args[0]==='--queue'?service.queueTools:args[0]==='--handoff'?service.handoffTools:args[0]==='--recover'?service.recoverTools:args[0]==='--receipt'?service.receiptTools:args[0]==='--kit'?service.kitTools:args[0]==='--stock'?service.stockTools:args[0]==='--draft'?service.draftTools:args[0]==='--recheck'?service.recheckTools:args[0]==='--bom'?service.bomTools:args[0]==='--variants'?service.variantTools:args[0]==='--cross'?service.crossTools:service.tools;
   const versions=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
   let state='new';
   function handle(msg){

@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--reconcile':
+            if args[0]=='--correct':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_correct'}
+            elif args[0]=='--reconcile':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_reconcile'}
             elif args[0]=='--transfer':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_transfer'}
@@ -233,6 +235,29 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def correct_tradeoff(call):
+    m=await call('summary')
+    assert m['status']=='tradeoff' and m['summary']['keep']['missing']==1 and 'observations' not in m
+    assert (await call('correct'))['total']==0
+    t=(await call('correct',mode='restore',scope='steps',lot='B',line=7))['items'][0]
+    assert (t['from'],t['to'],t['qty'])==('D','B',1)
+    assert (await call('correct',mode='restore',scope='lots',lot='D'))['items'][0]['change']==-1
+    assert (await call('correct',scope='materials',sku='P-8812'))['items'][0]['missing']==1
+    assert (await call('correct',scope='observations',limit=3))['nextOffset']==3
+    await call('correct',True,mode='invalid')
+    await call('correct',True,scope='lots',sku='P-8812')
+    await call('correct',True,apply=True)
+
+async def correct_limited(call):
+    m=await call('summary')
+    assert m['status']=='infeasible'
+    assert (await call('correct',scope='sources'))['items'][0]['limit']==0
+    assert (await call('correct',mode='restore'))['items']==[]
+
+async def correct_spare(call):
+    assert (await call('summary'))['status']=='possible'
+    assert (await call('correct'))['items'][0]['from']=='A'
 
 async def reconcile_wrong(call):
     meta=await call('summary')
@@ -493,6 +518,9 @@ async def main():
         await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
     await session(['--transfer','--demo-balance','--strategy=capacity','--verified=A:L2:1','--verified=A:L7:1'],transfer_balance)
     protect=['--transfer','--demo-balance','--verified=A:L2:1','--verified=A:L7:1','--protect=B:1']
+    await session(['--correct','--case=wrong'],correct_tradeoff)
+    await session(['--correct','--case=wrong','--cap=D:L7:0'],correct_limited)
+    await session(['--correct','--case=spare'],correct_spare)
     await session(['--reconcile','--case=wrong'],reconcile_wrong)
     await session(['--reconcile','--case=match'],reconcile_match)
     await session(['--transfer','--demo-shelf'],shelf_pending)

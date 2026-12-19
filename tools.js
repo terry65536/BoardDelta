@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const correctTools=[
+  tool('boarddelta_summary','错批纠偏只读试算。keep 需同时保住各批现有和原试算板数，restore 仅要求各批达到原试算板数。tradeoff 表示恢复需牺牲至少一批现有板数。仅限合计抵消的库存行，未执行调剂。',{}),
+  tool('boarddelta_correct','查询两套独立试算，不能合并执行。steps 为预计步骤，lots 为各批变化，materials 为缺口，sources 为可调上限，observations 为原实点。未填或超可用时不出步骤。',{
+    mode:choices(['keep','restore'],'keep'),scope:choices(['steps','lots','materials','sources','observations'],'steps'),lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+];
+function correct(audit){
+  const {schema,status,planId,proposalId,board,summary}=audit.report;
+  return function invoke(name,args){
+    const t=correctTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,planId,proposalId,board,summary}:audit.query(args);
+  };
+}
 const reconcileTools=[
   tool('boarddelta_summary','调剂后独立实点与试算预期的只读对照。pending 为未填，over 为超可用，hidden 为合计相符但批次间差异抵消的库存行数。floorMiss 为未达保底批次。相符仅表示数量一致。',{}),
   tool('boarddelta_reconcile','attention 为需核对的行，rows 为所有实点，lots 为保底和板数，bins 为库存原行，hidden 为差异抵消，steps 为预计步骤。',{
@@ -299,4 +312,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
