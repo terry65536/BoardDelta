@@ -1,0 +1,15 @@
+{"type":"DOCHEAD"}||{"docType":"PCB","uuid":"bd-plane-01","client":"fixture"}|
+{"type":"COMPONENT","id":"pin0","ticket":1}||{"x":120,"y":230,"layerId":1,"angle":0,"attrs":{"Designator":"J1"}}|
+{"type":"PAD_NET","id":"[\"PAD_NET\",\"pin0\",\"1\",\"p0\"]","ticket":2}||{"padNet":"GND"}|
+{"type":"PAD_NET","id":"[\"PAD_NET\",\"pin0\",\"2\",\"p1\"]","ticket":3}||{"padNet":"VCC"}|
+{"type":"PAD_NET","id":"[\"PAD_NET\",\"pin0\",\"3\",\"p2\"]","ticket":4}||{"padNet":"3V3"}|
+{"type":"COMPONENT","id":"pin1","ticket":5}||{"x":860,"y":230,"layerId":1,"angle":0,"attrs":{"Designator":"J2"}}|
+{"type":"PAD_NET","id":"[\"PAD_NET\",\"pin1\",\"1\",\"p0\"]","ticket":6}||{"padNet":"GND"}|
+{"type":"PAD_NET","id":"[\"PAD_NET\",\"pin1\",\"2\",\"p1\"]","ticket":7}||{"padNet":"VCC"}|
+{"type":"PAD_NET","id":"[\"PAD_NET\",\"pin1\",\"3\",\"p2\"]","ticket":8}||{"padNet":"3V3"}|
+{"type":"POUR","id":"za","ticket":9}||{"locked":false,"keepIsland":false,"pourType":{"pourType":"SOLID","fineness":8},"path":[["R",40,460,900,400,0,0]],"order":0,"name":"地平面","width":0.2,"layerId":1,"netName":"GND"}|
+{"type":"POURED","id":"[\"POURED\",\"za\"]","ticket":10}||{"pourFill":[{"strokeWidth":0,"fill":true,"path":[[60,440,"L",920,440,920,80,60,80,60,440]],"id":"f-za"}]}|
+{"type":"POUR","id":"zb","ticket":11}||{"locked":false,"keepIsland":false,"pourType":{"pourType":"SOLID","fineness":8},"path":[["R",130,420,440,200,0,0]],"order":0,"name":"电源区","width":0.2,"layerId":2,"netName":"VCC"}|
+{"type":"POURED","id":"[\"POURED\",\"zb\"]","ticket":12}||{"pourFill":[{"strokeWidth":0,"fill":true,"path":[[150,400,"L",550,400,550,240,150,240,150,400]],"id":"f-zb"}]}|
+{"type":"POUR","id":"zc","ticket":13}||{"locked":false,"keepIsland":false,"pourType":{"pourType":"SOLID","fineness":8},"path":[["R",620,410,280,180,0,0]],"order":0,"name":"传感区","width":0.2,"layerId":1,"netName":"3V3"}|
+{"type":"POURED","id":"[\"POURED\",\"zc\"]","ticket":14}||{"pourFill":[{"strokeWidth":0,"fill":true,"path":[[640,390,"L",880,390,880,250,640,250,640,390]],"id":"f-zc"}]}|

@@ -16,7 +16,7 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout','boarddelta_routes'}
+            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout','boarddelta_routes','boarddelta_pours'}
             assert all(t.annotations.readOnlyHint and not t.annotations.openWorldHint for t in tools)
             async def call(tool,fail=False,**data):
                 reply=await client.call_tool('boarddelta_'+tool,arguments=data)
@@ -104,12 +104,31 @@ async def segmented(call):
     assert (await call('routes'))['total']==0
     assert (await call('routes',scope='all'))['total']==20
 
+async def pours(call):
+    r=await call('summary')
+    assert r['pours']['changed']==3 and r['pours']['both']==1
+    page=await call('pours',limit=1)
+    assert page['nextOffset']==1 and page['items'][0]['id']=='za'
+    assert (await call('pours',net='VCC'))['items'][0]['fillDiff']['path']=='/pourFill/0/path/0/3'
+    assert (await call('pours',scope='fill'))['total']==2
+    assert (await call('pours',scope='definition'))['total']==2
+    assert (await call('pours',id='zc'))['items'][0]['kind']=='both'
+    for params in [dict(scope='fake'),dict(id=' '),dict(limit=51),dict(path='other')]:
+        await call('pours',True,**params)
+
+async def orphan(call):
+    assert (await call('summary'))['pours']['orphans']==1
+    assert (await call('pours',scope='orphan'))['items'][0]['id']=='za'
+    assert (await call('pours',scope='all'))['total']==3
+
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
     await session(['--demo'],demo)
     await session(['--layout'],placement)
     await session(['--routes'],routes)
+    await session(['--pours'],pours)
+    await session([samples/'zones.epcb2',samples/'orphan.epcb2'],orphan)
     await session([samples/'traces.epcb2',samples/'split.epcb2'],segmented)
     await session([samples/'origin.epcb2',samples/'drift.epcb2'],anchored)
     with tempfile.TemporaryDirectory(dir=BASE) as tmp:
