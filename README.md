@@ -1,6 +1,63 @@
-# 板差 BoardDelta 0.9
+# 板差 BoardDelta 0.10
 
-双击 **板差-装配变体.html** 即可离线使用。默认打开装配变体核对。顶部还可切换到“图板联查”核对基础元件，或用“PCB 改版”比较两版 PCB。工具只读处理本地文件，不修改工程、安装插件或连接外部服务。
+双击 **板差-物料表核对.html** 即可离线使用。默认打开 BOM 核对。另有装配变体、图板联查和 PCB 改版三个模式。文件在本机只读处理，不修改原件，不安装插件，不连接外部服务。
+
+## 一分钟核对物料表
+
+默认示例 Orbit 是一块虚构的单板。7 行表格中列了 8 个不同位号。点击顶部统计筛选问题，再点击位号查看对应的工程记录和表格原文。源行预览最多显示 20,000 个字符。
+
+| 选择 | 观察结果 | 如何定位 |
+| --- | --- | --- |
+| C1 | 工程是 C-0421、100nF，表格是 C-0410、10nF | 点击字段下的两侧行号，分别查原理图器件定义与 CSV 第 2 行 |
+| D1 | 已配对元件在表中缺失 | 先查版本和排除设置 |
+| R8 | 表中出现，工程未找到 | 只在页面范围已核实时才归入“仅物料表” |
+| J1 | 同一位号同时在第 3、7 行 | 用表内分组处的左右箭头逐行核实 |
+| R1、R2、R3 | 第 4 行填了 2 件，列出 3 个位号 | 点“数量异常行”。1 行涉及 3 个位号，待查项按位号计数 |
+
+“完整报告 JSON”包含位号索引、映射后的行值、工程字段和来源。每个 items 条目用 lines 关联表行索引，用 candidates 关联 definitions 的 baseIndex。“导出单项证据”保存当前位号的全部相关表行和工程候选。“导出复核单”生成可离线打印的无脚本 HTML，保留所有待查项，不受筛选和分页影响，长字段仅预览。报告包含型号、工程标识与表内字段，请按工程保密要求保存。
+
+## 用自己的 BOM 和工程
+
+1. 选择一个单板工程根目录和对应的 CSV 或 TSV，顺序不限。目录内需有 .eprj3 索引、一块 PCB 及同一原理图的全部页面。也可以点“逐项选择工程文件”，一次多选 .esch2 原理图页，分别选择 .epcb2、.eprj3 和可选的 .evar。改用另一工程前点“清空文件”。第一次选择本机文件会清除示例输入。
+2. 表格请用 UTF-8 保存，首条非空行须为表头。支持逗号、分号和制表符，支持双引号、连续双引号和引号内换行。逗号分隔的 CSV 里，多位号单元格如 "R1,R2,R3" 请保留引号。支持 R01-R03、C2~4、中文顿号及空格等分组写法。降序、跨字母前缀或补零不明确的范围交由人工核实。
+3. 点“调整列映射”检查实际参与比较的列。需位号、每块板的数量，以及供应商料号或制造商料号至少一种。标称值、封装、不贴装标记可选。内置“自定义列名”示例应将位置、片数、仓库编号依次映射为位号、数量、供应商料号。若原文件为 Excel 工作簿，请先导出单张 UTF-8 文本表。本版不读取工作簿、金额、采购批量或多块板的合计。
+4. 默认核对基础设计。载入 .evar 后可切换到明确指定的方案。也可在装配变体页选中单一方案，点“核对此方案 BOM”，再选择物料表。此动作会替换 BOM 页当前输入。不确定的替换保留复核提示，不回填基础料号。切换表格时保留当前工程的方案。
+5. 列名会做大小写等常见格式处理，料号、标称值及位号去除首尾空白后按文本精确核对，保留前导零。封装可匹配工程 ID 或同页唯一的封装标题。字段下的“名称”行号可以查标题来源。型号近似、单位换算、供应商替代关系均不自动推断。
+6. 数量仅对照单行所列的去重位号数。重复位号单独标示，并逐行核对料号。明确的 Add into BOM 排除项若出现在表中则提示复核。不贴装标记、身份不清、缺页、缺少替换器件定义等情况不会直接判为通过。未记录加入 BOM 标记时按已配对元件核对。实际装配和采购仍需结合原厂工具确认。
+
+物料表最多 8 MiB、50,000 个数据行、128 列、120 万个单元格，每行最多展开 10,000 个位号，累计最多 100,000 次引用。工程文件单份最多 32 MiB，合计 64 MiB，原理图最多 256 页。未映射的列不进入比较。无有效位号的数据行会单独提示。HTML 复核单仅作阅读和打印，核对前请保留原始工程和物料表。
+
+### 本地命令与只读接口
+
+在源码目录运行。前两条示例分别返回 1 和 0，第三条用自定义列名返回 0，第四条按指定装配方案复核。最后一条仅打印配置。
+
+    node cli.js --bom
+    node cli.js --bom samples/Orbit-clean.tsv samples/Orbit.eprj3 samples/Aligned.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2
+    node cli.js --bom samples/Manual.csv "--map=ref=1,qty=2,sku=3" samples/Orbit.eprj3 samples/Aligned.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2
+    node cli.js --bom samples/Orbit-clean.tsv --variant=v-port samples/Orbit.eprj3 samples/Aligned.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2 samples/Orbit.evar
+    node config.js --bom
+
+对本机工程可用 node cli.js --bom "单板.csv" "工程目录"。选择变体时在表格路径后加 --variant=精确UUID，目录内须有对应的 .evar 文件。命令行 --map 的列号从 1 开始，0 表示不用，支持 ref、qty、sku、mpn、value、pkg、dnp。JSON 中保存的列索引从 0 开始，−1 表示未映射。退出码 0 表示核对范围完整且所查字段一致，1 表示需复核，2 表示输入无效。
+
+将 cli.js 换为 mcp.js 可通过本地标准输入输出使用只读 MCP。启动时锁定本次工程和表格，查询参数不能指定文件路径。以下查询以默认示例为准。
+
+| 工具 | 参数 | 内容 |
+| --- | --- | --- |
+| boarddelta_summary | {} | 表头映射、工程范围、方案及各类数量 |
+| boarddelta_bom | {"scope":"review"} | 分页查待复核位号 |
+| boarddelta_bom | {"scope":"all","ref":"J1"} | 按精确位号查重复行号 |
+| boarddelta_bom | {"index":0} | 取单项工程和表格证据 |
+| boarddelta_bom | {"scope":"rows","offset":2,"limit":1} | 第三条数据记录，保留物理行号 |
+
+其他 scope 可取 part、missing、extra、duplicate、quantity、blocked、excluded、ok。数量异常行数独立统计，位号主分类优先列出重复、缺项等问题。offset 从 0 起，limit 默认 12、最多 50。
+
+### 样板验证边界
+
+官方格式样板没有附真实 BOM。随包 samples/Reference-test.csv 是按这份样板的器件字段手工编制的测试对照表。三行分组可核对 12 个位号。仅在内存中把电阻组的供应商料号改错，准确列出 R1 至 R6。按 Variant1 核对时，R1 和 R2 的替换器件定义缺失，保留复核，其余 10 个位号匹配。未在真实 EDA 客户端核验导出结果。
+
+## 装配变体模式
+
+点击顶部“装配变体”可单独查看 .evar 中写入的覆盖记录。
 
 ## 先看一个容易漏掉的替换
 
@@ -289,7 +346,7 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
 
 ### 两个布局案例
 
-打开 **板差-装配变体.html**，点“PCB 改版”。页面可离线使用，无需登录或安装。示例为合成日志，位置图仅标记元件原点和方向。
+打开 **板差-物料表核对.html**，点“PCB 改版”。页面可离线使用，无需登录或安装。示例为合成日志，位置图仅标记元件原点和方向。
 
 1. 切到「布局　网络没变，元件动了」。20 个元件的引脚分组都没有变化。J1 的 X 增加 80 mil，Y 增加 60 mil，直线位移为 2.54 mm。U1 转了 90°，R2 从顶层换到底层。预期清单只允许 U1 转向，另两项需复核。点图中的圆点、下方位号或变更表中的布局行，可查旧值、新值和行号。
 2. 切换到「整板平移后找偏移」。指定 C1 为参考，勾选「扣除参考平移」。20 个元件中只有 J1 还有相对偏移，点「定位」可见 X 方向多出 30 mil，即 0.762 mm。取消勾选可恢复 20 项绝对移动。参考选择只调整视图，不会把移动自动加入清单。
@@ -381,17 +438,18 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-footprints.js
     node test-cross.js
     node test-variants.js
+    node test-bom.js
     node test-page.js
     python -B test-browser.py
     python -B test-mcp.py
 
-十个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
+十一个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
 
 ## 本地使用
 
 不需要付费服务、外部模型或 npm 依赖。请保留工程原件，先在已保存且停止写入的工程副本上使用。推荐 Node.js 22 或更新版本，实测 26.13.1。
 
-1. 在此目录运行 node build.js，再双击 build/index.html。装配变体、图板联查各有 4 个内置案例。切到“PCB 改版”可试用另外 18 个案例，或者从两个版本的 pcb 子目录分别选取同一板的 .epcb2。
+1. 在此目录运行 node build.js，再双击 build/index.html。BOM 核对、装配变体、图板联查各有 4 个内置案例。切到“PCB 改版”可试用另外 18 个案例，或者从两个版本的 pcb 子目录分别选取同一板的 .epcb2。
 2. 选择一行查看字段与行号。勾选需要核准的事项，导出清单。在下一轮以相同基准板和该清单重新核对。将许可清单纳入人工审阅，避免盲目接受新差异。
 3. 命令行运行 node cli.js 旧板.epcb2 新板.epcb2 intent.json。清单可省略，此时每条变化都需复核。前两个参数也可以是只含一张板的工程路径或 .eprj3 文件。标准输出是 JSON。退出码 0 表示范围内匹配，1 需要复核，2 输入不适用。不要将 1 或 2 当作通过。
 4. node test.js 运行内置断言。官方案例可额外运行下方集成测试。samples 是可读的最小日志夹具，不是可下单的硬件设计。
@@ -418,6 +476,7 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-footprints.js reference/example/eprj3-example/pcb/PCB1.epcb2
     node test-cross.js reference/example/eprj3-example
     node test-variants.js reference/example/eprj3-example
+    node test-bom.js reference/example/eprj3-example
     python -X utf8 -B test-browser.py capture reference/example/eprj3-example
 
 2026 年 12 月 19 日测试得到 12 个元件、24 个逻辑焊盘、2 个有名网络。同文件零差异，在内存副本中改动一条 VCC 网络后精确定位 C1.2。原件不变。补测中，全部 12 个元件都有完整布局字段。仅在内存中给 C1 增加 3 mil 的 X 坐标、减少 4 mil 的 Y 坐标，旋转并换层。结果仅 C1 发生布局变化，距离 0.127 mm，同网影响数为 0。直线测试只在内存里将样板第 563 行的 GND 线宽从 10 改为 6 mil，结果精确定位到该行的 210.3494 mil 区间。原文件未改，尚未连接真实专业版客户端。
