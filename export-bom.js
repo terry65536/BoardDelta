@@ -5,6 +5,16 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--recover'){
+    const {report:r}=require('./receipt-open')(args.slice(1),true);
+    if(r.summary.state==='blocked'){
+      console.error('实领未填或超过可用量，未生成补退建议');process.exitCode=1;
+    }else{
+      fs.writeFileSync(file,require('./draft-xlsx').recovery(r),{flag:'wx'});
+      console.log('已创建 '+file+'　建议补领 '+r.summary.topUp+' 件，建议退回 '+r.summary.returnQty+' 件。未扣账。');
+    }
+    return;
+  }
   if(args[0]==='--receipt'){
     const {report:r}=require('./receipt-open')(args.slice(1));
     fs.writeFileSync(file,require('./draft-xlsx').receipt(r),{flag:'wx'});

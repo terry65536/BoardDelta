@@ -217,6 +217,31 @@ const BoardDraftExcel=(()=>{
         [25,28,13,14,16,13,13,13,14,16],parts,null,9)]
     ]);
   }
+  function recovery(r){
+    ok(r?.schema==='boarddelta.recovery/1'&&r.summary.state!=='blocked','请先核实全部实领数量');
+    const api=typeof module==='undefined'?BoardRecovery:require('./recovery');
+    const {summary:s,receipt:d,groups,lines}=r;
+    const sub=d.board.title+'    /    '+(d.variant?.title||'基础设计')+'    ·    本次 '+s.boards+' 块    ·    备用 '+d.batch.spare+'%    ·    计划 '+d.planId.slice(0,12);
+    const actions=lines.filter(t=>t.topUp||t.returnQty||t.paired||t.hold||t.kind==='short').map(t=>
+      [t.location||'未标库位',t.sku,t.mpn,'L'+t.line,t.take,t.actual,t.paired,t.topUp,t.returnQty,t.hold,api.reasons[t.reason]]);
+    const detail=groups.map(g=>[g.sku,g.mpn,g.planned,g.actual,g.short,g.extra,g.paired,g.topUp,g.returnQty,g.hold,g.unresolved,g.capacity]);
+    const bins=lines.map(t=>[t.location||'未标库位',t.sku,'L'+t.line,t.available,t.actual,t.book,t.verifiedQty??'',t.usable,t.topUp,t.returnQty,api.reasons[t.reason]]);
+    return assemble([
+      ['补退建议',sheet('01    补退试算    /    实领可配 '+s.current+' 块，模拟后 '+s.projected+' 块',sub,
+        '同料异库的短、溢两侧均列出待核数量，不作调拨。仍缺 '+s.unresolved+' 件，待定退库 '+s.hold+' 件。未执行出入库。',
+        ['库位','供应商料号','制造商料号','库存行','应领','实领','异库待核','建议补领','建议退回','待定退库','来源说明'],
+        [17,23,27,13,12,12,15,15,15,15,20],actions,null,7)],
+      ['按料平衡',sheet('02    按料平衡    /    建议补领 '+s.topUp+' 件，退回 '+s.returnQty+' 件',sub,
+        '少领与多领按同料核对，每对仅计一次。复点为领后可用余量，不含拟退数量。所有结果均为静态试算。',
+        ['供应商料号','制造商料号','应领','实领','逐行少领','逐行多领','异库待核','建议补领','建议退回','待定退库','仍缺','模拟板数'],
+        [23,27,13,13,14,14,14,14,14,14,13,14],detail,
+        ['合计','',s.planned,s.actual,d.summary.short,d.summary.extra,s.paired,s.topUp,s.returnQty,s.hold,s.unresolved,s.projected],10)],
+      ['库位依据',sheet('03    库位依据    /    '+d.source.file+(d.source.sheet?' · '+d.source.sheet:''),sub,
+        '账面余量为原可用减实领。复点留空表示未核实。补领依次选未领、按量领用、已复点库位，各类按库存表原行序。',
+        ['库位','供应商料号','库存行','原可用','实领','账面余量','复点可用','可供补领','建议补领','建议退回','来源说明'],
+        [17,24,14,14,14,15,15,15,15,15,21],bins,null,6)]
+    ]);
+  }
   function assemble(sheets){
     const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
     const links=(rows)=>'<Relationships xmlns="'+pack+'">'+rows.map(([type,target],i)=>
@@ -234,6 +259,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt};
+  return {build,template,kit,receipt,recovery};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;

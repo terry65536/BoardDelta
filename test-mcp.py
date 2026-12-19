@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--receipt':
+            if args[0]=='--recover':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_recover'}
+            elif args[0]=='--receipt':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_receipt'}
             elif args[0]=='--kit':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_kit'}
@@ -222,6 +224,21 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def recover(call):
+    s=(await call('summary'))['summary']
+    assert s['projected']==4 and s['unresolved']==2 and s['paired']==1 and s['returnQty']==1
+    assert (await call('recover',scope='attention',limit=2))['nextOffset']==2
+    assert (await call('recover',scope='returns'))['items'][0]['sku']=='C-0421'
+    assert (await call('recover',scope='paired'))['total']==2
+    assert (await call('recover',scope='recount',location='B02'))['items'][0]['book']==3
+    for bad in [dict(scope='groups',location='B02'),dict(scope='adjust'),dict(remaining=3),dict(limit=52)]:
+        await call('recover',True,**bad)
+
+async def recovered(call):
+    s=(await call('summary'))['summary']
+    assert s['projected']==6 and s['topUp']==2 and s['unresolved']==0
+    assert (await call('recover',scope='topup'))['items'][0]['verifiedQty']==2
+
 async def receipt(call):
     s=(await call('summary'))['summary']
     assert s['capacity']==4 and s['short']==3 and s['extra']==1
@@ -326,6 +343,8 @@ async def bom_variant(call):
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--recover'],recover)
+    await session(['--recover','--recount=L7:2'],recovered)
     await session(['--receipt'],receipt)
     await session(['--receipt','--blank','--pick=3'],receipt_blank)
     await session(['--kit'],kit)

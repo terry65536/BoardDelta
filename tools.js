@@ -210,4 +210,18 @@ function receipt(audit){
     return audit.query(args);
   };
 }
-module.exports={receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+const recoverTools=[
+  tool('boarddelta_summary','只读补退试算。查看原实领、拟补退、仍缺、待核对库位数量。blocked 时请先核实实领。未执行出入库。',{}),
+  tool('boarddelta_recover','按料或库位查询。attention 差异料号，groups 全部料号，lines 库位，topup 拟补，returns 拟退，paired 同料异库待核，recount 可复点，hold 待定退库。',{
+    scope:choices(['attention','groups','lines','topup','returns','paired','recount','hold'],'attention'),location:short,sku:short,...paging})
+];
+function recover(audit){
+  const {schema,status,summary,receipt:r}=audit.report;
+  return function invoke(name,args){
+    const t=recoverTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {schema,status,summary,planId:r.planId,source:r.source,board:r.board,batch:r.batch,variant:r.variant};
+    return audit.query(args);
+  };
+}
+module.exports={recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
