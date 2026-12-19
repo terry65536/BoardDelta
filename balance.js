@@ -24,9 +24,9 @@ const BoardBalance=(()=>{
   }
   // Integral residual paths. Nodes are donor pools, stock lines and receivers.
   // Pair the final incoming/outgoing flows at each line, never partial paths.
-  function route(net,needs,want,save){
-    if(want>net.free)return false;
-    if(!save&&net.lines.size===1)return true; // each individual cap checked by hi
+  function route(net,needs,want,save,diagnose=false){
+    if(!diagnose&&want>net.free)return false;
+    if(!diagnose&&!save&&net.lines.size===1)return true; // each individual cap checked by hi
     const graph=[[],[]],node=()=>graph.push([])-1;
     function edge(u,v,n){
       const a={v,left:n,back:graph[v].length},b={v:u,left:0,back:graph[u].length};
@@ -57,7 +57,7 @@ const BoardBalance=(()=>{
           parent[a.v]=u;path[a.v]=a;queue.push(a.v);
         }
       }
-      if(parent[1]===-1)return false;
+      if(parent[1]===-1)return diagnose?want:false;
       let qty=want;
       for(let v=1;v;v=parent[v])qty=Math.min(qty,path[v].left);
       for(let v=1;v;v=parent[v]){
@@ -74,17 +74,19 @@ const BoardBalance=(()=>{
         save.push({donor:a.source,t:row,qty:n});
       }
     }
-    return true;
+    return diagnose?0:true;
   }
-  function solve(q,audit,state,verified,baseline,other,budget=1800000){
+  function solve(q,audit,state,verified,baseline,other,minima=new Map(),budget=1800000){
     const {groups,sources}=state,r=audit.report,bps=r.batch.basisPoints;
-    const start=r.lots.map(j=>j.capacity??0),hi=r.lots.map(j=>j.pick);
+    const origin=r.lots.map(j=>j.capacity??0),hi=r.lots.map(j=>j.pick);
+    const start=origin.map((n,i)=>Math.max(n,minima.get(r.lots[i].lot)||0));
+    const need=(g,x)=>Math.max(0,draft.quantity(g.per,x,bps).total-g.actual);
     const bySku=new Map();
     for(const source of sources){
       const limit=verified?(source.verified??0):source.limit;
       if(!limit)continue;
       const {sku,line,lot}=source,g=groups.get(lot).get(sku);
-      if(!bySku.has(sku))bySku.set(sku,{lines:new Map(),targets:[],offers:new Map(),free:0});
+      if(!bySku.has(sku))bySku.set(sku,{sku,lines:new Map(),targets:[],offers:new Map(),free:0});
       const net=bySku.get(sku);
       if(!net.lines.has(line))net.lines.set(line,{donors:[],sum:0});
       const bin=net.lines.get(line);
@@ -96,15 +98,37 @@ const BoardBalance=(()=>{
       if(j.capacity===j.pick||!j.pick)return;
       for(const [sku,g] of groups.get(j.lot)){
         if(g.actual>=g.need)continue;
+        // Keep unreachable demands in the audit even when there is no donor.
+        const required=need(g,start[i]);
+        if(required&&!bySku.has(sku))bySku.set(sku,{sku,lines:new Map(),targets:[],offers:new Map(),free:0});
         const net=bySku.get(sku),rows=g.rows.filter(t=>t.delta<0&&net?.lines.has(t.line));
         const possible=sum(rows.map(t=>Math.min(-t.delta,net.lines.get(t.line).sum)));
         hi[i]=Math.min(hi[i],kit.limit(g.per,g.actual+Math.min(possible,net?.free??0),j.pick,bps));
-        if(possible)net.targets.push({g,i,rows});
+        if(possible||required)net.targets.push({g,i,rows});
       }
     });
     const nets=[...bySku.values()].filter(n=>n.targets.length);
     const cost=1+sum(nets.map(n=>n.targets.length+n.lines.size+n.offers.size));
-    const need=(g,x)=>Math.max(0,draft.quantity(g.per,x,bps).total-g.actual);
+    // This is an exact feasibility check, independent of the search budget.
+    // The unmatched demand is measured by max flow, never by adding row caps.
+    if(minima.size){
+      const gaps=[];
+      for(const n of nets){
+        const amounts=n.targets.map(({g,i})=>need(g,start[i])),required=sum(amounts);
+        if(!required)continue;
+        const missing=route(n,amounts,required,null,true);
+        if(!missing)continue;
+        const targets=[];
+        for(const [k,t] of n.targets.entries())if(amounts[k]){
+          const alone=amounts.map((v,j)=>k===j?v:0);
+          const aloneMissing=route(n,alone,amounts[k],null,true);
+          targets.push({lot:r.lots[t.i].lot,qty:amounts[k],aloneMissing});
+        }
+        const shared=missing>sum(targets.map(t=>t.aloneMissing));
+        gaps.push({sku:n.sku,required,available:required-missing,missing,shared,targets});
+      }
+      if(gaps.length)return {gaps};
+    }
     function evaluate(x,save){
       let qty=0;
       for(const n of nets){
@@ -115,13 +139,32 @@ const BoardBalance=(()=>{
       return {x,total:sum(x),qty};
     }
     const score=plan=>({x:plan.lots.map(j=>j.capacity??0),total:plan.capacity,qty:sum(plan.moves.map(m=>m.qty))});
-    let best=score(baseline);
-    // A verified solution is also feasible in the less restrictive, theoretical case.
-    if(other&&better(score(other),best))best=score(other);
+    let best=evaluate(start);
+    if(best.conflict||start.some((v,i)=>v>hi[i]))throw Error('保底约束与原行复核不符');
+    // No incumbent may break a minimum, including the old sequence result.
+    for(const plan of [baseline,other])if(plan&&plan.capacity!=null){
+      const next=score(plan);
+      if(next.x.every((v,i)=>v>=start[i])&&better(next,best))best=next;
+    }
+    // Start with a protected feasible plan even if a large search stops early.
+    if(minima.size&&cost*hi.length*18<=budget/3){
+      const seed=start.slice();
+      for(let i=0;i<hi.length;i++){
+        let lo=seed[i],top=hi[i];
+        while(lo<top){
+          const k=Math.floor((lo+top+1)/2);seed[i]=k;
+          if(evaluate(seed).conflict)top=k-1;else lo=k;
+          budget-=cost;
+        }
+        seed[i]=lo;
+      }
+      const candidate=evaluate(seed);
+      if(better(candidate,best))best=candidate;
+    }
     // Each extra board needs at least one piece. Pooling a SKU across the
     // lots that can receive it, while ignoring bin and rounding restrictions,
     // gives a separate safe bound on their combined capacity.
-    let upper=Math.min(sum(hi),sum(start)+sum(nets.map(n=>n.free)));
+    let upper=Math.min(sum(hi),sum(origin)+sum(nets.map(n=>n.free)));
     for(const n of nets){
       const ceiling=sum(n.targets.map(t=>hi[t.i]));
       const room=sum(n.targets.map(t=>t.g.actual))+n.free;
@@ -158,7 +201,7 @@ const BoardBalance=(()=>{
     // certify the incumbent without splitting a very large integer box.
     let left=upper-sum(start);
     const first=hi.map((v,i)=>{const add=Math.min(v-start[i],left);left-=add;return start[i]+add});
-    if(best.total!==upper||best.qty!==upper-sum(start)||first.some((v,i)=>v!==best.x[i]))
+    if(best.total!==upper||best.qty!==upper-sum(origin)||first.some((v,i)=>v!==best.x[i]))
       visit(start,hi,true);
     const parts=[],result=evaluate(best.x,parts);
     if(result.conflict||result.qty!==best.qty)throw Error('调剂方案无法独立重建');

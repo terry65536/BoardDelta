@@ -101,9 +101,10 @@ const BoardTransfer=(()=>{
     ok(out.lots.every((j,i)=>j.capacity===null||j.capacity>=r.lots[i].capacity),'调剂影响原批次可配数');
     return {moves,moved,lots:out.lots,capacity:out.summary.capacity};
   }
-  function optimize(q,audit,state,verified,base,other){
+  function optimize(q,audit,state,verified,base,other,minima=new Map()){
     const r=audit.report;
-    const {parts,comparison,expected}=balance.solve(q,audit,state,verified,base,other);
+    const {parts,comparison,expected,gaps}=balance.solve(q,audit,state,verified,base,other,minima);
+    if(gaps)return {gaps,moves:[],moved:new Map(),lots:r.lots.map(j=>({lot:j.lot,capacity:null,limiter:null})),capacity:null,comparison:null};
     const projected=new Map(r.rows.map(t=>[dp.key(t),t.actual])),moved=new Map(),spent=new Map();
     const moves=parts.map(({donor,t,qty})=>{
       const a=dp.key(donor),b=dp.key(t),g=state.groups.get(donor.lot).get(donor.sku);
@@ -120,15 +121,24 @@ const BoardTransfer=(()=>{
     });
     const out=moves.length?dp.check(q,r.planId,projected).report:r;
     ok(out.bins.every((b,i)=>b.line===r.bins[i].line&&b.counted===r.bins[i].counted),'库存原行不守恒');
-    ok(out.lots.every((j,i)=>(j.capacity??0)===expected[i]&&expected[i]>=(r.lots[i].capacity??0)),'试算板数独立复核失败');
+    ok(out.lots.every((j,i)=>(j.capacity??0)===expected[i]&&expected[i]>=Math.max(r.lots[i].capacity??0,minima.get(j.lot)??0)),'试算板数独立复核失败');
     return {moves,moved,lots:out.lots,capacity:out.summary.capacity,comparison};
   }
-  function build(q,audit,checks=new Map(),strategy='sequence'){
+  function build(q,audit,checks=new Map(),strategy='sequence',minima=new Map()){
+    ok(minima instanceof Map,'急单保底须按批次指定');
+    const guarded=!!minima.size;
+    ok(!guarded||strategy==='capacity','急单保底须使用板数优先策略');
     ok(['capacity','sequence'].includes(strategy),'调剂策略无效');
     const compare=strategy==='capacity',comparison={};
     const r=audit.report,s=r.summary;
     ok(r.schema==='boarddelta.dispatch/1'&&checks instanceof Map,'请先完成跨批实领核对');
     const blocked=!!(s.pending||s.over);
+    ok(!guarded||!blocked,'请先完成实领核对，再指定急单保底');
+    for(const [lot,n] of minima){
+      const j=r.lots.find(x=>x.lot===lot);
+      ok(j?.pick&&Number.isSafeInteger(n)&&n>=1&&n<=j.pick,'保底须指定已分配批次，板数应为 1 至该批分配数的整数');
+    }
+    let protection,estimateGaps=[],verifiedGaps=[];
     const summary={blocked,pending:s.pending,over:s.over,boards:s.boards,deferred:s.deferred,counted:s.counted,
       current:s.capacity,estimate:null,verified:null,candidates:0,checked:0,estimateQty:0,verifiedQty:0};
     let sources=[],lots=[],estimateMoves=[],verifiedMoves=[];
@@ -136,40 +146,61 @@ const BoardTransfer=(()=>{
     else{
       const state=model(q,r,checks);
       const seq=simulate(q,r,state,false),confirmed=simulate(q,r,state,true);
-      const actual=compare?optimize(q,audit,state,true,confirmed):confirmed;
-      const guess=compare?optimize(q,audit,state,false,seq,actual):seq;
+      const freeActual=compare?optimize(q,audit,state,true,confirmed):confirmed;
+      const freeGuess=compare?optimize(q,audit,state,false,seq,freeActual):seq;
+      const actual=guarded?optimize(q,audit,state,true,confirmed,freeActual,minima):freeActual;
+      const guess=guarded?optimize(q,audit,state,false,seq,actual,minima):freeGuess;
+      if(guarded){
+        verifiedGaps=actual.gaps||[];estimateGaps=guess.gaps||[];
+        ok(!estimateGaps.length||verifiedGaps.length,'账面与复点可行性不一致');
+        const details=(run,free,gaps)=>({feasible:run.capacity!==null,unrestricted:free.capacity,
+          unrestrictedOptimal:free.comparison.optimal,gapCount:gaps.length,missing:sum(gaps,'missing')});
+        protection={targets:r.lots.filter(j=>minima.has(j.lot)).map(j=>({lot:j.lot,minimum:minima.get(j.lot)})),
+          estimate:details(guess,freeGuess,estimateGaps),verified:details(actual,freeActual,verifiedGaps)};
+      }
       if(compare)Object.assign(comparison,{estimate:guess.comparison,verified:actual.comparison});
       estimateMoves=guess.moves;verifiedMoves=actual.moves;
       sources=state.sources.map(x=>({...x,estimateUsed:guess.moved.get(x)||0,verifiedUsed:actual.moved.get(x)||0}));
       lots=r.lots.map((j,i)=>({lot:j.lot,pick:j.pick,deferred:j.deferred,current:j.capacity,estimate:guess.lots[i].capacity,
         verified:actual.lots[i].capacity,limiter:actual.lots[i].limiter,
+        ...(guarded?{minimum:minima.get(j.lot)??null,freeEstimate:freeGuess.lots[i].capacity,freeVerified:freeActual.lots[i].capacity}:{}),
         ...(compare?{sequenceEstimate:seq.lots[i].capacity,sequenceVerified:confirmed.lots[i].capacity}:{})}));
       Object.assign(summary,{estimate:guess.capacity,verified:actual.capacity,candidates:sources.length,checked:checks.size,
-        estimateQty:sum(estimateMoves,'qty'),verifiedQty:sum(verifiedMoves,'qty')});
+        estimateQty:guess.gaps?null:sum(estimateMoves,'qty'),verifiedQty:actual.gaps?null:sum(verifiedMoves,'qty')});
     }
     const {board,variant,planId,mode,batch,status}=r;
     const report={schema:'boarddelta.transfer/1',status,board,variant,planId,mode,batch,summary,sources,lots,estimateMoves,verifiedMoves};
     if(compare)Object.assign(report,{strategy,comparison:blocked?null:comparison});
+    if(guarded)Object.assign(report,{protection,estimateGaps,verifiedGaps});
     function query({scope='verified',lot,sku,line,offset=0,limit=12}={}){
-      ok(['estimate','verified','sources','lots'].includes(scope),'请选择调剂明细、来源或批次');
+      const gapScope=['estimateGaps','verifiedGaps'].includes(scope);
+      ok(guarded&&gapScope||['estimate','verified','sources','lots'].includes(scope),'请选择调剂明细、来源或批次');
       ok(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=50,'分页无效');
       ok(lot===undefined||r.lots.some(j=>j.lot===lot),'批次无效');
       ok(sku===undefined||scope!=='lots'&&typeof sku==='string'&&sku.trim(),'请在明细中指定料号');
-      ok(line===undefined||scope!=='lots'&&Number.isSafeInteger(line)&&line>0,'请在明细中指定库存原行');
-      const rows=({estimate:estimateMoves,verified:verifiedMoves,sources,lots})[scope].filter(x=>
-        (lot===undefined||x.lot===lot||x.from===lot||x.to===lot)&&(sku===undefined||x.sku===sku)&&(line===undefined||x.line===line));
-      return {scope,blocked,total:rows.length,offset,items:rows.slice(offset,offset+limit),nextOffset:offset+limit<rows.length?offset+limit:null};
+      ok(line===undefined||!gapScope&&scope!=='lots'&&Number.isSafeInteger(line)&&line>0,'请在明细中指定库存原行');
+      const rows=({estimate:estimateMoves,verified:verifiedMoves,sources,lots,estimateGaps,verifiedGaps})[scope].filter(x=>
+        (lot===undefined||x.lot===lot||x.from===lot||x.to===lot||x.targets?.some(t=>t.lot===lot))&&(sku===undefined||x.sku===sku)&&(line===undefined||x.line===line));
+      return {scope,blocked,...(guarded?{protection}:{}),total:rows.length,offset,items:rows.slice(offset,offset+limit),nextOffset:offset+limit<rows.length?offset+limit:null};
     }
     return {report,query};
   }
-  function archive(audit,checks){
-    return {schema:'boarddelta.transfer-checks/1',input:dp.archive(audit.report),
+  function archive(audit,checks,minima=new Map()){
+    return {schema:'boarddelta.transfer-checks/'+(minima.size?'2':'1'),input:dp.archive(audit.report),
+      ...(minima.size?{minima:[...minima].sort(([a],[b])=>a<b?-1:a>b?1:0)}:{}),
       checks:[...checks].sort(([a],[b])=>a<b?-1:a>b?1:0)};
   }
-  function restore(q,audit,text){
+  function session(q,audit,text){
     let doc;
     try{doc=JSON.parse(text.replace(/^\uFEFF/,''))}catch{throw Error('无法解析复点 JSON')}
-    ok(doc?.schema==='boarddelta.transfer-checks/1'&&Array.isArray(doc.checks),'请选择跨批调剂复点记录');
+    const guarded=doc?.schema==='boarddelta.transfer-checks/2';
+    ok((guarded||doc?.schema==='boarddelta.transfer-checks/1')&&Array.isArray(doc.checks),'请选择跨批调剂复点记录');
+    ok(guarded?Array.isArray(doc.minima)&&doc.minima.length>0&&doc.minima.length<=12:!Object.hasOwn(doc,'minima'),'急单保底存档格式无效');
+    const minima=new Map();
+    for(const pair of doc.minima||[]){
+      ok(Array.isArray(pair)&&pair.length===2&&typeof pair[0]==='string'&&!minima.has(pair[0]),'急单保底批次重复或无效');
+      minima.set(pair[0],pair[1]);
+    }
     const saved=dp.fromJSON(q,audit.report.planId,JSON.stringify(doc.input));
     ok(audit.report.rows.every(t=>saved.get(dp.key(t))===t.actual),'实领数量已经改变，请重新复点');
     const map=new Map();
@@ -177,8 +208,13 @@ const BoardTransfer=(()=>{
       ok(Array.isArray(pair)&&pair.length===2&&typeof pair[0]==='string'&&!map.has(pair[0]),'复点明细重复或无效');
       map.set(pair[0],pair[1]);
     }
-    build(q,audit,map);return map;
+    build(q,audit,map,guarded?'capacity':'sequence',minima);return {checks:map,minima};
   }
-  return {example,build,archive,restore};
+  function restore(q,audit,text){
+    const s=session(q,audit,text);
+    ok(!s.minima.size,'此文件有保底要求，请同时恢复急单条件');
+    return s.checks;
+  }
+  return {example,build,archive,restore,session};
 })();
 if(typeof module!=='undefined')module.exports=BoardTransfer;

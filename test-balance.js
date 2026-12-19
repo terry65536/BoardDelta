@@ -30,8 +30,8 @@ const audit=(q,counts)=>dp.check(q,'a'.repeat(64),counts);
 const fills=q=>new Map(q.picks.map(t=>[dp.key(t),t.take]));
 // Independent oracle. Enumerate integer moves on individual physical rows,
 // then count complete boards by direct threshold arithmetic, including spares.
-let leaves=0,beyond=0,less=0;
-function brute(q,r,checks){
+let leaves=0,beyond=0,less=0,guarded=0,impossible=0,guardLeaves=0;
+function brute(q,r,checks,minimum){
   const rows=r.rows,edges=[],pool=rows.map(t=>Number(t.lot.slice(1))*q.items.length+Number(t.sku.slice(1)));
   const have=Array(q.items.length*q.lots.length).fill(0),target=have.slice(),supply=[],room=[];
   for(const [i,t] of rows.entries()){
@@ -43,12 +43,13 @@ function brute(q,r,checks){
   let best={total:-1};
   function walk(k,qty){
     if(k===edges.length){
-      leaves++;
+      if(minimum)guardLeaves++;else leaves++;
       const x=q.lots.map((t,i)=>{
         let b=t.pick;
         while(b&&q.items.some((m,j)=>have[i*q.items.length+j]*10000<m.perBoard*b*(10000+q.batch.basisPoints)))b--;
         return b;
       });
+      if(minimum&&x.some((n,i)=>n<(minimum.get(q.lots[i].lot)??0)))return;
       const total=x.reduce((n,t)=>n+t),diff=x.findIndex((n,i)=>n!==best.x?.[i]);
       if(total>best.total||total===best.total&&(qty<best.qty||qty===best.qty&&diff>=0&&x[diff]>best.x[diff]))best={total,qty,x};
       return;
@@ -81,6 +82,28 @@ function compare(q,values,checks){
     }
     a.equal(audit(q,projected).report.summary.capacity,oracle.total);
   }
+  const minimum=new Map(),jobs=q.lots.filter(j=>j.pick);
+  for(const [i,t] of jobs.entries())if(i===guarded%jobs.length||(guarded+i)%4===1)minimum.set(t.lot,1+(guarded+i)%t.pick);
+  const protectedRun=api.build(q,raw,checks,'capacity',minimum).report;
+  for(const scope of ['verified','estimate']){
+    const oracle=brute(q,raw.report,scope==='verified'?checks:null,minimum);
+    const p=protectedRun.protection[scope];
+    a.equal(p.feasible,oracle.total>=0);
+    a.equal(p.unrestricted,r.summary[scope]);
+    if(oracle.total>=0){
+      a.equal(protectedRun.comparison[scope].optimal,true);
+      a.equal(protectedRun[scope+'Gaps'].length,0);
+      a.deepEqual({x:protectedRun.lots.map(j=>j[scope]??0),total:protectedRun.summary[scope],qty:protectedRun.summary[scope+'Qty']},oracle);
+    }else{
+      impossible++;
+      a.equal(protectedRun.summary[scope],null);a.equal(protectedRun.summary[scope+'Qty'],null);
+      a.deepEqual(protectedRun[scope+'Moves'],[]);
+      a.equal(protectedRun.comparison[scope],null);
+      a.ok(p.missing>0&&p.gapCount>0&&protectedRun.lots.every(j=>j[scope]===null));
+      a.ok(protectedRun[scope+'Gaps'].every(g=>g.required===g.missing+g.available&&g.missing>0));
+    }
+  }
+  guarded++;
   a.equal(saved,JSON.stringify(raw.report));return r;
 }
 // Four lots, two independently scarce parts. Include ties and the two-for-one trap.
@@ -102,6 +125,9 @@ const split=plan([3,3,3],0,[[1,[4,1,4]],[1,[9]]]);
 const sc=fills(split).set('T0:2',2).set('T1:2',2).set('T1:3',0).set('T1:4',2).set('T2:4',2);
 const sm=new Map([['T1:2',1],['T1:4',1]]);
 a.deepEqual(compare(split,sc,sm).lots.map(j=>j.verified),[3,3,2]);
+const shared=api.build(split,audit(split,sc),sm,'capacity',new Map([['T0',3],['T2',3]])).report;
+a.equal(shared.verifiedGaps[0].missing,1);a.equal(shared.verifiedGaps[0].shared,true);
+a.equal(shared.verifiedGaps[0].available,1);a.equal(shared.verifiedGaps[0].targets.length,2);
 sc.set('T0:5',1);a.deepEqual(compare(split,sc,sm).lots.map(j=>j.verified),[1,3,3]);
 for(let t=0;t<2200;t++){
   const counts=Array.from({length:3+random(3)},()=>1+random(3)),bps=[0,1,500,1250,3333,10000][random(6)];
@@ -136,4 +162,8 @@ const capped=api.build(hard,audit(hard,h),new Map([['T0:2',88000]]),'capacity').
 a.equal(capped.comparison.verified.optimal,false);
 a.ok(capped.comparison.verified.upper>=capped.summary.verified);
 a.ok(capped.comparison.verified.visited<=30000);
+const hardProtected=api.build(hard,audit(hard,h),new Map([['T0:2',88000]]),'capacity',new Map([['T11',8000]])).report;
+a.equal(hardProtected.lots[11].verified,8000);a.equal(hardProtected.summary.verified,56000);
+a.equal(hardProtected.comparison.verified.optimal,false);
+console.log('ok protected search: '+guarded+' scenarios x 2, '+guardLeaves+' independent allocations, '+impossible+' infeasible outcomes, shared split-bin cap, 100k search retains late order');
 console.log('ok balance: '+(cases+2)+' scenarios in both modes, '+leaves+' independent allocations, '+beyond+' board gains, '+less+' equal-output savings, split bins, 100k-board search limit');

@@ -225,12 +225,12 @@ function recover(audit){
   };
 }
 const transferTools=[
-  tool('boarddelta_summary','只读跨批调剂试算。板数优先时 comparison 分列顺序基准和搜索状态，optimal 为 false 时仅为候选。current 为实领可配数，estimate 假设符合条件的余料都能调，verified 只用逐行复点数。没有实物移动或扣账。',{}),
-  tool('boarddelta_transfer','verified 复点试算，estimate 账面试算，sources 多领来源和复点上限，lots 批次对比，板数优先时 sequenceEstimate 和 sequenceVerified 为原顺序板数。按 lot 查涉及该批的调入和调出。',{
-    scope:choices(['verified','estimate','sources','lots'],'verified'),lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+  tool('boarddelta_summary','只读跨批调剂试算。protection 列明急单最低板数。feasible 为 false 时该情景无调剂建议，可配数为 null。板数优先时 comparison 分列顺序基准和搜索状态，optimal 为 false 时仅为候选。current 为实领可配数，estimate 假设符合条件的余料都能调，verified 只用逐行复点数。没有实物移动或扣账。',{}),
+  tool('boarddelta_transfer','verified 复点试算，estimate 账面试算，有急单时 verifiedGaps 和 estimateGaps 分别列出复点与账面保底缺口，可按 lot 或 sku 查询，sources 多领来源和复点上限，lots 批次对比，板数优先时 sequenceEstimate 和 sequenceVerified 为原顺序板数。按 lot 查涉及该批的调入和调出。',{
+    scope:choices(['verified','estimate','sources','lots','verifiedGaps','estimateGaps'],'verified'),lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
 ];
 function transfer(audit){
-  const {sources,lots,estimateMoves,verifiedMoves,...meta}=audit.report;
+  const {sources,lots,estimateMoves,verifiedMoves,estimateGaps,verifiedGaps,...meta}=audit.report;
   return function invoke(name,args){
     const t=transferTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
     validate(t,args);

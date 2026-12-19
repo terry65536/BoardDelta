@@ -1,11 +1,15 @@
 'use strict';
 const fs=require('node:fs'),dp=require('./dispatch'),api=require('./transfer');
 module.exports=function load(args){
-  const params=[],edits=new Map();let checksFile,strategy,demo=false;
+  const params=[],edits=new Map();let checksFile,strategy,demo=false,minima=new Map();
   for(const arg of args){
     if(arg==='--demo-balance'){
       if(demo)throw Error('四批演练参数重复');
       demo=true;
+     }else if(arg.startsWith('--protect=')){
+      const m=/^--protect=([^:]+):([1-9]\d{0,5})$/.exec(arg);
+      if(!m||minima.has(m[1]))throw Error('急单重复或格式不符，请使用 --protect=批次号:最低板数');
+      minima.set(m[1],Number(m[2]));
     }else if(arg.startsWith('--strategy=')){
       if(strategy!==undefined)throw Error('调剂策略重复');
       strategy=arg.slice(11);
@@ -35,7 +39,13 @@ module.exports=function load(args){
   if(checksFile){
     const stat=fs.lstatSync(checksFile);
     if(!stat.isFile()||stat.size>67108864||!/\.json$/i.test(checksFile))throw Error('请选择 64 MiB 以内的本地复点 JSON');
-    checks=api.restore(q,audit,fs.readFileSync(checksFile,'utf8'));
+    const saved=api.session(q,audit,fs.readFileSync(checksFile,'utf8'));
+    checks=saved.checks;
+    if(saved.minima.size){
+      if(minima.size)throw Error('已含保底的复点存档不能再叠加 --protect');
+      minima=saved.minima;
+    }
   }
-  return api.build(q,audit,checks,strategy);
+  if(minima.size)strategy??='capacity';
+  return api.build(q,audit,checks,strategy,minima);
 };

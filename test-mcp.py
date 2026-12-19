@@ -232,6 +232,22 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def protect_ok(call):
+    s=await call('summary')
+    assert s['protection']['verified']['feasible'] and s['protection']['verified']['unrestricted']==3
+    assert s['summary']['verified']==2 and (await call('transfer',lot='B'))['total']==2
+    assert (await call('transfer',scope='lots',lot='B'))['items'][0]['minimum']==1
+    assert (await call('transfer',scope='verifiedGaps'))['total']==0
+
+async def protect_block(call):
+    s=await call('summary')
+    assert not s['protection']['verified']['feasible'] and s['summary']['verified'] is None
+    assert 'verifiedGaps' not in s and s['protection']['verified']['missing']==1
+    assert (await call('transfer'))['total']==0
+    assert (await call('transfer',scope='estimateGaps',lot='C'))['items'][0]['shared']
+    assert (await call('transfer',scope='verifiedGaps',sku='C-0421'))['items'][0]['available']==1
+    await call('transfer',True,scope='verifiedGaps',line=2)
+
 async def transfer_balance(call):
     s=await call('summary')
     assert s['strategy']=='capacity' and s['comparison']['verified']['optimal']
@@ -440,6 +456,9 @@ async def main():
             dest.write_bytes(subprocess.check_output(['node','test-session.js','--sample',mode],cwd=BASE))
         await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
     await session(['--transfer','--demo-balance','--strategy=capacity','--verified=A:L2:1','--verified=A:L7:1'],transfer_balance)
+    protect=['--transfer','--demo-balance','--verified=A:L2:1','--verified=A:L7:1','--protect=B:1']
+    await session(protect,protect_ok)
+    await session([*protect,'--protect=C:1'],protect_block)
     await session(['--transfer'],transfer_review)
     await session(['--transfer','--verified=YJ-02:L7:1'],transfer_checked)
     await session(['--dispatch'],dispatch_empty)
