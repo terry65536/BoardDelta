@@ -1,0 +1,76 @@
+.sttabs{max-width:100%}
+#kit{overflow-wrap:anywhere}
+#kstats{display:grid;grid-template-columns:1.2fr 1.18fr .93fr .89fr;background:#eff9f6;border-bottom:1px solid #d1e7df}
+#kstats>div{padding:13px 21px;border-right:1px solid #d1e7df;font-size:14px}
+#kstats>div>div{line-height:33px}
+#kstats b,#kstats strong{font:650 22px var(--code)}
+#kstats strong{font-size:26px;color:#05685d}
+#kstats>div:nth-child(2) b{color:#9a4b07}
+.kmeter{height:7px;background:#dce9e8;border-radius:5px;display:block;overflow:hidden}
+.kmeter i{height:100%;display:block;background:#098578;border-radius:5px}
+#kbar{padding:10px 17px;border-bottom:1px solid var(--line)}
+#kbar label{font-size:14px}
+#kcount,#kfind{min-width:0;border:1px solid #bcd1d2;border-radius:6px;height:36px;padding:5px 10px;font-size:13px}
+#kcount{width:92px;text-align:center;font:600 15px var(--code)}
+#bm #gd #kapply,#bm #gd #ktrace,#bm #gd #kpending[aria-pressed=true]{border-color:#76b7a9;color:#006454;background:#f2fcf9}
+#kwarn{background:#fff6e9;color:#8e4a11;padding:11px 17px;font-size:14px}
+#kwork{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.kleft{border-right:1px solid var(--line)}
+#kit h3{margin:0;font-size:16px;color:#153d4b}
+.ktitle{padding:14px 16px 9px}
+#kdone{color:#076b5c}
+#kfilter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:0 16px 10px}
+.krow{display:grid;grid-template-columns:44px minmax(0,1.45fr) minmax(0,1.98fr) repeat(3,minmax(0,1fr));gap:9px;align-items:center;text-align:right}
+.krow span:nth-child(-n+3){text-align:left}
+.krow span:first-child{text-align:center}
+#khead{background:#f2f7f8;font-size:13px;color:#476373;padding:8px 13px}
+#bm #gd #klist button{width:100%;border-radius:0;border:0;border-top:1px solid #e4ecee;font:500 14px/1.45 var(--code);padding:7px 13px}
+.krow b,.krow small,#kgroups b{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.krow strong{font-size:17px;color:#006859}
+.krow small{font-size:12px}
+.krow i{width:19px;height:19px;border-radius:5px;border:1.5px solid #94b4b8;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;color:#fff;font:700 14px system-ui}
+#bm #klist button:hover{background:#f0f9f8}
+#bm #klist [aria-pressed=true]{background:#e2f7ef;color:#075c55}
+.krow[aria-pressed=true] i{border-color:#087867;background:#087867}
+#klist p{padding:12px 16px;color:#527076;font-size:14px}
+#kgroups{margin:0 12px}
+#bm #gd #kgroups button{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr) minmax(0,.72fr);gap:12px;align-items:center;border:1px solid transparent;width:100%;text-align:left;font:500 14px var(--code);padding:9px 8px}
+#bm #gd #kgroups button[aria-pressed=true]{background:#ebf7f3;border-color:#a4dacf}
+#bm #gd #kgroups button.short[aria-pressed=true]{background:#fff5e7;border-color:#efcf99}
+#bm #gd #kgroups button:hover{border-color:#6db5aa}
+#kgroups button span:last-child{text-align:right}
+#kgroups .short .kmeter i{background:#d88831}
+#kdetail{padding:13px 16px;border-radius:10px;background:#f3f7f8;margin:13px 16px 9px;font-size:14px}
+#kdetail b{font:650 17px var(--code)}
+#kdetail p{margin-top:5px}
+#kdetail em{color:#9b4d0c;font-weight:700;font-style:normal}
+#klinks,#kpages{padding:3px 16px 12px;gap:6px}
+#khint{max-width:100%;flex:1 1 300px}
+@media(max-width:940px){
+ #kwork{grid-template-columns:minmax(0,1fr)}
+ .kleft{border:0;border-bottom:1px solid var(--line)}
+ #kstats>div{padding:10px 13px}
+}
+@media(max-width:720px){
+ #bm #gd .sttabs button{padding:6px 9px;font-size:12px}
+ #kstats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #kstats>div{padding:8px 11px;font-size:12px;border-bottom:1px solid #d1e7df}
+ #kstats strong,#kstats b{font-size:19px}
+ #kstats>div>div{line-height:26px}
+ #kbar{padding:10px}
+ #kbar .line{gap:6px}
+ #kcount{width:65px}
+ .ktitle{padding:12px 10px 8px}
+ #kfilter{padding:0 10px 8px}
+ .krow{grid-template-columns:25px minmax(0,1.36fr) minmax(0,2fr) repeat(3,minmax(0,1fr));gap:4px}
+ #khead,#bm #gd #klist button{padding:8px 7px;font-size:12px}
+ .krow strong{font-size:14px}
+ .krow small{font-size:11px}
+ #kgroups{margin:0 7px}
+ #kdetail{margin:9px}
+ #klinks,#kpages{padding-inline:9px}
+}
+@media(max-width:365px){
+ #bm #gd .sttabs button{padding:5px}
+ #bm #gd #kbar button{padding-inline:6px}
+}

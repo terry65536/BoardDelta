@@ -5,16 +5,26 @@ function stockPanel($,esc,download,jump){
   const fmt=n=>n==null?'—':n.toLocaleString('en-US');
   const short=(s,n=48)=>esc(s?.length>n?s.slice(0,n)+'…':s||'—');
   const group=x=>draft.groups[x.index],ref=i=>draft.records[i].ref;
-  function toggle(on){
+  const kit=kitPanel($,esc,download,index=>{
+    toggle(true);
+    if(index===undefined)return;
+    $('#stscope').value='all';$('#stfind').value='';filter();
+    offset=Math.floor(rows.findIndex(t=>t.index===index)/size)*size;
+    select(report.items[index]);
+  });
+  function toggle(on,kitting=false){
+    $('#ktab').setAttribute('aria-pressed',String(kitting));
+    $('#kit').hidden=!kitting;$('#stbody').hidden=!on||kitting;
     $('#st').hidden=$('#stactions').hidden=!on;
     $('#gdplain').hidden=on;
     $('#stplain').setAttribute('aria-pressed',String(!on));
-    $('#sttab').setAttribute('aria-pressed',String(on));
+    $('#sttab').setAttribute('aria-pressed',String(on&&!kitting));
   }
   function notice(s=''){
     $('#stnotice').hidden=!s;$('#stnotice').textContent=s;
   }
   function clear(){
+    kit.clear();
     report=active=null;rows=[];offset=0;
     $('#stresult').hidden=$('#stjson').disabled=$('#stxlsx').disabled=true;
     for(const k of ['stats','list','lines','detail','hint','scope','range'])$('#st'+k).innerHTML='';
@@ -28,9 +38,9 @@ function stockPanel($,esc,download,jump){
     $('#stbook').hidden=true;$('#stsheet').innerHTML='';
     $('#stheader').value=$('#stname').textContent=$('#stfile').value='';
   }
-  function demo(){
-    table=BoardBomTable.parse({name:'Orbit-stock.csv',raw:BoardStockSample});
-    $('#stname').textContent='模拟库存 · '+table.file;toggle(true);
+  function demo(kitting=false){
+    table=BoardBomTable.parse(kitting?{name:'Orbit-kit.csv',raw:BoardKitSample}:{name:'Orbit-stock.csv',raw:BoardStockSample});
+    $('#stname').textContent='模拟库存 · '+table.file;toggle(true,kitting);
   }
   function refresh(r){
     draft=r;clear();$('#sttemplate').disabled=r.status!=='ready';
@@ -46,7 +56,7 @@ function stockPanel($,esc,download,jump){
     if(n.blocked)msg.push(n.blocked+' 组库存待核实，涉及 '+fmt(s.unknown)+' 件需求');
     if(!ready)msg.push('仅展示已核实组小计，暂停测算工作簿导出');
     if(source.defaults.length)msg.push(source.defaults.join('，'));
-    notice(msg.join('。'));
+    notice(msg.join('。'));kit.refresh(report);
     const portion=s.evaluated?Math.round(s.used*1000/s.evaluated)/10:0;
     $('#ststats').innerHTML='<div><div class="line"><span>库存抵扣 <b>'+fmt(s.used)+'</b></span><span>缺口 <b>'+fmt(s.gap)+'</b></span></div>'+
       '<div class="stbar" aria-hidden="true"><i style="width:'+portion+'%"></i></div></div>'+
@@ -135,6 +145,7 @@ function stockPanel($,esc,download,jump){
   $('#stsheet').onchange=()=>{$('#stheader').value='';return apply()};
   $('#stheader').oninput=()=>{generation++;table=null;clear();notice('表头已修改，请点“应用”。')};
   $('#stapply').onclick=apply;
+  $('#ktab').onclick=()=>toggle(true,true);
   $('#stplain').onclick=()=>toggle(false);$('#sttab').onclick=()=>toggle(true);
   $('#stscope').onchange=$('#stfind').oninput=filter;
   $('#stlist').onclick=e=>{

@@ -1,0 +1,33 @@
+        <div id="kit" hidden>
+          <div id="kview" hidden>
+            <div id="kstats" aria-live="polite"></div>
+            <div id="kbar" class="line" hidden>
+              <div class="line">
+                <label>本次领料 <input id="kcount" type="number" min="1" step="1" aria-label="领料板数"> 块</label>
+                <button id="kapply">重算</button><button id="kmax">取最大</button>
+              </div>
+              <small id="kcaption"></small>
+            </div>
+            <div hidden id="kwarn" role="status"></div>
+            <div id="kwork">
+              <div class="kleft">
+                <div class="line ktitle"><h3>按库位领料</h3><small id="kdone"></small></div>
+                <div id="kfilter"><input type="search" id="kfind" placeholder="查库位、料号或位号" aria-label="查领料明细"><button id="kpending" aria-pressed="false">只看未核</button></div>
+                <div class="krow" id="khead"><span>核对</span><span>库位 / 来源</span><span>料号 / 型号</span><span>可用</span><span>领用</span><span>余量</span></div>
+                <div id="klist"></div>
+                <div class="line gdpage"><small id="krange"></small><div><button id="kprev" aria-label="领料上一页">‹</button> <button id="knext" aria-label="领料下一页">›</button></div></div>
+              </div>
+              <div class="kright">
+                <div class="line ktitle"><h3>各料可配板数</h3><small id="klimit"></small></div>
+                <div id="kgroups"></div>
+                <div id="kpages" class="line" hidden><small id="kspan"></small><div><button id="kgprev" aria-label="物料上页">‹</button> <button id="kgnext" aria-label="物料下页">›</button></div></div>
+                <div id="kdetail"></div>
+                <div class="line" id="klinks"><button id="ktrace">查看库存来源 ↗</button><button id="kfocus">筛选领料行</button></div>
+              </div>
+            </div>
+            <div class="line gdsave">
+              <small id="khint"></small>
+              <div class="line"><button id="kjson">导出齐套 JSON</button><button class="ok" id="kxlsx">导出领料单 Excel</button></div>
+            </div>
+          </div>
+        </div>

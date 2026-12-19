@@ -26,7 +26,7 @@ function draftPanel($,esc,download){
   }
   function show(p,v,auto){
     project=p;variant=v;$('#gdopen').hidden=auto;
-    if($('#bcase').value==='stock')stock.demo();
+    if(['kit','stock'].includes($('#bcase').value))stock.demo($('#bcase').value==='kit');
     if(auto)calculate();
   }
   function message(s){
