@@ -1,0 +1,161 @@
+'use strict';
+// Minimal, deterministic OOXML with stored ZIP members. All user-controlled
+// strings are inline text cells. No formula tags, macros or external links.
+const BoardDraftExcel=(()=>{
+  const archive=typeof module==='undefined'?BoardArchive:require('./xlsx-archive');
+  const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const pack='http://schemas.openxmlformats.org/package/2006/relationships';
+  const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const max=8388608;
+  const ok=(v,m)=>{if(!v)throw Error(m)};
+  function escape(value){
+    const s=String(value??'');
+    ok(s.length<=32767,'工作簿单元格过长，请使用 JSON 查看完整数据');
+    ok(!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\ud800-\udfff]/u.test(s),'有字段含 Excel 不支持的字符，请先核实源记录');
+    return s.replace(/_x[0-9a-f]{4}_/ig,m=>'_x005F_'+m.slice(1))
+      .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\r','&#13;');
+  }
+  function join(chunks){
+    const bytes=new Uint8Array(chunks.reduce((n,t)=>n+t.length,0));
+    let off=0;
+    for(const t of chunks){bytes.set(t,off);off+=t.length}
+    return bytes;
+  }
+  function record(...fields){
+    const a=new Uint8Array(fields.reduce((n,[k])=>n+k,0)),v=new DataView(a.buffer);
+    let p=0;
+    for(const [k,x] of fields){
+      if(k===2)v.setUint16(p,x,true);else v.setUint32(p,x,true);
+      p+=k;
+    }
+    return a;
+  }
+  function zip(parts){
+    const encode=s=>new TextEncoder().encode(s),content=[],directory=[];
+    let offset=0;
+    for(const [path,body] of parts){
+      const name=encode(path),raw=encode(xml+body);
+      const meta=[[2,20],[2,0],[2,0],[2,0],[2,33],[4,archive.crc32(raw)],
+        [4,raw.length],[4,raw.length],[2,name.length],[2,0]];
+      const local=record([4,0x04034b50],...meta);
+      content.push(local,name,raw);
+      directory.push(record([4,0x02014b50],[2,20],...meta,[2,0],[2,0],[2,0],[4,0],[4,offset]),name);
+      offset+=local.length+name.length+raw.length;
+      ok(offset<max,'工作簿超过 8 MiB，请改用草稿 JSON');
+    }
+    const tail=join(directory),n=parts.length;
+    ok(offset+tail.length+22<=max,'工作簿超过 8 MiB，请改用草稿 JSON');
+    return join([...content,tail,record([4,0x06054b50],[2,0],[2,0],[2,n],[2,n],[4,tail.length],[4,offset],[2,0])]);
+  }
+  function styles(){
+    const fonts=[['153848',11,0],['FFFFFF',16,1],['D2EDE8',10,0],['FFFFFF',11,1],['00675B',11,1],['88450A',10,0]];
+    const fills=['123846','00685E','EDF7F5','FFFFFF','D6F1EA','FFF1D8'];
+    const specs=[[0,0,0],[1,2,0],[2,2,0],[5,7,0],[3,3,0],[0,5,0],[0,4,0],[4,6,0],
+      [0,5,1],[0,4,1],[4,6,1],[4,5,1],[4,4,1]];
+    return '<styleSheet xmlns="'+ns+'"><fonts count="'+fonts.length+'">'+fonts.map(([color,size,bold])=>
+      '<font>'+(bold?'<b/>':'')+'<sz val="'+size+'"/><color rgb="FF'+color+'"/><name val="Microsoft YaHei"/></font>').join('')+
+      '</fonts><fills count="'+(fills.length+2)+'"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+
+      fills.map(c=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+c+'"/><bgColor indexed="64"/></patternFill></fill>').join('')+
+      '</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'+
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+      '<cellXfs count="'+specs.length+'">'+specs.map(([font,fill,r])=>
+        '<xf numFmtId="0" fontId="'+font+'" fillId="'+fill+'" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">'+
+        '<alignment horizontal="'+(r?'right':'left')+'" vertical="center" indent="1" wrapText="1"/></xf>').join('')+
+      '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  }
+  function sheet(title,subtitle,note,headers,widths,rows,total,accent){
+    const col=j=>String.fromCharCode(65+j),last=col(headers.length-1);
+    const parts=[];
+    let count=0;
+    function row(n,values,height,mode){
+      const data=values.map((v,j)=>{
+        const num=typeof v==='number';
+        const s=mode==='sum'?(num?10:7):mode||(num?(j===accent?11:8):5)+(n%2===0?1:0);
+        const attrs=' r="'+col(j)+n+'" s="'+s+'"';
+        if(num){
+          ok(Number.isSafeInteger(v),'备料数不是安全整数');
+          return '<c'+attrs+' t="n"><v>'+v+'</v></c>';
+        }
+        return '<c'+attrs+' t="inlineStr"><is><t xml:space="preserve">'+escape(v)+'</t></is></c>';
+      }).join('');
+      const line='<row r="'+n+'" ht="'+height+'" customHeight="1">'+data+'</row>';
+      count+=line.length;
+      ok(count<=max,'工作簿内容过大，请改用草稿 JSON');
+      parts.push(line);
+    }
+    row(1,[title],38,1);row(2,[subtitle],30,2);row(3,[note],32,3);row(4,headers,31,4);
+    for(let i=0;i<rows.length;i++){
+      const lines=Math.max(1,...rows[i].map((v,j)=>Math.ceil(String(v??'').length*1.6/(widths[j]-2))));
+      row(i+5,rows[i],Math.min(350,Math.max(29,lines*16+8)));
+    }
+    if(total)row(rows.length+5,total,32,'sum');
+    return '<worksheet xmlns="'+ns+'"><sheetPr><tabColor rgb="FF00685E"/><pageSetUpPr fitToPage="1"/></sheetPr>'+
+      '<dimension ref="A1:'+last+parts.length+'"/><sheetViews><sheetView showGridLines="0" workbookViewId="0">'+
+      '<pane xSplit="1" ySplit="4" topLeftCell="B5" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B5" sqref="B5"/></sheetView></sheetViews>'+
+      '<sheetFormatPr defaultRowHeight="20"/><cols>'+widths.map((v,j)=>'<col min="'+(j+1)+'" max="'+(j+1)+'" width="'+v+'" customWidth="1"/>').join('')+
+      '</cols><sheetData>'+parts.join('')+'</sheetData><autoFilter ref="A4:'+last+(rows.length+4)+'"/>'+
+      '<mergeCells count="3">'+[1,2,3].map(n=>'<mergeCell ref="A'+n+':'+last+n+'"/>').join('')+'</mergeCells>'+
+      '<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  }
+  function build(r){
+    ok(r?.schema==='boarddelta.draft/1'&&r.status==='ready','草稿存在待核实项，暂停 Excel 导出');
+    const {groups,records,batch:b,summary:s}=r;
+    const sub=r.board.title+'    /    '+(r.variant?.title||'基础设计')+'    ·    '+s.groups+' 组    ·    单板 '+s.parts+' 件';
+    const base=[],bulk=[];
+    for(const g of groups){
+      const {sku,mpn,value,pkg}=g.values;
+      const refs=g.indices.map(i=>records[i].ref);
+      const id='G'+String(g.index+1).padStart(3,'0');
+      let part=[],len=0;
+      function flush(){
+        base.push([part.join(', '),part.length,sku,mpn,value,pkg,id]);
+        part=[];len=0;
+      }
+      for(const ref of refs){
+        if(part.length&&(len+ref.length>30000||part.length>=10000))flush();
+        part.push(ref);len+=ref.length+2;
+      }
+      if(part.length)flush();
+      bulk.push([id,sku,mpn,value,pkg,g.perBoard,b.boards,g.net,g.spare,g.total]);
+    }
+    ok(base.length<=50000,'单板表超过 50,000 行，请使用 JSON');
+    const link=p=>p?p.file+' · L'+p.line:'';
+    const trace=records.map(t=>{
+      const field=t.fields.sku||t.fields.mpn;
+      return [t.ref,t.group==null?'排除':'G'+String(t.group+1).padStart(3,'0'),
+        t.kind==='excluded'?'工程排除':t.mark?'明确计入':'按配对计入',t.values.sku,t.values.mpn,
+        link(t.source),field&&t.source?t.source.file+' · L'+field.line:'',link(t.pcb),t.override.map(link).join('、')];
+    });
+    const sheets=[
+      ['单板BOM',sheet('01    单板 BOM   /   工程草稿',sub,
+        '按单块板分组。草稿由工程推导，需独立复核。批量数字见“批量备料”。',
+        ['位号','数量','供应商料号','制造商料号','标称值','封装','板差工程草稿'],[32,12,23,30,20,34,21],base)],
+      ['批量备料',sheet('02    批量备料   /   '+b.boards+' 块板',sub+'    ·    备用 '+b.spare+'%    ·    共 '+s.total+' 件',
+        '每组备用件数按净需求乘比例后向上取整。未抵扣库存，不含采购包装取整。此页不能代替单板 BOM。',
+        ['分组','供应商料号','制造商料号','标称值','封装','单板件数','板数','净需求','备用件','合计件数'],
+        [13,23,28,18,29,15,12,14,13,16],bulk,['总计','','','','',s.parts,'',s.net,s.spare,s.total],9)],
+      ['位号来源',sheet('03    位号来源   /   工程记录',sub+'    ·    排除 '+s.excluded+' 项',
+        '料号行优先指向供应商料号，缺失时指向制造商料号。按配对计入表示工程未明确标记是否加入 BOM。',
+        ['位号','分组','计入依据','供应商料号','制造商料号','原理图元件','料号来源','PCB 元件','方案记录'],
+        [15,14,19,22,24,28,28,27,26],trace)]
+    ];
+    const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    const links=(rows)=>'<Relationships xmlns="'+pack+'">'+rows.map(([type,target],i)=>
+      '<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/'+type+'" Target="'+target+'"/>').join('')+'</Relationships>';
+    const worksheets=sheets.map((_,i)=>'worksheets/sheet'+(i+1)+'.xml');
+    return zip([
+      ['[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
+        [['workbook.xml','sheet.main'],['styles.xml','styles'],...worksheets.map(p=>[p,'worksheet'])].map(([p,k])=>
+          '<Override PartName="/xl/'+p+'" ContentType="'+types+k+'+xml"/>').join('')+'</Types>'],
+      ['_rels/.rels',links([['officeDocument','xl/workbook.xml']])],
+      ['xl/workbook.xml','<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'+
+        sheets.map(([name],i)=>'<sheet name="'+name+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels',links([...worksheets.map(p=>['worksheet',p]),['styles','styles.xml']])],
+      ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
+    ]);
+  }
+  return {build};
+})();
+if(typeof module!=='undefined')module.exports=BoardDraftExcel;

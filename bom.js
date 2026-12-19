@@ -17,13 +17,11 @@ const BoardBom=(()=>{
     const va=vf.length?variants.analyze(files):null;
     const base=va?va.base:cross.analyze(files);
     const plans=va?.report.variants||[],snapshot=Symbol('project');
-    function reconcile(input,{variant=null,columns}={}){
-      const data=typeof input?.raw==='string'?table.parse(input):input;
-      const map=table.columns(data,columns),project=base.report;
-      if(data.sheet)data.validate(map);
+    function inventory(variant=null){
+      const project=base.report,orphans=[];
       const selected=variant===null?null:plans.find(t=>t.uuid===variant);
       need(variant===null||selected,'未找到所选变体，请使用准确的 UUID');
-      const notes=[],overrides=new Map(),expected=new Map(),dest=new Map(),lines=[],items=[];
+      const notes=[],overrides=new Map(),expected=new Map();
       if(!project.coverage.complete)notes.push('原理图页范围不完整，无法判定仅在物料表中出现的位号。');
       if(project.status==='review')notes.push('基础图板有未核实记录，请复核图板联查结果。');
       if(selected){
@@ -42,7 +40,7 @@ const BoardBom=(()=>{
       for(const r of project.rows){
         const left=r.left,right=r.right;
         const ref=left?.ref||right?.ref;
-        if(!ref){notes.push('基础图板存在没有位号的元件。');continue}
+        if(!ref){notes.push('基础图板存在没有位号的元件。');orphans.push({ref:'',baseIndex:r.index,source:compact(left),pcb:compact(right),fields:{},override:[],warnings:['缺少位号']});continue}
         const edits=overrides.get(r.index)||[],edit=edits[0],warnings=[];
         const swap=edits.length===1&&edit.countable;
         const ambiguous=edits.length>1||edit&&!swap&&edit.kind!=='same';
@@ -69,6 +67,18 @@ const BoardBom=(()=>{
         addExpected(ref,{ref,baseIndex:r.index,source:compact(left),pcb:compact(right),device:ambiguous?null:swap?edit.requested:left?.fields.Device?.value??null,
           mark:rule??null,omit,fields,footprint,override,warnings});
       }
+      return {project,notes,expected,orphans,selected,variant:selected?{uuid:variant,title:selected.title,file:va.report.file}:null};
+    }
+    function draft(options={}){
+      const generator=typeof module==='undefined'?BoardBomDraft:require('./bom-draft');
+      return generator.build(inventory(options.variant),options);
+    }
+    function reconcile(input,{variant=null,columns}={}){
+      const data=typeof input?.raw==='string'?table.parse(input):input;
+      const map=table.columns(data,columns);
+      if(data.sheet)data.validate(map);
+      const {project,notes,expected,selected}=inventory(variant),dest=new Map(),lines=[],items=[];
+      if(data.headers.includes('板差工程草稿'))notes.push('检测到板差生成的工程草稿。与原工程一致不能替代独立物料表核对。');
       let references=0;
       for(const src of data.rows){
         const values=Object.fromEntries(Object.entries(map).map(([k,i])=>[k,i>=0?(src.cells[i]??''):null]));
@@ -178,7 +188,7 @@ const BoardBom=(()=>{
       }
       return {report,evidence,lineAt,query,snapshot};
     }
-    return {plans,reconcile,board:base.report.board,coverage:base.report.coverage};
+    return {plans,reconcile,draft,board:base.report.board,coverage:base.report.coverage};
   }
   return {prepare,labels,compare};
 })();

@@ -70,6 +70,7 @@ const BoardArchive=(()=>{
     }
     return {get,has:key=>files.has(key)};
   }
+  archive.crc32=crc32;
   return archive;
 })();
 if(typeof module!=='undefined')module.exports=BoardArchive;

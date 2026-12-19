@@ -148,4 +148,20 @@ function recheck(audit){
     return audit.query(args);
   };
 }
-module.exports={recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+const draftTools=[
+  tool('boarddelta_summary','从当前工程生成的单板物料草稿与批量备料估算。review 时仅有部分小计，不能作为下单依据。',{}),
+  tool('boarddelta_draft','只读工程用料。默认按分组查单板、净需求和备用量。单独传 group 查看位号与来源，或指定 ref 查位号。blocked 为待核实，excluded 为排除项。',{
+    scope:choices(['groups','all','included','blocked','excluded'],'groups'),ref:short,
+    group:{type:'integer',minimum:0,maximum:100000},...paging})
+];
+function draft(audit){
+  const {schema,status,summary,board,variant,batch,notes,coverage}=audit.report;
+  return function invoke(name,args){
+    const t=draftTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {schema,status,summary,board,variant,batch,notes:notes.slice(0,12),
+      coverage:{complete:coverage.complete,expected:coverage.expected,missing:coverage.missing.length}};
+    return audit.query(args);
+  };
+}
+module.exports={draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
