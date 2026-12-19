@@ -6,15 +6,21 @@ function load(args){
     return bom.prepare(s.files).reconcile(s.table);
   }
   const [file,...other]=args;
-  if(!/\.(csv|tsv)$/i.test(file))throw Error('先指定单板 BOM 的 CSV 或 TSV 文件');
+  if(!/\.(csv|tsv|xlsx)$/i.test(file))throw Error('先指定单板 BOM 的 XLSX、CSV 或 TSV 文件');
   const stat=fs.lstatSync(file);
   if(!stat.isFile()||stat.size>8388608)throw Error('BOM 应为不超过 8 MiB 的普通文件');
-  let variant=null,columns;
+  let variant=null,columns,sheet,header;
   const paths=[];
   for(const a of other){
     if(a.startsWith('--variant=')){
       if(variant!==null||!a.slice(10).trim())throw Error('请仅指定一个装配变体 UUID');
       variant=a.slice(10);
+     }else if(a.startsWith('--sheet=')){
+      if(sheet!==undefined||!a.slice(8).trim())throw Error('请仅指定一个有效工作表');
+      sheet=a.slice(8);
+    }else if(a.startsWith('--header=')){
+      if(header!==undefined||!/^\d+$/.test(a.slice(9))||+a.slice(9)<1||+a.slice(9)>1048576)throw Error('请指定一个有效表头行号');
+      header=+a.slice(9);
     }else if(a.startsWith('--map=')){
       if(columns!==undefined)throw Error('列映射重复');
       columns={};
@@ -26,8 +32,10 @@ function load(args){
     }else paths.push(a);
   }
   if(!paths.length)throw Error('请提供工程目录，或原理图和 PCB 文件');
-  const raw=fs.readFileSync(file,'utf8');
+  const name=path.basename(file),xlsx=/\.xlsx$/i.test(file);
+  if(!xlsx&&(sheet!==undefined||header!==undefined))throw Error('--sheet 与 --header 仅适用于 XLSX');
+  const data=xlsx?require('./xlsx').openSync(name,fs.readFileSync(file)).sheet(sheet).select(header):{name,raw:fs.readFileSync(file,'utf8')};
   const files=open.inputFiles(paths,variant!==null||paths.some(f=>/\.evar$/i.test(f)));
-  return bom.prepare(files).reconcile({name:path.basename(file),raw},{variant,columns});
+  return bom.prepare(files).reconcile(data,{variant,columns});
 }
 module.exports=load;

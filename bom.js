@@ -19,6 +19,7 @@ const BoardBom=(()=>{
     function reconcile(input,{variant=null,columns}={}){
       const data=typeof input?.raw==='string'?table.parse(input):input;
       const map=table.columns(data,columns),project=base.report;
+      if(data.sheet)data.validate(map);
       const selected=variant===null?null:plans.find(t=>t.uuid===variant);
       need(variant===null||selected,'未找到所选变体，请使用准确的 UUID');
       const notes=[],overrides=new Map(),expected=new Map(),dest=new Map(),lines=[],items=[];
@@ -69,15 +70,20 @@ const BoardBom=(()=>{
       }
       let references=0;
       for(const src of data.rows){
-        const values=Object.fromEntries(Object.entries(map).map(([k,i])=>[k,i>=0?src.cells[i]:null]));
+        const values=Object.fromEntries(Object.entries(map).map(([k,i])=>[k,i>=0?(src.cells[i]??''):null]));
         const {refs,errors}=table.expand(values.ref),unique=new Set(refs);
         references+=refs.length;need(references<=100000,'展开后的位号超过 100,000 个');
         const quantity=/^\d+$/.test(values.qty)&&Number.isSafeInteger(Number(values.qty))?Number(values.qty):null;
         const qtyIssue=quantity===null||quantity<1||quantity!==unique.size;
         const warnings=[...errors];
+        if(src.hidden)warnings.push('工作表中此行已隐藏，仍计入核对');
         if(values.dnp&&!disabled(values.dnp)&&!['n','否','装','装配'].includes(values.dnp.toLowerCase()))warnings.push('有不贴装标记或状态不明，请人工确认');
         if(!values.sku&&!values.mpn)warnings.push('该行没有可比较的料号');
         const line={index:lines.length,line:src.line,end:src.end,values,quantity,unique:unique.size,mentions:refs.length,qtyIssue,warnings};
+        if(data.sheet){
+          const book=typeof module==='undefined'?BoardWorkbook:require('./xlsx');
+          line.addresses=Object.fromEntries(Object.entries(map).filter(([,i])=>i>=0).map(([k,i])=>[k,book.column(i)+src.line]));
+        }
         lines.push(line);
         for(const ref of refs){
           if(!dest.has(ref))dest.set(ref,[]);
@@ -133,7 +139,7 @@ const BoardBom=(()=>{
       const status=summary.review||notes.length||!summary.matched?'review':'match';
       const report={schema:'boarddelta.bom/1',status,board:project.board,coverage:project.coverage,baseStatus:project.status,
         variant:selected?{uuid:variant,title:selected.title,file:va.report.file}:null,
-        source:{file:data.file,separator:data.separator,header:data.header,headers:data.headers,columns:map,selectedFields},
+        source:{file:data.file,...(data.sheet?{format:'xlsx',sheet:data.sheet}:{}),separator:data.separator,header:data.header,headers:data.headers,columns:map,selectedFields},
         summary,notes,lines,definitions,items};
       function find(index){need(Number.isSafeInteger(index)&&index>=0&&index<items.length,'位号序号无效');return items[index]}
       const evidence=index=>{

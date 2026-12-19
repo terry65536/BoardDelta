@@ -117,6 +117,6 @@ const BoardBomTable=(()=>{
     }
     return {refs,errors};
   }
-  return {parse,names,columns,expand};
+  return {parse,names,columns,expand,mapping};
 })();
 if(typeof module!=='undefined')module.exports=BoardBomTable;
