@@ -1,6 +1,7 @@
 'use strict';
 // BoardDelta: pure parser and change classifier. Runs unchanged in Node and the browser.
 const BoardDelta = (() => {
+  const placement=typeof module!=='undefined'?require('./placement'):BoardPlacement;
   function check(ok, msg) { if (!ok) throw new Error(msg); }
   const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   const word = x => typeof x === 'string' && x.trim().length > 0;
@@ -50,7 +51,7 @@ const BoardDelta = (() => {
       for (const k of ['Designator','Footprint','Device','Value','Supplier Part','Manufacturer Part']){
         if(Object.hasOwn(attrs,k)) fields.set(k,{value:String(attrs[k]??''),line});
       }
-      components.set(id,{id,fields,line,attrsSeen:new Set()});
+      components.set(id,{id,fields,line,loc:placement.parse(v,line),attrsSeen:new Set()});
     }
     const hints=[];
     for (const {type,id,line,v} of all) {
@@ -211,6 +212,7 @@ const BoardDelta = (() => {
       const c=(a.components.get(p.parent)||b.components.get(p.parent));
       add(!x||!y?'pad':!x.net||!y.net?'open':'pin',[p.parent,p.pad],c.name+'.'+p.pad,x?.net??null,y?.net??null,x?.line,y?.line);
     }
+    const {layout,query}=placement.compare(a,b,add);
     const expect=new Set();
     if(permit!==null){
       check(obj(permit)&&permit.board===a.uuid&&permit.schema===1&&Array.isArray(permit.changes),'许可文件的版本、格式或 PCB UUID 不符');
@@ -223,14 +225,15 @@ const BoardDelta = (() => {
     const missing=[...expect].map(k=>JSON.parse(k));
     const pending=rows.filter(r=>!r.approved).length;
     const problems=[...new Set([...a.hints,...b.hints])];
+    if(layout.coverage==='partial')problems.push('布局字段不全，涉及 '+layout.partial+' 个元件，请检查原始记录');
     const {impact,trace,evidence,byId}=connectivity(a,b);
     const report={schema:1,board:a.uuid,base:summary(a),head:summary(b),rows,missing,pending,problems,
-      status:pending||missing.length||problems.length?'review':'match',impact};
-    return {report,trace,evidence,byId};
+      layout,status:pending||missing.length||problems.length?'review':'match',impact};
+    return {report,trace,evidence,byId,layout:query};
   }
   function compare(...args){return analyze(...args).report;}
   const contract=(report,rows=report.rows)=>({schema:1,board:report.board,changes:rows.map(r=>r.entry)});
-  const kinds={net_reuse:'网名复用',net_name:'同组改名',component:'器件增删',ref:'位号变化',part:'选型变化',pad:'焊盘记录增删',open:'空网切换',pin:'焊盘换网'};
+  const kinds={placement:'布局变化',net_reuse:'网名复用',net_name:'同组改名',component:'器件增删',ref:'位号变化',part:'选型变化',pad:'焊盘记录增删',open:'空网切换',pin:'焊盘换网'};
   return {read,summary,analyze,compare,contract,kinds};
 })();
 if (typeof module!=='undefined') module.exports=BoardDelta;

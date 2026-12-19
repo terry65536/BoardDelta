@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "board": "bd-motion-01",
+  "changes": [
+    [
+      "placement",
+      "m03",
+      {
+        "x": 489,
+        "y": 230,
+        "angle": 0,
+        "layerId": 1
+      },
+      {
+        "x": 489,
+        "y": 230,
+        "angle": 90,
+        "layerId": 1
+      }
+    ]
+  ]
+}

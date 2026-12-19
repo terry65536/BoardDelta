@@ -16,7 +16,7 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin'}
+            assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout'}
             assert all(t.annotations.readOnlyHint and not t.annotations.openWorldHint for t in tools)
             async def call(tool,fail=False,**data):
                 reply=await client.call_tool('boarddelta_'+tool,arguments=data)
@@ -68,10 +68,31 @@ async def missing(call):
     assert (await call('changes',group='missing'))['total']==1
     assert (await call('pin',ref='J1',pad='3'))['pin']['after'] is None
 
+async def placement(call):
+    summary=await call('summary')
+    assert summary['layout']['changed']==3 and summary['impact']['affectedPins']==0
+    assert summary['totals']['pending']==2
+    page=await call('layout',limit=1)
+    assert page['total']==3 and page['nextOffset']==1
+    assert page['items'][0]['move']['distanceMm']==2.54
+    assert (await call('layout',ref='U1',side='head'))['items'][0]['turn']==90
+    assert (await call('layout',ref='R2'))['items'][0]['layerChanged']
+    assert (await call('layout',scope='all',offset=19))['total']==20
+    for bad in [dict(anchor='ZZ'),dict(ref='P0'),dict(side='other'),dict(path='extra'),dict(limit=51)]:
+        await call('layout',True,**bad)
+
+async def anchored(call):
+    q=await call('layout',anchor='C1',limit=50)
+    assert len(q['items'])==20
+    assert [(p['before']['ref'],p['relative']['dx']) for p in q['items'] if p['relative']['distance']>0]==[('J1',30)]
+    assert (await call('summary'))['totals']['pending']==20
+
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
     await session(['--demo'],demo)
+    await session(['--layout'],placement)
+    await session([samples/'origin.epcb2',samples/'drift.epcb2'],anchored)
     with tempfile.TemporaryDirectory(dir=BASE) as tmp:
         target=Path(tmp)/'测试 工程.epcb2'
         target.write_bytes((samples/'planned.epcb2').read_bytes())
