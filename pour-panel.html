@@ -1,0 +1,9 @@
+<section id="pours" hidden>
+  <div class="line ztop"><div class="line"><h2>铺铜核对</h2><small id="zstats"></small></div><div class="line ztools">
+    <select id="zfilter" aria-label="筛选铺铜状态"><option value="all">全部铜区</option><option value="changed">有变化</option><option value="definition">仅定义变化</option><option value="fill">仅填充变化</option><option value="both">两者均变</option><option value="orphan">填充缺少定义</option></select>
+    <button id="zsave">导出核对单 ↗</button>
+  </div></div>
+  <div id="zbar" class="line"><div id="zlist"></div><div class="line"><button id="zprev" aria-label="上一铜区">‹</button><small id="zindex"></small><button id="znext" aria-label="下一铜区">›</button></div></div>
+  <div id="zbody" aria-live="polite"></div>
+  <div id="zfoot">图中只叠加定义矩形，填充核对依据保存的记录。差异路径显示第一处不同。核对单包含全部铜区，可能含工程标识。</div>
+</section>

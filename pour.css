@@ -1,0 +1,46 @@
+#pours[hidden],#pours [hidden]{display:none!important}
+#pours{margin-top:13px}
+#pours button,#pours select{padding:6px 11px;font-size:14px;min-width:0;border-radius:6px}
+#pours .ztop{padding:12px 18px}
+#pours #zsave{color:#027463;font-weight:650;border-color:#a9cec8}
+#pours #zbar{border-block:1px solid #d6e3e6;background:#f7fafb;padding:10px 18px;gap:9px}
+#zlist{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+#zlist button{display:flex;align-items:center;gap:7px;max-width:210px;min-width:0;text-align:left}
+#zlist button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#zlist button small{color:#58717b}
+#zlist button[aria-pressed=true]{border-color:#3b998b;background:#e0f6f0;color:#006759;font-weight:650}
+#zlist button[aria-pressed=true] small{color:#006759}
+#pours button:focus-visible,#pours select:focus-visible{outline:3px solid #119c87;outline-offset:2px}
+#zbody{padding:0}
+#pours #zfoot{font-size:12px;color:#536a76;border-top:1px solid #dae5e7;padding:12px 18px}
+.zempty{padding:30px;color:#53707b;text-align:center}
+.zcard{display:grid;grid-template-columns:minmax(0,1fr) 382px;background:white;overflow-wrap:anywhere}
+.zcanvas{background:#0d2936;min-width:0;color:#dfefed;display:flex;flex-direction:column;justify-content:space-between;padding:17px 20px}
+.zheading,.zlegend,.zhead,.zname{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.zheading b{letter-spacing:.03em;font-size:16px}
+.zheading span,.zlegend span{font:13px/1.5 Consolas,"Microsoft YaHei",monospace;color:#a0c6cd}
+.zcanvas svg{width:100%;height:auto;display:block;margin:10px 0}
+.zlegend{font-size:12px}
+.zlegend i{display:inline-block;width:14px;height:10px;border:1.6px solid #62e3bc;background:#164f4f;margin-right:6px}
+.zlegend i:first-child{border:1.6px dashed #ffc079;background:#533d2f}
+.zlegend .zlegendNums{color:#c4dfdd;font-size:12px}
+.zfallback{padding:40px 10px;color:#b3d6d9;font-size:15px;line-height:1.8}
+.zside{padding:18px 19px;line-height:1.6;min-width:0}
+.zname strong{font-size:18px}.zname>span{color:#9b461a;font-size:12px;background:#fff2de;border-radius:6px;padding:3px 9px}.zname>.zpass{color:#00675b;background:#dcf4ec}
+.zpart{margin-top:14px;border-top:1px solid #dce6e7;padding-top:12px}
+.zpart .zhead strong{font-size:15px}
+.zpart .zhead small,.zpart p{color:#536c78;font-size:13px;margin:0}
+.zpart p{margin-top:4px}
+.zpart .zhead em{color:#986026;font-size:12px;font-style:normal;padding-left:6px}
+.zpart .zhead em.zquiet{color:#177965}
+.zdiff{margin-top:6px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px;background:#f1f6f6;border-radius:6px;padding:8px 10px}
+.zdiff code{font:13px/1.5 Consolas,monospace;color:#4b6370}
+.zdiff b{font:700 15px/1.4 Consolas,"Microsoft YaHei",monospace;color:#076a5e}
+.zdim{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.zid{font:12px/1.6 Consolas,monospace;color:#637984}
+.zmemo{padding:10px 12px;background:#f0f7f6;border-left:3px solid #289485;font-size:13px;color:#205356;margin-top:13px;border-radius:3px}
+.zmemo.attn{background:#fff5e7;color:#804313;border-color:#e39a52}
+@media(max-width:1020px){.zcard{grid-template-columns:minmax(0,1fr) 335px}.zcanvas{padding:16px}.zside{padding:16px}}
+@media(max-width:850px){.zcard{grid-template-columns:1fr}.zside{padding:14px 18px}.zheading b{font-size:14px}.zlegend span,.zheading span{font-size:12px}.zcanvas svg{max-height:315px}}
+@media(max-width:680px){#pours .ztop,#pours #zbar{padding:10px 12px;gap:8px}#pours .ztop>.line{gap:8px;width:100%}#pours .ztools{justify-content:space-between}#pours .ztop small{font-size:12px}#pours button,#pours select{font-size:13px;padding:5px 8px}.zcanvas{padding:13px 12px}.zside{padding:13px}.zpart{margin-top:10px;padding-top:9px}.zheading,.zlegend{gap:5px}.zlegend span,.zlegend .zlegendNums,.zheading span{font-size:11px}#zlist{gap:6px}#zlist button{max-width:140px}#zlist button small{display:none}#pours #zfoot{padding:11px 12px}}
+@media print{.zcard{grid-template-columns:1fr 1fr;print-color-adjust:exact}.zcanvas{padding:10px}.zside{padding:10px}.zheading,.zlegend{gap:3px}.zside,.zpart p{font-size:12px}.zcanvas svg{max-height:280px}}

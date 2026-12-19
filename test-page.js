@@ -11,6 +11,7 @@ for(const tag of html.split('<script>')[0].matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/
 const drops=Array.from({length:3},()=>{const nodes={input:{},b:{textContent:'选择'}};return {querySelector:k=>nodes[k]}});
 let blob,downloaded;
 const context=vm.createContext({
+  crypto:require('node:crypto').webcrypto,TextEncoder,
   document:{querySelector:select,querySelectorAll:q=>{assert.equal(q,'.drop');return drops},
     createElement(tag){assert.equal(tag,'a');return {click(){downloaded=this.download}}}},
   Blob,URL:{createObjectURL:b=>{blob=b;return 'blob:check'},revokeObjectURL(){}},setTimeout:f=>f()
@@ -29,6 +30,14 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 ]}});
 const detail=()=>el('trace').innerHTML;
 (async()=>{
+  await vm.runInContext('initialAudit',context);
+  assert(!el('pours').hidden);assert.match(el('zbody').innerHTML,/900 × 400/);
+  assert.match(el('zbody').innerHTML,/仅定义变化/);
+  el('znext').onclick();assert.match(el('zbody').innerHTML,/仅填充变化/);
+  hit('list',{row:'2'});assert.match(el('zbody').innerHTML,/两者均变/);
+  el('zsave').onclick();assert.equal(downloaded,'boarddelta-pours.html');assert.match(await blob.text(),/核对单/);
+  const pending=sample('orphan');sample('rework');await pending;
+  assert(el('pours').hidden);assert.equal(el('zbody').innerHTML,'');
   assert(!el('routes').hidden);assert.match(el('rinfo').innerHTML,/VCC/);
   assert.match(el('rplot').innerHTML,/16 → 6 mil/);
   el('rnext').onclick();assert.match(el('rinfo').innerHTML,/SDA/);
