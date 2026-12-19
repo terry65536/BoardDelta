@@ -1,0 +1,98 @@
+'use strict';
+// BoardDelta: pure parser and change classifier. Runs unchanged in Node and the browser.
+const BoardDelta = (() => {
+  function check(ok, msg) { if (!ok) throw new Error(msg); }
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const word = x => typeof x === 'string' && x.trim().length > 0;
+  function read(raw) {
+    check(typeof raw === 'string' && raw.length <= 32 * 1024 * 1024, '需要不超过 32 MiB 的 PCB 日志');
+    check(!raw.includes('\uFFFD'),'输入包含无法解码的字符，请检查 UTF-8 编码');
+    const latest = new Map(), boards = new Set();
+    let doc = null, total = 0;
+    for (let [n, s] of raw.replace(/^\uFEFF/,'').split(/\r?\n/).entries()) {
+      const line = n+1; s = s.trim(); if (!s) continue;
+      const fail = msg => '第 '+line+' 行 · '+msg;
+      const j = s.indexOf('||');
+      check(j>0 && s.endsWith('|'), fail('日志分隔符或结尾缺失'));
+      const inner = s.slice(j+2,-1);
+      let h,v;
+      try { h = JSON.parse(s.slice(0,j)); v = inner === '' ? '' : JSON.parse(inner); }
+      catch { throw new Error(fail('日志 JSON 无法解析')); }
+      check(obj(h) && word(h.type),fail('记录缺少类型'));
+      if (['DOCHEAD','DOCTYPE'].includes(h.type)) {
+        check(obj(v) && word(v.docType),fail('文档头不完整'));
+        doc = v;
+        if (v.docType === 'PCB') {
+          check(word(v.uuid),fail('缺失 PCB UUID')); boards.add(v.uuid);
+        }
+        continue;
+      }
+      check(doc,fail('未找到文档头'));
+      if (h.type === 'DELETE_DOC' && (doc.docType==='PCB'||boards.has(h.id))) throw new Error(fail('含整板删除标记，请重新导出'));
+      if (doc.docType!=='PCB' || !['COMPONENT','ATTR','PAD_NET'].includes(h.type)) continue;
+      total++;
+      check(word(h.id) && Number.isSafeInteger(h.ticket) && h.ticket>=0,fail('记录身份或 ticket 无效'));
+      check(v===''||obj(v),fail('记录内容异常'));
+      const id = JSON.stringify([h.type,h.id]), prev = latest.get(id), client=String(doc.client??'');
+      if (prev && h.ticket===prev.ticket && client===prev.client) {
+        check(JSON.stringify(v)===JSON.stringify(prev.v),fail('同一版本存在相互冲突的值')); continue;
+      }
+      if (!prev || h.ticket>prev.ticket || (h.ticket===prev.ticket && client<prev.client)) {
+        latest.set(id,{...h,v,line,client});
+      }
+    }
+    check(boards.size===1,'每份输入需要且只能含一张 PCB，找到 '+boards.size+' 张');
+    const components=new Map(), pads=new Map(), all=[...latest.values()].filter(r=>r.v!=='');
+    for (const {type,id,line,v} of all) if(type==='COMPONENT'){
+      const attrs=v.attrs??{};
+      check(obj(attrs),'第 '+line+' 行 · 元件属性格式异常');
+      const fields=new Map();
+      for (const k of ['Designator','Footprint','Device','Value','Supplier Part','Manufacturer Part']){
+        if(Object.hasOwn(attrs,k)) fields.set(k,{value:String(attrs[k]??''),line});
+      }
+      components.set(id,{id,fields,line,attrsSeen:new Set()});
+    }
+    const hints=[];
+    for (const {type,id,line,v} of all) {
+      if(type==='ATTR' && components.has(v.parentId)) {
+        if(!['Designator','Footprint','Device','Value','Supplier Part','Manufacturer Part'].includes(v.key)) continue;
+        const c=components.get(v.parentId);
+        check(!c.attrsSeen.has(v.key),'第 '+line+' 行 · 元件有多个 '+v.key+' 属性');
+        c.attrsSeen.add(v.key);
+        c.fields.set(v.key,{value:String(v.value??''),line});
+      }
+      if(type!=='PAD_NET') continue;
+      let parts; try { parts=JSON.parse(id); } catch { throw new Error('第 '+line+' 行 · 焊盘标识异常'); }
+      check(Array.isArray(parts) && parts[0]==='PAD_NET' && word(parts[1]) &&
+            ['string','number'].includes(typeof parts[2]) && word(String(parts[2])) &&
+            typeof v.padNet==='string','第 '+line+' 行 · PAD_NET 不完整');
+      const parent=parts[1],pad=String(parts[2]),k=JSON.stringify([parent,pad]);
+      check(components.has(parent),'第 '+line+' 行 · 焊盘指向不存在的元件');
+      check(!pads.has(k)||pads.get(k).net===v.padNet,'第 '+line+' 行 · 同一逻辑脚存在冲突网络，需人工处理');
+      pads.set(k,{parent,pad,net:v.padNet,line});
+    }
+    check(components.size>0 && pads.size>0,'缺少元件或焊盘网络，不能认定通过');
+    const names=new Set();
+    for(const c of components.values()){
+      const name=c.fields.get('Designator')?.value;
+      check(word(name)&&!names.has(name),'缺失或重复位号 '+(name||c.id));
+      names.add(name); c.name=name;
+    }
+    const groups=new Map(),wired=new Set();
+    for (const [key,p] of pads) {
+      wired.add(p.parent);
+      if(!p.net)continue;
+      if(!groups.has(p.net))groups.set(p.net,[]);
+      groups.get(p.net).push(key);
+    }
+    for(const c of components.values())if(!wired.has(c.id))hints.push(c.name+' 没有 PAD_NET 记录');
+    return {uuid:[...boards][0],components,pads,groups,total,hints};
+  }
+  function summary(board){
+    return {uuid:board.uuid,components:board.components.size,pads:board.pads.size,nets:board.groups.size,
+            records:board.total,hints:board.hints};
+  }
+  return {read,summary};
+})();
+if (typeof module!=='undefined') module.exports=BoardDelta;
+
