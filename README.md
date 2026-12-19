@@ -1,10 +1,43 @@
-# 板差 BoardDelta 0.17
+# 板差 BoardDelta 0.18
 
 双击 **板差-物料表核对.html** 即可离线使用。默认打开 BOM 核对。另有装配变体、图板联查和 PCB 改版三个模式。文件在本机只读处理，不修改原件，不安装插件，不连接外部服务。
 
+## 0.18 补领与退料建议
+
+默认打开 **示例 · 补领与退料**。本页用原库存、齐套计划和实际领料数量，试算如何补齐本次用料。所有建议均须核实，不连接仓库、不下单、不执行调拨或扣账。
+
+### 试用示例
+
+1. Orbit 模拟库存的整批目标为 10 块，本次准备 6 块，共需 54 件。新版示例在 0.17 的模拟实领记录基础上，把 A01 的 C-0421 实领增加到 8 件。共实领 53 件，当前可配 4 块。切换到“实领明细”可核对原始数量。
+2. B02 的 P-8812 应领 7 件、实领 5 件，账面可用 8 件。领后账面余量为 3 件。既然该行少领，就不能假定库位里一定还有 3 件。点击该料号，在“复点可用余量”中分别填入 0、1 或 2 并点“更新试算”，模拟可配数依次为 4、5、6 块。输入的是领后还能使用的件数。空白代表未经复点，0 代表确定没有可补领的余量。
+3. A01 的 C-0421 应领 7 件，实领 8 件，建议退回原库位 1 件。R-2100 的 A03 少领 1 件、B03 多领 1 件，合计足够。两侧均标出差异，按料只计 1 件异库待核，不对这 1 件提出补领或退料。
+4. 导出“建议 Excel”查看补退建议、按料平衡、库位依据。三个工作表都是静态试算。要保留复点进度请选“保存补退 JSON”。可用“导入实领记录”恢复到相同的领料计划，先预览再采用。
+
+### 自有工程
+
+- 在“齐套与领料”确定本次领料批次后，前往“实领复核”。在“实领明细”录入实领数量，或导入同一计划下 0.17 及以上版本的实领 JSON 或回填工作簿。打开“补退建议”。实领有未填、超可用的记录时，整批建议与 Excel 导出暂停，可先保存 JSON。
+- 每个料号独立计算。将同料不同库位的少领和多领按原表行序配对，两侧保留待核记录。净缺口优先从未领用库位补领，其次从按量领用的库位取剩余可用量，最后才用复点过的少领库位。每类均按原表行序分配，未标库位与多领库位不作为来源。若仍有缺口，请现场确认或更新库存后重算。
+- 余量须为 0 至原可用减实领之间的整数。库存表中扣除的已占用、安全库存仍需保留。可按库位分别复点。若实物多于账面上限，请先核实原始库存。修改某行实领数量会清除该行复点值，出现未填或超可用时会清空全部复点值。切换计划、重算、导入其他记录或关闭页面前，请先保存补退 JSON。
+- 多领的净余量建议退回原库位。库位未知时单列待定退库，不指定去向。拟退料不会加入可供补领数。模拟持有量等于实领加补领减退回，包含暂未退回的待定退库数量。按模拟持有量和原备用比例重新计算可配板数，以本次计划为上限。
+- 补退 JSON 回读上限 64 MiB，Excel 导出上限 8 MiB。回读时重新核对计划和复点时的实领数量，重新计算建议。只导入实领 Excel 或原实领 JSON 不含复点记录。相同工程、库存和领料参数可能属于不同日期的批次，仍需核实实际批号。
+
+### 命令行与只读查询
+
+在源码目录运行。单独使用 --recover 会载入上述模拟案例。--recount=L7:2 表示库存表第 7 行经复点，领后还有 2 件可以补领。可指定多行，每行限一次。传入已保存的补退 JSON 时，--recount=L7:clear 可清除其中一行复点值。以下命令仅输出建议。
+
+    node cli.js --recover
+    node cli.js --recover --recount=L7:2
+    node cli.js --recover "补退记录.json" "库存.csv" --boards=10 --spare=5 --pick=6 "工程目录"
+    node export-bom.js "补退试算.xlsx" --recover "回填结果.xlsx" "库存.csv" --boards=10 --spare=5 --pick=6 --recount=L7:2 "工程目录"
+    node config.js --recover "回填结果.xlsx" "库存.csv" --boards=10 --spare=5 --pick=6 "工程目录"
+
+查询退出码 0 表示实领完全相符，1 表示仍需复核，2 表示输入无效。即使试算后能配齐，原实领差异仍保留。summary.state 的 balanced 表示原数量相符，proposed 表示有差异且已给出试算，partial 表示仍缺料或有待定退库，blocked 表示实领基础不完整。Excel 仅允许新建文件，创建成功返回 0。
+
+只读服务使用 node mcp.js --recover 加相同参数。boarddelta_summary 查询批次和汇总，boarddelta_recover 按 scope 分页。attention 和 groups 分别查询差异料号及全部料号。lines、topup、returns、paired、recount、hold 分别查询库位、拟补、拟退、异库待核、可复点、待定退库明细。支持精确 sku，库位类查询另可传 location。接口不接受写入或仓库操作。
+
 ## 0.17 实领复核与 Excel 回填
 
-默认打开 **示例 · 实领差异复核**。深色栏显示整批目标，实领页只核对这次计划领用的板数。程序依据手工录入或回填的数量复算本次能配齐多少块板，不接入仓库系统，不扣账。
+从右上角选择 **示例 · 实领差异复核**。深色栏显示整批目标，实领页只核对这次计划领用的板数。程序依据手工录入或回填的数量复算本次能配齐多少块板，不接入仓库系统，不扣账。
 
 ### 试用模拟数据
 
@@ -732,11 +765,12 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-stock.js
     node test-kit.js
     node test-receipt.js
+    node test-recovery.js
     node test-page.js
     python -B test-browser.py
     python -B test-mcp.py
 
-十八个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 python -X utf8 -B test-draft-excel.py 使用 openpyxl 独立检查生成的 Excel。可选 python -X utf8 -B test-stock-excel.py 检查测算工作簿并模拟填写模板再导入。可选 python -X utf8 -B test-kit-excel.py 回读领料单并用原库存表独立复算。可选 python -X utf8 -B test-receipt-excel.py 独立核实回填表与异常处理，test-receipt-volume.py 检查 50,000 行进度的保存和回读。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
+十九个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 python -X utf8 -B test-draft-excel.py 使用 openpyxl 独立检查生成的 Excel。可选 python -X utf8 -B test-stock-excel.py 检查测算工作簿并模拟填写模板再导入。可选 python -X utf8 -B test-kit-excel.py 回读领料单并用原库存表独立复算。可选 python -X utf8 -B test-receipt-excel.py 独立核实回填表与异常处理，test-receipt-volume.py 检查 50,000 行进度的保存和回读。可选 python -X utf8 -B test-recovery-excel.py 从补退工作簿独立验证数量平衡及模拟板数。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
 
 ## 本地使用
 
@@ -777,6 +811,7 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-stock.js reference/example/eprj3-example
     node test-kit.js reference/example/eprj3-example
     node test-receipt.js reference/example/eprj3-example
+    node test-recovery.js reference/example/eprj3-example
     python -X utf8 -B test-browser.py capture reference/example/eprj3-example
 
 2026 年 12 月 19 日测试得到 12 个元件、24 个逻辑焊盘、2 个有名网络。同文件零差异，在内存副本中改动一条 VCC 网络后精确定位 C1.2。原件不变。补测中，全部 12 个元件都有完整布局字段。仅在内存中给 C1 增加 3 mil 的 X 坐标、减少 4 mil 的 Y 坐标，旋转并换层。结果仅 C1 发生布局变化，距离 0.127 mm，同网影响数为 0。直线测试只在内存里将样板第 563 行的 GND 线宽从 10 改为 6 mil，结果精确定位到该行的 210.3494 mil 区间。原文件未改，尚未连接真实专业版客户端。
