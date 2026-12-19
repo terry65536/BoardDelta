@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+'use strict';
+// Print a candidate host configuration only. No host files are changed.
+const path=require('node:path');
+const args=process.argv.slice(2);
+const demo=!args.length||(args.length===1&&args[0]==='--demo');
+if(!demo&&(args.length<2||args.length>3||args.some(x=>!x))){
+  console.error('node config.js [旧版 新版 [清单]]');process.exitCode=2;
+}else{
+  const params=demo?['--demo']:args.map(a=>path.resolve(a));
+  const config={mcpServers:{boarddelta:{command:process.execPath,args:[path.join(__dirname,'mcp.js'),...params]}}};
+  console.log(JSON.stringify(config,null,2));
+}
