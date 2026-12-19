@@ -1,6 +1,12 @@
         <div id="qpanel" hidden>
           <div id="qnotice" role="status" hidden></div>
           <div id="qbody" hidden>
+            <div id="qdnav" class="line">
+              <div><button id="qdplan" aria-pressed="true">分批方案</button><button id="qdopen" aria-pressed="false">跨批实领</button></div>
+              <small id="qdnote"></small>
+            </div>
+            <!--DISPATCH-->
+            <div id="qboard">
             <div id="qmodes" aria-label="分批策略"></div>
             <div id="qexplain" aria-live="polite"></div>
             <div id="qgrid">
@@ -27,6 +33,7 @@
             <div class="line gdsave">
               <small id="qhint"></small>
               <div class="line"><button id="qjson">导出排料 JSON</button><button class="ok" id="qexcel">导出排料 Excel</button></div>
+            </div>
             </div>
           </div>
         </div>

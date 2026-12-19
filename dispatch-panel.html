@@ -1,0 +1,44 @@
+            <div id="qdview" hidden>
+              <div id="qdbar" class="line">
+                <div><strong id="qdtitle"></strong><small id="qdkey"></small></div>
+                <div class="line"><button id="qdblank">下载空白回填表</button><button id="qdload">导入跨批记录</button>
+                  <input type="file" id="qdfile" hidden accept=".xlsx,.json"></div>
+              </div>
+              <div id="qdmessage" role="status" hidden></div>
+              <div class="line" id="qdpreview" hidden>
+                <span id="qdchange"></span><div class="line"><button id="qdcancel">保留当前</button><button class="ok" id="qdcommit">采用回填</button></div>
+              </div>
+              <div id="qdwork" hidden>
+                <div id="qdstats" aria-live="polite"></div>
+                <div id="qdgrid">
+                  <div id="qdleft">
+                    <div id="qdfilters">
+                      <select id="qdscope" aria-label="跨批实领筛选">
+                        <option value="all">全部领料行</option><option value="attention">需核实</option>
+                        <option value="over">已超可用</option><option value="risk">预计不足</option>
+                        <option value="pending">未填</option><option value="difference">实领差异</option>
+                      </select>
+                      <select id="qdlot" aria-label="跨批批次筛选"></select>
+                      <input type="search" id="qdfind" aria-label="搜索跨批实领" placeholder="查料号、库位、原行">
+                    </div>
+                    <div id="qdhead" class="qdrow"><span>批次 / 原行</span><span>料号 / 库位</span><span>应领</span><span>实领</span><span>复核</span></div>
+                    <div id="qdlist"></div>
+                    <div class="line gdpage"><small id="qdrange"></small><div><button id="qdprev" aria-label="跨批上一页">‹</button> <button id="qdnext" aria-label="跨批下一页">›</button></div></div>
+                  </div>
+                  <div id="qdright">
+                    <div id="qddetail"></div>
+                    <div id="qdpeers"></div>
+                    <div id="qdedit">
+                      <label id="qdlabel" for="qdqty"></label>
+                      <div class="line"><input id="qdqty" inputmode="numeric" autocomplete="off" placeholder="未填"><button id="qdapply" class="ok">确认实领</button><button id="qdundo" hidden>撤销</button></div>
+                      <small>未核实请留空，确认未领填 0。每行填写该批实领总量。</small>
+                    </div>
+                  </div>
+                </div>
+                <div id="qdlots"></div>
+                <div class="line gdsave">
+                  <small id="qdhint"></small>
+                  <div class="line"><button id="qdjson">保存实领进度</button><button id="qdexcel" class="ok">导出跨批复核表</button></div>
+                </div>
+              </div>
+            </div>

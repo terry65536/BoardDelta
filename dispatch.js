@@ -3,7 +3,7 @@
 // across all lots. Unreported quantities never become confirmed issues.
 const BoardDispatch=(()=>{
   const browser=typeof module==='undefined',rc=browser?BoardReceipt:require('./receipt'),
-    kit=browser?BoardKit:require('./kit'),dig=browser?BoardDigest:require('./digest');
+    kit=browser?BoardKit:require('./kit'),draft=browser?BoardBomDraft:require('./bom-draft'),dig=browser?BoardDigest:require('./digest');
   const ok=(v,msg)=>{if(!v)throw Error(msg)};
   const key=x=>x.lot+':'+x.line;
   const headers=['批次号','供应商料号','制造商料号','库位','库存行','实领','应领','初始可用','排料校验码'];
@@ -26,7 +26,7 @@ const BoardDispatch=(()=>{
     ok(q?.schema==='boarddelta.queue/1'&&q.picks.length&&/^[0-9a-f]{64}$/.test(planId),'排料计划尚未就绪');
     const {board,variant,batch,source,mode}=q;
     const lots=q.lots.map(j=>({lot:j.lot,priority:j.priority,boards:j.boards,pick:j.pick,deferred:j.deferred,
-      planned:j.take,counted:0,pending:0,short:0,extra:0,over:0,risk:0,capacity:null}));
+      planned:j.take,counted:0,pending:0,short:0,extra:0,over:0,risk:0,capacity:null,limiter:null}));
     const byLot=new Map(lots.map(x=>[x.lot,x]));
     const bins=new Map(),local=new Map(),byLine=new Map();
     const summary={boards:q.summary.boards,deferred:q.summary.deferred,planned:q.summary.take,lines:q.picks.length,
@@ -76,7 +76,13 @@ const BoardDispatch=(()=>{
       if(!j.pick||j.pending||j.over)continue;
       const sums=local.get(j.lot);
       let cap=j.pick;
-      for(const x of q.items)cap=Math.min(cap,kit.limit(x.perBoard,sums?.get(x.sku)||0,j.pick,batch.basisPoints));
+      for(const x of q.items){
+        const counted=sums?.get(x.sku)||0,limit=kit.limit(x.perBoard,counted,j.pick,batch.basisPoints);
+        if(limit<cap){
+          const planned=draft.quantity(x.perBoard,j.pick,batch.basisPoints).total;
+          cap=limit;j.limiter={sku:x.sku,counted,planned,missing:planned-counted};
+        }
+      }
       j.capacity=cap;
     }
     if(!summary.pending&&!summary.over)summary.capacity=lots.reduce((n,j)=>n+(j.capacity||0),0);

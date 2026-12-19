@@ -13,7 +13,7 @@ function stockPanel($,esc,download,jump){
     select(report.items[index]);
   });
   const queue=queuePanel($,esc,download);
-  let seedReceipt=false;
+  let seedReceipt=false,seedDispatch=false;
   function toggle(on,kitting=false,receiving=false,planning=false){
     $('#qpanel').hidden=!planning;
     $('#qtab').setAttribute('aria-pressed',String(planning));
@@ -40,14 +40,15 @@ function stockPanel($,esc,download,jump){
     draft=null;$('#sttemplate').disabled=true;clear();
   }
   function reset(){
-    generation++;seedReceipt=false;invalidate();queue.reset();table=book=null;toggle(false);
+    generation++;seedReceipt=seedDispatch=false;invalidate();queue.reset();table=book=null;toggle(false);
     $('#stbook').hidden=true;$('#stsheet').innerHTML='';
     $('#stheader').value=$('#stname').textContent=$('#stfile').value='';
   }
   function demo(kitting=false,receiving=false){
+    seedDispatch=$('#bcase').value==='dispatch';
     seedReceipt=receiving&&['recover','handoff'].includes($('#bcase').value)?$('#bcase').value:receiving;
     table=BoardBomTable.parse(kitting?{name:'Orbit-kit.csv',raw:BoardKitSample}:{name:'Orbit-stock.csv',raw:BoardStockSample});
-    $('#stname').textContent='模拟库存 · '+table.file;const planning=$('#bcase').value==='queue';
+    $('#stname').textContent='模拟库存 · '+table.file;const planning=seedDispatch||$('#bcase').value==='queue';
     toggle(true,kitting&&!receiving&&!planning,receiving,planning);
   }
   function refresh(r){
@@ -64,7 +65,7 @@ function stockPanel($,esc,download,jump){
     if(n.blocked)msg.push(n.blocked+' 组库存待核实，涉及 '+fmt(s.unknown)+' 件需求');
     if(!ready)msg.push('仅展示已核实组小计，暂停测算工作簿导出');
     if(source.defaults.length)msg.push(source.defaults.join('，'));
-    notice(msg.join('。'));kit.refresh(report,undefined,seedReceipt);seedReceipt=false;queue.refresh(report);
+    notice(msg.join('。'));kit.refresh(report,undefined,seedReceipt);seedReceipt=false;queue.refresh(report,seedDispatch);seedDispatch=false;
     const portion=s.evaluated?Math.round(s.used*1000/s.evaluated)/10:0;
     $('#ststats').innerHTML='<div><div class="line"><span>库存抵扣 <b>'+fmt(s.used)+'</b></span><span>缺口 <b>'+fmt(s.gap)+'</b></span></div>'+
       '<div class="stbar" aria-hidden="true"><i style="width:'+portion+'%"></i></div></div>'+

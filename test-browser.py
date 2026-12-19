@@ -467,6 +467,113 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_dispatch():
+        expect(el('#qdwork')).to_be_visible()
+        assert el('#bcase').input_value()=='dispatch'
+        assert '已填 9 件' in content('#qddetail') and 'A01' in content('#qddetail')
+        assert el('#qdpeers button').count()==2
+        def record():
+            return download('#qdjson','boarddelta-dispatch.json')
+        def xlsx():
+            return download('#qdexcel','boarddelta-dispatch.xlsx')
+        def upload(name,raw):
+            el('#qdfile').set_input_files(dict(name=name,mimeType='application/octet-stream',buffer=raw))
+        def edit(n):
+            el('#qdqty').fill(str(n))
+            hit('#qdapply')
+        def cap():return content('[data-dscope="attention"] b')
+        def save(name,raw):
+            if dest:(dest/name).write_bytes(raw)
+        for width in [1400,320,390,680,768,941,1024,1200]:
+            page.set_viewport_size(dict(width=width,height=1260))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for sel in ['#qdnav','#qdbar','#qdstats','#qdfilters','#qdleft','#qdlist','#qdright','#qdpeers','#qdlots']:
+                assert el(sel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(sel,width)
+            assert el('.sttabs button').evaluate_all('(bs)=>new Set(bs.map(b=>b.offsetTop)).size')==(2 if width<=540 else 1)
+            if dest and width in [1400,390]:page.screenshot(path=dest/('dispatch-'+str(width)+'.png'),full_page=True)
+        page.set_viewport_size(dict(width=1400,height=1010))
+        assert cap()=='— / 6'
+        blank=download('#qdblank','boarddelta-dispatch-template.xlsx')
+        demo=record()
+        conflict=xlsx()
+        save('dispatch-blank.xlsx',blank)
+        save('dispatch-demo.xlsx',conflict)
+        save('dispatch-demo.json',demo)
+        hit('#qdnext')
+        assert '7–12 / 12' in content('#qdrange')
+        hit('#qdprev')
+        hit('[data-dscope="over"]')
+        assert el('#qdlist button').count()==2
+        el('#qdqty').fill('-1')
+        assert el('#qdplan').is_disabled() and el('#qdexcel').is_disabled() and el('#qdload').is_disabled()
+        hit('#qdapply')
+        expect(el('#qdmessage')).to_contain_text('非负整数')
+        hit('#qdundo')
+        assert record()==demo
+        edit(4)
+        assert '没有记录' in content('#qdlist')
+        hit('[data-dscope="risk"]')
+        assert '差 1 件' in content('#qddetail')
+        hit('[data-dpeer="YJ-03:7"]')
+        assert el('#qdqty').input_value()==''
+        edit(0)
+        assert cap()=='3 / 6'
+        edit('')
+        assert cap()=='— / 6'
+        edit(3)
+        assert cap()=='5 / 6' and '60 件' in content('#qdstats')
+        assert 'P-8812 缺 1 件' in content('[data-dlot="YJ-03"]')
+        hit('[data-dlot="YJ-03"]')
+        assert 'L7' in content('#qdlabel')
+        save('dispatch-short.json',record())
+        save('dispatch-short.xlsx',xlsx())
+        hit('[data-dpeer="YJ-02:7"]')
+        edit(4)
+        hit('[data-dpeer="YJ-03:7"]')
+        edit(4)
+        assert cap()=='6 / 6' and '60 件' in content('#qdstats')
+        completed=record()
+        save('dispatch-done.json',completed)
+        save('dispatch-done.xlsx',xlsx())
+        hit('[data-dlot="YJ-03"]')
+        el('#qdfind').fill('A01')
+        assert el('#qdlist button').count()==1 and 'YJ-03' in content('#qdlabel')
+        upload('blank.xlsx',blank)
+        expect(el('#qdchange')).to_contain_text('清空 12 行')
+        hit('#qdcancel')
+        assert record()==completed
+        upload('demo.xlsx',conflict)
+        hit('#qdcommit')
+        assert record()==demo and cap()=='— / 6'
+        bad=json.loads(demo)
+        bad['entries'][1]=bad['entries'][0]
+        upload('dup.json',json.dumps(bad).encode())
+        expect(el('#qdmessage')).to_contain_text('重复')
+        assert record()==demo
+        upload('done.json',completed)
+        hit('#qdcommit')
+        assert record()==completed
+        hit('#qdplan')
+        hit('#qdopen')
+        assert record()==completed
+        hit('#qdplan')
+        hit('[data-strategy="split"]')
+        hit('#qdopen')
+        expect(el('#qdwork')).to_be_visible()
+        assert '0 / 13' in content('#qdstats')
+        upload('old.xlsx',conflict)
+        expect(el('#qdmessage')).to_contain_text('校验码不一致')
+        assert el('#qdpreview').is_hidden() and '0 / 13' in content('#qdstats')
+        bcase('queue')
+        hit('#qdopen')
+        expect(el('#qdwork')).to_be_visible()
+        assert '0 / 12' in content('#qdstats')
+        upload('done.json',completed)
+        hit('#qdcommit')
+        assert cap()=='6 / 6'
+        hit('#qdplan')
+        print('ok dispatch UI: 8 widths, 2 lots at one bin, pending vs zero, 5 vs 6 boards at equal totals, atomic import, cancellation, JSON resume, stale strategy rejected')
+    check_dispatch()
     def check_queue():
         expect(el('#qbody')).to_be_visible()
         mode=lambda s:hit('[data-strategy="'+s+'"]')

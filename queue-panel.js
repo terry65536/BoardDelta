@@ -3,17 +3,19 @@ function queuePanel($,esc,download){
   const api=BoardQueue,fmt=n=>n.toLocaleString('en-US'),size=5;
   const clone=rows=>rows.map(({lot,boards})=>({lot,boards}));
   let stock=null,mode='best',jobs=[],last=[],r=null,rows=[],offset=0;
+  const dispatch=dispatchPanel($,esc,download);
   function notice(s=''){$('#qnotice').textContent=s;$('#qnotice').hidden=!s}
   function clear(){
-    stock=r=null;rows=[];offset=0;
+    dispatch.clear();stock=r=null;rows=[];offset=0;
     $('#qbody').hidden=true;
     for(const k of ['modes','explain','math','sum','jobs','list','head','tally','range','hint','which'])$('#q'+k).textContent='';
     $('#qfind').value='';$('#qscope').value='picks';notice();
   }
   function reset(){last=[];jobs=[];mode='best'}
-  function refresh(s){
+  function refresh(s,seed){
     stock=s;
     if(!$('#qpanel').hidden)show();
+    if(seed&&r)dispatch.open(true);
   }
   function show(){
     if(!stock||!$('#qbody').hidden)return;
@@ -27,13 +29,14 @@ function queuePanel($,esc,download){
   function solve(){
     try{
       r=api.plan(stock,jobs,mode).report;
+      dispatch.bind(r,stock);
       last=clone(r.lots);jobs=clone(last);notice();draw();
     }catch(e){dirty(e.message)}
   }
   function dirty(msg){
     r=null;
     $('#qmodes').hidden=$('#qright').hidden=$('#qmath').hidden=$('#qexplain').hidden=true;
-    $('#qjson').disabled=$('#qexcel').disabled=$('#qadd').disabled=true;
+    $('#qdopen').disabled=$('#qjson').disabled=$('#qexcel').disabled=$('#qadd').disabled=true;
     $('#qundo').hidden=!last.length;$('#qcalc').disabled=false;
     $('#qjobs').className='qediting';
     $('#qhint').textContent='重算并核实结果后才可导出。';

@@ -18,6 +18,7 @@ a.equal(open([]).report.summary.pending,12);
 a.equal(check(full).report.summary.capacity,6);
 a.equal(check(full).report.status,'match');
 a.equal(check(new Map(full).set('YJ-02:2',5).set('YJ-03:2',3)).report.summary.capacity,5);
+a.deepEqual(check(new Map(full).set('YJ-03:7',3)).report.lots[2].limiter,{sku:'P-8812',planned:4,counted:3,missing:1});
 a.equal(check(new Map(full).set('YJ-02:2',0)).report.summary.capacity,3);
 a.equal(check(new Map(full).set('YJ-02:2',null)).report.summary.capacity,null);
 const split=queue(['--mode=split']),k2=api.id(split.report,split.stock);
