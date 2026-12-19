@@ -92,7 +92,63 @@ const BoardDelta = (() => {
     return {uuid:board.uuid,components:board.components.size,pads:board.pads.size,nets:board.groups.size,
             records:board.total,hints:board.hints};
   }
-  return {read,summary};
+  function compare(oldText,newText,permit=null) {
+    const a=read(oldText),b=read(newText);
+    check(a.uuid===b.uuid,'PCB UUID 不同，不能把两张板当成同一工程改版');
+    const rows=[],labels=new Map(),swapped=new Set();
+    const signatures=new Map();
+    for (const [name,ids] of b.groups)signatures.set(JSON.stringify([...ids].sort()),name);
+    const add=(kind,id,label,before,after,src,dst,count=1)=>{
+      const entry=[kind,id,before,after];
+      rows.push({kind,id,label,before,after,src:src??null,dst:dst??null,count,entry});
+    };
+    for (const [net,ids] of a.groups){
+      const next=signatures.get(JSON.stringify([...ids].sort()));
+      if(next && next!==net) {
+        labels.set(net,next);
+        const conflict=a.groups.has(next)||b.groups.has(net);
+        if(conflict)swapped.add(net);
+        add(conflict?'net_reuse':'net_name',[...ids].sort(),'网络 '+net,net,next,a.pads.get(ids[0]).line,b.pads.get(ids[0]).line,ids.length);
+      }
+    }
+    const union=(x,y)=>[...new Set([...x.keys(),...y.keys()])].sort();
+    for(const id of union(a.components,b.components)){
+      const x=a.components.get(id),y=b.components.get(id);
+      if(!x||!y) {
+        const record=c=>c?Object.fromEntries([...c.fields].sort(([p],[q])=>p<q?-1:1).map(([k,v])=>[k,v.value])):null;
+        add('component',id,(x||y).name,record(x),record(y),x?.line,y?.line);
+        continue;
+      }
+      for(const key of union(x.fields,y.fields)){
+        const old=x.fields.get(key),next=y.fields.get(key);
+        if(old?.value===next?.value)continue;
+        add(key==='Designator'?'ref':'part',[id,key],x.name+' · '+key,old?.value??null,next?.value??null,old?.line,next?.line);
+      }
+    }
+    for(const key of union(a.pads,b.pads)){
+      const x=a.pads.get(key),y=b.pads.get(key),p=x||y;
+      if(x&&y&&(x.net===y.net||labels.get(x.net)===y.net))continue;
+      const c=(a.components.get(p.parent)||b.components.get(p.parent));
+      add(!x||!y?'pad':!x.net||!y.net?'open':'pin',[p.parent,p.pad],c.name+'.'+p.pad,x?.net??null,y?.net??null,x?.line,y?.line);
+    }
+    const expect=new Set();
+    if(permit!==null){
+      check(obj(permit)&&permit.board===a.uuid&&permit.schema===1&&Array.isArray(permit.changes),'许可文件的版本、格式或 PCB UUID 不符');
+      for(const item of permit.changes){
+        check(Array.isArray(item)&&item.length===4,'许可需要明确的变更类型、对象、原值和目标值');
+        const k=JSON.stringify(item);check(!expect.has(k),'许可清单有重复项');expect.add(k);
+      }
+    }
+    for(const row of rows)row.approved=expect.delete(JSON.stringify(row.entry));
+    const missing=[...expect].map(k=>JSON.parse(k));
+    const pending=rows.filter(r=>!r.approved).length;
+    const problems=[...new Set([...a.hints,...b.hints])];
+    return {schema:1,board:a.uuid,base:summary(a),head:summary(b),rows,missing,pending,problems,
+      status:pending||missing.length||problems.length?'review':'match'};
+  }
+  const contract=(report,rows=report.rows)=>({schema:1,board:report.board,changes:rows.map(r=>r.entry)});
+  const kinds={net_reuse:'网名复用',net_name:'同组改名',component:'器件增删',ref:'位号变化',part:'选型变化',pad:'焊盘记录增删',open:'空网切换',pin:'焊盘换网'};
+  return {read,summary,compare,contract,kinds};
 })();
 if (typeof module!=='undefined') module.exports=BoardDelta;
 
