@@ -1,0 +1,40 @@
+<main id="vc">
+  <div class="line vt"><h1>装配变体核对</h1><div class="line">
+    <select id="vcase" aria-label="装配案例">
+      <option value="mix">示例 · 两种装配方案</option><option value="collision">示例 · 同一元件重复覆盖</option>
+      <option value="undo">示例 · 撤销替换</option><option value="partial">示例 · 原理图缺页</option><option value="blank">我的工程</option>
+    </select>
+    <label class="vfolder">选择工程目录<input id="vfolder" type="file" webkitdirectory multiple></label>
+    <button id="vreset">清空</button>
+  </div></div>
+  <div id="vfiles">
+    <label><input type="file" accept=".evar" id="vevar"><span>装配变体</span><b id="vevarName"></b></label>
+    <label><input type="file" accept=".esch2" id="vsch" multiple><span>原理图 · 可多选</span><b id="vschName"></b></label>
+    <label><input type="file" accept=".epcb2" id="vpcb"><span>PCB · 单板</span><b id="vpcbName"></b></label>
+    <label><input type="file" accept=".eprj3" id="vidx"><span>工程索引 · 可选</span><b id="vidxName"></b></label>
+  </div>
+  <div id="vmsg" role="status" hidden></div>
+  <div id="vresult" hidden>
+    <div class="line vchoose"><div class="line"><b>当前方案</b><select id="vplan" aria-label="装配方案"></select></div>
+      <div class="line"><small id="vtotal"></small><button id="vbase">联查基础图板 ↗</button></div></div>
+    <div id="vwarn" hidden></div>
+    <div id="vdesk">
+      <div class="vbox vle">
+        <div class="line vpad"><h2>覆盖记录</h2><select id="vtype" aria-label="筛选记录"></select></div>
+        <div class="vsearch"><input type="search" id="vfind" placeholder="搜索位号、器件 ID 或原理图页" aria-label="搜索位号和器件"></div>
+        <div id="vlist"></div>
+        <div class="line vpad" id="vnav"><small id="vrange"></small><div><button id="vprev" aria-label="上页">‹</button> <button id="vnext" aria-label="下页">›</button></div></div>
+      </div>
+      <div class="vbox vri">
+        <div id="vband"></div>
+        <div id="vinfo"></div>
+        <div id="vproof" class="line"><div id="vlinks"></div><button id="vsave">导出本条证据</button></div>
+        <div id="vsource" hidden><div class="line"><strong id="vtitle"></strong><button id="vclose">收起原文</button></div><pre id="vraw" tabindex="0"></pre></div>
+      </div>
+    </div>
+    <div id="vcounts" class="vbox"></div>
+    <div class="line vend"><small>只读核对直接写入的器件 ID。未推断装配状态，不能据此下单。</small><div class="line">
+      <button id="vjson">完整报告 JSON</button><button id="vprint" class="ok">导出全部方案复核单</button>
+    </div></div>
+  </div>
+</main>

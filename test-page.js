@@ -31,6 +31,11 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 const detail=()=>el('trace').innerHTML;
 (async()=>{
   await vm.runInContext('initialAudit',context);
+  assert.match(el('vinfo').innerHTML,/C0603/);
+  el('vsave').onclick();assert.equal(downloaded,'boarddelta-variant-item.json');
+  assert.equal(JSON.parse(await blob.text()).item.kind,'conflict');
+  el('vcase').onchange({target:{value:'collision'}});assert.match(el('vband').innerHTML,/多次覆盖/);
+  el('goCross').onclick();assert(el('vc').hidden);assert(!el('xc').hidden);
   assert.match(el('xlist').innerHTML,/C1/);assert.match(el('xmatrix').innerHTML,/100nF/);
   el('xone').onclick();assert.equal(downloaded,'boarddelta-pair.json');
   assert.deepEqual(JSON.parse(await blob.text()).item.diff,['Value','Supplier Part']);

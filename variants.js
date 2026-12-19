@@ -92,7 +92,18 @@ const BoardVariants=(()=>{
       rows.push(row);
     }
     for(const list of sameTargets.values())if(list.length>1)for(const r of list)r.flags.push('同一变体多次覆盖同一元件，未推断优先级');
+    // An ID alone is insufficient for grouping when two page-local definitions disagree.
+    const fingerprints=new Map(),inconsistent=new Set();
+    for(const t of rows)if(t.variant){
+      for(const d of [t.before,t.after])if(d){
+        const k=key(t.variant,d.id),version=key(d.fields);
+        if(fingerprints.has(k)&&fingerprints.get(k)!==version)inconsistent.add(k);
+        else fingerprints.set(k,version);
+      }
+    }
     for(const t of rows){
+      if([t.before,t.after].some(d=>d&&inconsistent.has(key(t.variant,d.id))))
+        t.flags.push('同一器件 ID 在所涉页面的定义不一致，未合并统计');
       const valid=t.variant&&t.schematic&&t.groupLine;
       t.kind=!valid||t.flags.some(f=>f.startsWith('同一变体'))?'blocked':
         t.different?'conflict':text(t.requested)&&!t.after?'missing':t.extra.length||!text(t.requested)?'unknown':

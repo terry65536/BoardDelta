@@ -63,6 +63,15 @@ test('tombstones, ticket order, duplicate version conflicts, malformed files and
   const y=alter(()=>variant('v','Example','ga')+bundle('power','ga',[['s2',{Device:'r47',something:'x||y'}]]));
   assert.equal(y.report.rows[0].kind,'unknown');assert.equal(y.report.deltas.length,0);
 });
+test('same device ID with different per-sheet values never merges into one quantity',()=>{
+  const f=example();
+  f[3].raw=f[3].raw.replace('"Value":"4.7kΩ"','"Value":"47kΩ"');
+  const t=analyze(f).report;
+  const bad=t.rows.filter(r=>r.requested==='r47');
+  assert.equal(bad.length,2);
+  assert(bad.every(r=>r.kind==='blocked'&&!r.countable&&r.flags.some(m=>m.includes('不一致'))));
+  assert.deepEqual(t.deltas.map(r=>[r.variant,r.net]),[['v-lab',-2],['v-lab',2]]);
+});
 test('300 generated edits including same page-local component ID on distinct pages',()=>{
   let x=53;
   const next=n=>((x=(Math.imul(1664525,x)+1013904223)>>>0)>>>6)%n;
