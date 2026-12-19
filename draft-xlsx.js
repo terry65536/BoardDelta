@@ -372,6 +372,39 @@ const BoardDraftExcel=(()=>{
         moveHeaders,moveWidths,moveRows(estimateMoves),['合计','','','','','',s.estimateQty],6)],...extra
     ]);
   }
+  function rescue(r){
+    ok(r?.schema==='boarddelta.rescue/1','请使用保产补料试算报告');
+    const s=r.summary,sub=r.board.title+'   ·   方案 '+r.proposalId.slice(0,12)+'   ·   实点 '+s.count+' 件   ·   当前 '+s.current+' 块';
+    const title={check:'待复点',short:'仍有缺口',ready:'按本次复点可行'}[r.status];
+    const val=n=>n??'';
+    return assemble([
+      ['保产比较',sheet('01    保产补料    /    '+title,sub,
+        '按各批当前与原试算板数的较高值设定目标。恢复试算和补料试算互相独立。预计板数为空表示不可行。未执行调剂或补领。',
+        ['批次','原保底','原试算','当前可配','恢复试算','保产目标','补料后预计','较当前增减'],
+        [22,16,16,16,19,19,19,19],r.lots.map(t=>[t.lot,val(t.minimum),t.target,t.count,val(t.restore),t.goal,val(t.projected),val(t.change)]),
+        ['合计','','',s.current,val(s.restore),s.goal,val(s.projected),s.feasible?s.projected-s.current:''],6)],
+      ['本次仓余',sheet('02    本次仓余复点    /    已核实 '+s.checked+' 行，共 '+s.lines+' 行',sub,
+        '按本次实点核算账面余量。空白表示未复点。0 表示确认不可用。只有整套可行时才列试算补领量。已排除合计不符 '+s.excluded+' 行。',
+        ['原行','库位','料号','初始可用','各批实点','账面仓余','本次核实','试算补领','预计账面余'],
+        [18,18,24,17,17,17,17,17,18],r.rows.map(t=>['L'+t.line,t.location,t.sku,t.available,t.count,t.balance,val(t.checked),val(t.used),s.feasible?t.balance-t.used:'']),null,7)],
+      ['联合步骤',sheet('03    联合步骤    /    '+(s.feasible?'最少补领 '+s.withdrawn+' 件，调剂 '+s.transferred+' 件':'未全部覆盖，不列步骤'),sub,
+        '仓余来源按本次核实可用量逐步扣减，调出批次按实点量扣减。请另行核实实物与交接。此表仅为数量试算。',
+        ['序号','方式','原行','库位','料号','来源','接收批次','件数','来源原有','来源剩余','接收原有','接收后'],
+        [11,14,13,16,22,19,20,14,16,16,16,16],r.steps.map(t=>[t.step,t.kind==='stock'?'补领':'调剂','L'+t.line,t.location,t.sku,t.from??'仓余',t.to,t.qty,t.fromBefore,t.fromAfter,t.toBefore,t.toAfter]),null,7)],
+      ['缺口明细',sheet('04    物料缺口    /    仍缺 '+s.missing+' 件',sub,
+        '最乐观缺口只假设未复点行的账面余量全部可用，已确认 0 的行仍不可用。不可行时，已覆盖量只用于分析缺口。',
+        ['料号','各批需求缺口','仅纠偏后缺','本次可覆盖','仍缺','最乐观缺口'],[28,21,21,21,18,22],
+        r.materials.map(t=>[t.sku,t.required,t.gap,t.covered,t.missing,t.bestMissing]),null,4)],
+      ['调出限制',sheet('05    批次来源    /    调低上限 '+s.limited+' 行',sub,
+        '上限来自本次纠偏设置。只可调出相同库存原行多出的件数。若原实点或调出上限有变，须重新核实仓余。',
+        ['批次','原行','库位','料号','原试算','实点','多出','调出上限'],[24,16,19,22,16,16,16,16],
+        r.sources.map(t=>[t.lot,'L'+t.line,t.location,t.sku,t.target,t.count,t.diff,t.limit]),null,7)],
+      ['数量复核',sheet('06    数量变化    /    '+title,sub,
+        '达到板数目标时，持有量仍可能与原试算不符。请重新逐批实点。下表仅在整套可行时给出预计量。',
+        ['原实点件数','新增补领','批间调剂','预计持有件数','与原试算仍有差异的行数'],[24,21,21,24,36],
+        [[s.count,val(s.withdrawn),val(s.transferred),val(s.finalCount),val(s.remaining)]],null,4)]
+    ]);
+  }
   function correct(r){
     ok(r?.schema==='boarddelta.correct/1'&&r.keep&&r.restore,'请先完成实点并核对库存上限');
     const s=r.summary,sub=r.board.title+'   ·   原方案 '+r.proposalId.slice(0,12)+'   ·   实点 '+s.count+' 件 / 可配 '+s.boards+' 块';
@@ -515,6 +548,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer,reconcile,correct};
+  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer,reconcile,correct,rescue};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;

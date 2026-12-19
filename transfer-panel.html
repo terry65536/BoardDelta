@@ -3,7 +3,7 @@
                 <div id="acbar" class="line">
                   <div class="line"><button id="acback">← 返回试算</button><h3>调剂后复核</h3><small id="acid"></small></div>
                   <div class="line" id="acfiles">
-                    <select id="acdemo" aria-label="调剂后复核演练"><option value="wrong">演练 · 领错批次</option><option value="spare">演练 · 有余量可调</option><option value="match">演练 · 与方案相符</option><option value="pending">演练 · 尚未实点</option><option value="over">演练 · 超出可用</option><option value="blank">空白回填</option></select>
+                    <select id="acdemo" aria-label="调剂后复核演练"><option value="wrong">演练 · 领错批次</option><option value="mixed">演练 · 同时调剂和补料</option><option value="spare">演练 · 有余量可调</option><option value="match">演练 · 与方案相符</option><option value="pending">演练 · 尚未实点</option><option value="over">演练 · 超出可用</option><option value="blank">空白回填</option></select>
                     <button id="actemplate">空白回填表</button><input id="acfile" type="file" accept=".xlsx,.json" hidden><button id="acload">导入实点</button>
                   </div>
                 </div>
@@ -11,7 +11,7 @@
                 <div id="acpreview" class="line" hidden><span id="acchange"></span><div class="line"><button id="accancel">保留当前</button><button id="acuse" class="ok">采用实点</button></div></div>
                 <div id="acwork">
                   <div id="acsummary" aria-live="polite"><div><strong id="acstatus"></strong><p id="acreason"></p></div><div id="acstats"></div></div>
-                  <div class="line" id="fxentry"><small id="fxintro"></small><button id="fxopen">比较纠偏 →</button></div>
+                  <div class="line" id="fxentry"><small id="fxintro"></small><div class="line"><button id="fxopen">比较纠偏 →</button><button id="rsjump" class="ok" hidden>保产补料 →</button></div></div>
                   <div id="acgrid">
                     <section id="acleft">
                       <div class="line"><h3>逐行核对</h3><small id="acprogress"></small></div>
@@ -39,12 +39,46 @@
                   </div>
                   <div class="line gdsave"><small id="acnote">复核只比较数量。关闭页面或修改试算条件前，请保存实点。</small><div class="line"><button id="acsave">保存实点</button><button class="ok" id="acexcel">导出复核表</button></div></div>
                 </div>
+                <div id="rsview" hidden>
+                  <div class="line" id="rsbar">
+                    <div class="line"><button id="rsback">← 返回复核</button><h3>保产补料</h3><small id="rsid"></small></div>
+                    <div class="line" id="rstools"><input id="rsfile" type="file" accept=".json" hidden><button id="rsload">恢复复点</button><button id="rssave">保存复点</button><button id="rsexcel" class="ok">导出补料表</button></div>
+                  </div>
+                  <div id="rsmsg" role="status" hidden></div>
+                  <div id="rsstage" class="line" hidden><span id="rschange"></span><div class="line"><button id="rscancel">取消</button><button class="ok" id="rsuse">采用复点</button></div></div>
+                  <div id="rswork">
+                    <div id="rshero" aria-live="polite"><div><strong id="rsstatus"></strong><p id="rsreason"></p></div><div id="rsstats"></div></div>
+                    <div id="rsgrid">
+                      <div id="rsleft">
+                        <div class="line"><h3>本次仓余复点</h3><small id="rsprogress"></small></div>
+                        <div id="rsedit">
+                          <select id="rsline" aria-label="选择仓余原行"></select>
+                          <div id="rsmath"></div>
+                          <label for="rsqty">经现场核实，本次可补领几件？</label>
+                          <div class="line" id="rsform"><input inputmode="numeric" id="rsqty" autocomplete="off" maxlength="9" placeholder="未复点"><small id="rsmax"></small><button id="rsset" class="ok">更新试算</button><button id="rsundo" hidden>撤销</button></div>
+                          <small>未核实留空，确认无可用量填 0。此前的仓余复点不沿用。</small>
+                        </div>
+                        <p id="rsempty" hidden>没有符合条件且有账面余量的库位。请核对原行合计和库存。</p>
+                        <div id="rsgaps"></div>
+                      </div>
+                      <div id="rsright">
+                        <div class="line"><h3>各批可配板数</h3><button id="rscompare">查看纠偏对比</button></div>
+                        <div id="rslots"></div>
+                        <div class="line"><h3>联合试算步骤</h3><small id="rsmoves"></small></div>
+                        <div id="rssteps"></div>
+                        <div class="line" id="rspages" hidden><small id="rsrange"></small><div><button id="rsprev" aria-label="上一页">‹</button> <button id="rsnext" aria-label="下一页">›</button></div></div>
+                      </div>
+                    </div>
+                    <div id="rsfoot"><span id="rsnote"></span><small>保产方案从当前实点单独试算，不能与其他方案相加。未调拨或扣账。</small></div>
+                  </div>
+                </div>
                 <div id="fxview" hidden>
                   <div class="line" id="fxbar">
                     <div class="line"><button id="fxback">← 返回复核</button><h3>错批纠偏</h3><small id="fxcode"></small></div>
                     <div class="line"><button id="fxsave">保存比较 JSON</button><button id="fxexcel" class="ok">导出纠偏表</button></div>
                   </div>
                   <div id="fxsummary" role="status"><div><strong id="fxstatus"></strong><p id="fxexplain"></p></div><div id="fxstamp">只读试算</div></div>
+                  <div class="line" id="rsentry" hidden><small>若要保住各批现有板数，可另行复点仓余，试算最少还需补领几件。</small><button id="rsopen" class="ok">保产补料 →</button></div>
                   <div id="fxmodes" role="group" aria-label="切换纠偏目标">
                     <button id="fxkeep" aria-pressed="true"></button><button id="fxrestore" aria-pressed="false"></button>
                   </div>

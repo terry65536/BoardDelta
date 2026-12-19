@@ -467,6 +467,115 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_rescue():
+        expect(el('#rsjump')).to_be_visible()
+        def demo(tag):el('#acdemo').select_option(tag)
+        def setqty(n):
+            el('#rsqty').fill(str(n))
+            hit('#rsset')
+        def upload(data):
+            el('#rsfile').set_input_files(dict(name='保产复点.json',mimeType='application/json',buffer=data))
+        def save(tag):
+            record=download('#rssave','boarddelta-reserves.json')
+            book=download('#rsexcel','boarddelta-rescue.xlsx')
+            if dest:
+                (dest/('rescue-'+tag+'.json')).write_bytes(record)
+                (dest/('rescue-'+tag+'.xlsx')).write_bytes(book)
+            return record,book
+        before=download('#acsave','boarddelta-after.json')
+        hit('#rsjump')
+        assert el('#fxview').is_hidden() and el('#acwork').is_hidden()
+        assert el('#rsline').input_value()=='7' and el('#rsqty').input_value()==''
+        assert el('#rsmath b').all_text_contents()==['8 件','7 件','1 件']
+        assert '需复点仓余' in content('#rsstatus')
+        assert el('#qdopen').is_disabled() and el('#qdplan').is_disabled()
+        blank,_=save('pending')
+        assert json.loads(blank)['reserves']==[]
+        if dest:el('#rsview').screenshot(path=dest/'rescue-pending.png')
+        for value in ['-1','1.5','2']:
+            el('#rsqty').fill(value)
+            assert all(el(s).is_disabled() for s in ['#rsload','#rssave','#rsexcel','#rsback','#rscompare','#rsline'])
+            hit('#rsset')
+            expect(el('#rsmsg')).to_contain_text('0 至 1')
+            hit('#rsundo')
+            assert el('#rsqty').input_value()==''
+        setqty(0)
+        assert '可用量不足' in content('#rsstatus') and el('#rssteps>div').count()==0
+        zero,_=save('zero')
+        assert json.loads(zero)['reserves']==[[7,0]]
+        el('#rsqty').fill('1')
+        el('#rsqty').press('Enter')
+        assert '最少补领 1 件' in content('#rsstatus')
+        assert el('#rsstats b').all_text_contents()==['3 块','4 块','4 块']
+        assert '仓余 → B 批' in content('.rsstock') and '仍有 1 行差异' in content('#rsnote')
+        assert el('.rsretain>*').all_text_contents()==['D','1','0','1','1']
+        good,book=save('checked')
+        assert json.loads(good)['reserves']==[[7,1]]
+        for width in [1400,320,360,390,540,640,650,651,768,940,941,1024,1101,1200]:
+            page.set_viewport_size(dict(width=width,height=1450))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for sel in ['#rsview','#rsbar','#rstools','#rshero','#rsstats','#rsgrid','#rsleft','#rsline','#rsform','#rsmath','#rsgaps','#rsright','#rslots','#rssteps','#rsfoot']:
+                assert el(sel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(sel,width)
+            if dest and width in [1400,390]:
+                page.screenshot(path=dest/('rescue-'+str(width)+'.png'),full_page=True)
+                el('#rsview').screenshot(path=dest/('rescue-result-'+str(width)+'.png'))
+        page.set_viewport_size(dict(width=1400,height=1200))
+        upload(zero)
+        expect(el('#rschange')).to_contain_text('改变 1 行')
+        assert el('#rsback').is_disabled()
+        hit('#rscancel')
+        assert download('#rsexcel','boarddelta-rescue.xlsx')==book
+        setqty('')
+        assert download('#rssave','boarddelta-reserves.json')==blank
+        upload(good)
+        hit('#rsuse')
+        assert download('#rsexcel','boarddelta-rescue.xlsx')==book
+        bad=json.loads(good)
+        bad['counts'][0][2]+=1
+        upload(json.dumps(bad).encode())
+        expect(el('#rsmsg')).to_contain_text('实点记录已变')
+        assert download('#rssave','boarddelta-reserves.json')==good
+        hit('#rscompare')
+        assert el('#fxview').is_visible()
+        hit('#rsopen')
+        assert el('#rsqty').input_value()=='1'
+        hit('#rscompare')
+        el('#fxcap').fill('0')
+        assert el('#rsopen').is_disabled()
+        hit('#fxset')
+        hit('#rsopen')
+        assert el('#rsqty').input_value()==''
+        upload(good)
+        expect(el('#rsmsg')).to_contain_text('调出上限不符')
+        assert el('#rsqty').input_value()==''
+        hit('#rsback')
+        assert download('#acsave','boarddelta-after.json')==before
+        for case in ['match','pending','over','spare','blank']:
+            demo(case)
+            assert el('#rsjump').is_hidden() and el('#rsview').is_hidden()
+        demo('mixed')
+        counts=download('#acsave','boarddelta-after.json')
+        if dest:(dest/'rescue-mixed-input.json').write_bytes(counts)
+        hit('#fxopen')
+        hit('#rsopen')
+        setqty(1)
+        assert el('#rssteps>div').count()==2 and 'A 批 → B 批' in content('.rstransfer')
+        assert '仓余 → B 批' in content('.rsstock') and '调剂 1 件 · 补领 1 件' in content('#rsmoves')
+        save('mixed')
+        if dest:el('#rsview').screenshot(path=dest/'rescue-mixed.png')
+        hit('#rscompare')
+        assert el('#fxsource').input_value()=='A:7'
+        el('#fxcap').fill('0')
+        hit('#fxset')
+        hit('#rsopen')
+        setqty(1)
+        assert '仍缺 1 件' in content('#rsstatus') and el('#rssteps>div').count()==0
+        save('limited')
+        hit('#rsback')
+        demo('wrong')
+        assert download('#acsave','boarddelta-after.json')==before
+        print('ok rescue UI: 14 widths, mixed transfer and reserve, all-or-nothing, zero vs blank, previews and cancel, changed observation or donor caps rejected, old observation untouched')
+    check_rescue()
     def check_correct():
         expect(el('#fxopen')).to_be_visible()
         def demo(tag):el('#acdemo').select_option(tag)

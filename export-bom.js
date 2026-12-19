@@ -5,6 +5,12 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--rescue'){
+    const {report}=require('./rescue-open')(args.slice(1));
+    fs.writeFileSync(file,require('./draft-xlsx').rescue(report),{flag:'wx'});
+    console.log('已创建 '+file+'　保产补料试算表。未扣账。');
+    return;
+  }
   if(args[0]==='--correct'){
     const {report}=require('./correct-open')(args.slice(1));
     if(report.status==='blocked'){console.error('实点未完成或超可用，未生成纠偏表');process.exitCode=1;return}

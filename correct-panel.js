@@ -4,6 +4,13 @@ function correctPanel($,esc,download){
   const signed=x=>x==null?'—':(x>0?'+':'')+fmt(x);
   let q=null,r=null,result=null,caps=new Map(),mode='keep',pos=0,list=[],dirty=false,sourceIndex=new Map();
   const perPage=4;
+  let core=null;
+  const rescue=rescuePanel($,esc,download,()=>visible(false));
+  function connect(){
+    if(!core)core=api.compare(q,r,caps);
+    result=core.report;
+    rescue.bind(core,r);
+  }
   const put=(id,s)=>{$('#fx'+id).textContent=s};
   function visible(on){
     $('#fxview').hidden=!on;$('#acbar').hidden=$('#acwork').hidden=on;
@@ -11,13 +18,13 @@ function correctPanel($,esc,download){
   }
   function error(text=''){$('#fxerror').hidden=!text;put('error',text)}
   function lock(on){
-    dirty=on;
+    dirty=on;$('#rsopen').disabled=on;
     for(const id of ['back','save','excel','source','prev','next','keep','restore'])$('#fx'+id).disabled=on;
     $('#fxset').disabled=$('#fxundo').hidden=!on;
     if(!on){$('#fxprev').disabled=pos===0;$('#fxnext').disabled=pos+perPage>=list.length}
   }
   function clear(){
-    visible(false);q=r=result=null;caps=new Map();list=[];pos=0;sourceIndex.clear();error();lock(false);
+    rescue.clear();core=null;visible(false);q=r=result=null;caps=new Map();list=[];pos=0;sourceIndex.clear();error();lock(false);
     for(const id of ['intro','code','status','explain','keep','restore','lots','paths','impact','source','max','note','title','change','qty','range','route'])put(id,'');
     $('#fxcap').value='';$('#fxopen').disabled=true;
   }
@@ -25,6 +32,7 @@ function correctPanel($,esc,download){
     clear();q=plan;r=report;
     const blocked=!!(r.summary.pending||r.summary.over);
     $('#fxopen').disabled=blocked;
+    if(!blocked&&r.summary.hidden&&r.lots.some(t=>t.count<t.target))connect();
     put('intro',blocked?'核对未填或超可用行后，可比较纠偏方案。':
       r.summary.hidden?'比较两种纠偏方案，查看哪些批次会少配板。可逐行限制调出量。':
       '可比较各批板数目标。只有原行合计相符的正负差额可用于纠偏。');
@@ -85,7 +93,7 @@ function correctPanel($,esc,download){
   }
   function update(first=false){
     try{
-      result=api.compare(q,r,caps).report;
+      connect();
       if(first)mode=result.status==='tradeoff'?'restore':'keep';
       const key=$('#fxsource').value;
       const sources=result.sources;
@@ -103,8 +111,11 @@ function correctPanel($,esc,download){
     if(!dirty)return;
     const k=$('#fxsource').value,src=sourceIndex.get(k),val=$('#fxcap').value;
     if(!src||!/^\d{1,9}$/.test(val)||+val>src.diff){error('请输入 0 至 '+fmt(src?.diff)+' 的整数。');return}
+    if(src.limit!==+val)core=null;
     caps.set(k,+val);update();
   }
+  $('#rsjump').onclick=()=>{if(!dirty&&core&&BoardRescue.eligible(core.report)){update(true);rescue.open()}};
+  $('#rsopen').onclick=()=>{if(!dirty)rescue.open()};
   $('#fxopen').onclick=()=>{if(q&&r&&!$('#fxopen').disabled)update(true)};
   $('#fxback').onclick=()=>{if(!dirty)visible(false)};
   $('#fxkeep').onclick=()=>{if(!dirty){mode='keep';draw()}};
