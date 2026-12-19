@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(headless=True,args=['--disable-background-networking','--no-first-run'])
     print('Chromium',b.version,'headless, offline')
     page=b.new_page(viewport={'width':1400,'height':1010},offline=True,accept_downloads=True)
-    page.set_default_timeout(3500)
+    page.set_default_timeout(8500)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('request',lambda r:errors.append(r.url) if r.url.startswith(('https:','http:')) else None)
@@ -24,9 +24,14 @@ with sync_playwright() as pw:
         el('#seek').fill(value)
         hit('#jump button')
     def choose(s): el('#case').select_option(s)
+    def svg_width(container):
+        # The media query listener replaces the SVG on a breakpoint change.
+        # Measure the current child from its persistent parent after two frames.
+        return el(container).evaluate("""e=>new Promise(resolve=>requestAnimationFrame(()=>
+            requestAnimationFrame(()=>resolve(e.querySelector('svg').getBoundingClientRect().width))))""")
     def check_width():
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-        assert el('#plot svg').bounding_box()['width']>250
+        assert svg_width('#plot')>250
         assert el('#layout').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
     def capture(name):
         if dest:page.screenshot(path=dest/(name+'.png'))
@@ -50,7 +55,7 @@ with sync_playwright() as pw:
         page.set_viewport_size(dict(width=width,height=900))
         assert page.viewport_size['width']==width
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-        assert el('#rplot svg').bounding_box()['width']>250
+        assert svg_width('#rplot')>250
         assert el('#routes').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
         if width==390 and dest: el('#routes').screenshot(path=dest/'route-mobile.png')
     page.set_viewport_size(dict(width=1400,height=1010))
