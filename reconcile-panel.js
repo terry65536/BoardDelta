@@ -4,11 +4,12 @@ function reconcilePanel($,esc,download,refresh,notify){
   const diff=n=>n==null?'—':(n>0?'+':'')+fmt(n),size=5;
   let plan=null,r=null,values=new Map(),stage=null,busy=false,dirty=false,active=false,generation=0;
   let choices=[],selected=null,pos=0,isDemo=false,index=new Map(),related=new Map();
+  const correction=correctPanel($,esc,download);
   const lock=()=>dirty||busy||!!stage;
   function message(s=''){$('#acmsg').hidden=!s;$('#acmsg').textContent=s}
   function controls(){
     $('#acback').disabled=$('#acexcel').disabled=$('#acsave').disabled=lock();
-    $('#acfiles').inert=lock();
+    $('#acfiles').inert=$('#fxentry').inert=lock();
     $('#acwork').inert=!!stage||busy;
     $('#acpreview').hidden=!stage;
     $('#acset').disabled=!dirty;$('#acundo').hidden=!dirty;
@@ -16,6 +17,7 @@ function reconcilePanel($,esc,download,refresh,notify){
     refresh();
   }
   function clear(){
+    correction.clear();
     generation++;plan=r=stage=selected=null;active=busy=dirty=isDemo=false;
     values=new Map();choices=[];index.clear();related.clear();pos=0;
     $('#acview').hidden=true;$('#trmain').hidden=false;
@@ -49,6 +51,7 @@ function reconcilePanel($,esc,download,refresh,notify){
   }
   function calculate(prefer){
     r=api.check(plan,values).report;
+    correction.prepare(plan.q,r);
     const s=r.summary;
     index=new Map(r.bins.map(t=>[t.line,t]));related=new Map();
     for(const t of r.rows){

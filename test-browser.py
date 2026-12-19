@@ -467,6 +467,87 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_correct():
+        expect(el('#fxopen')).to_be_visible()
+        def demo(tag):el('#acdemo').select_option(tag)
+        def save(tag):
+            snap=download('#fxsave','boarddelta-correct.json')
+            book=download('#fxexcel','boarddelta-correct.xlsx')
+            if dest:
+                (dest/('correct-'+tag+'.json')).write_bytes(snap)
+                (dest/('correct-'+tag+'.xlsx')).write_bytes(book)
+            return json.loads(snap),book
+        before=download('#acsave','boarddelta-after.json')
+        hit('#fxopen')
+        assert 'B 批增配 1 块，D 批少配 1 块' in content('#fxstatus')
+        assert '仍为 3 块' in content('#fxexplain')
+        assert el('#fxrestore').get_attribute('aria-pressed')=='true'
+        assert el('#qdopen').is_disabled() and el('#qdplan').is_disabled() and el('#acwork').is_hidden()
+        assert 'D 批 → B 批' in content('#fxpaths') and 'P-8812' in content('#fxpaths')
+        assert content('.fxup strong')=='+1' and content('.fxdown strong')=='-1'
+        assert el('#fxcap').input_value()=='1'
+        for width in [1400,320,360,390,540,640,650,651,768,940,941,1024,1101,1200]:
+            page.set_viewport_size(dict(width=width,height=1450))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for sel in ['#fxview','#fxbar','#fxentry','#fxsummary','#fxmodes','#fxgrid','#fxleft','#fxlots','#fxright','#fxpaths','#fxeditor','#fxsource','#fxfoot']:
+                assert el(sel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(sel,width)
+            if dest and width in [1400,390]:
+                page.screenshot(path=dest/('correct-'+str(width)+'.png'),full_page=True)
+                el('#fxview').screenshot(path=dest/('correct-result-'+str(width)+'.png'))
+        page.set_viewport_size(dict(width=1400,height=1200))
+        trade,book=save('wrong')
+        assert trade['status']=='tradeoff' and trade['restore']['summary']['lost']==1 and not trade['keep']['steps']
+        hit('#fxkeep')
+        assert '尚未覆盖' in content('#fxroute') and '缺 1 件' in content('#fxpaths')
+        assert el('.fxstep').count()==0 and '不可行' in content('#fxchange')
+        if dest:el('#fxview').screenshot(path=dest/'correct-protect.png')
+        assert download('#fxexcel','boarddelta-correct.xlsx')==book
+        hit('#fxrestore')
+        for val in ['','-1','1.5','2']:
+            el('#fxcap').fill(val)
+            assert all(el(s).is_disabled() for s in ['#fxkeep','#fxrestore','#fxsource','#fxback','#fxexcel','#fxsave'])
+            hit('#fxset')
+            expect(el('#fxerror')).to_contain_text('0 至 1')
+            hit('#fxundo')
+            assert el('#fxcap').input_value()=='1'
+        el('#fxcap').fill('0')
+        el('#fxcap').press('Enter')
+        assert '两种方案均有缺口' in content('#fxstatus')
+        assert el('.fxstep').count()==0 and '仍缺 1 件' in content('#fxrestore')
+        limited,locked=save('limited')
+        assert limited['status']=='infeasible' and not limited['restore']['steps']
+        hit('#fxback')
+        assert download('#acsave','boarddelta-after.json')==before
+        hit('#fxopen')
+        assert el('#fxcap').input_value()=='0' and download('#fxexcel','boarddelta-correct.xlsx')==locked
+        el('#fxcap').fill('1')
+        hit('#fxset')
+        assert download('#fxexcel','boarddelta-correct.xlsx')==book
+        hit('#fxback')
+        demo('spare')
+        spare=download('#acsave','boarddelta-after.json')
+        if dest:(dest/'correct-spare-input.json').write_bytes(spare)
+        hit('#fxopen')
+        assert '可保住各批现有板数' in content('#fxstatus') and 'A 批 → B 批' in content('#fxpaths')
+        assert el('#fxkeep').get_attribute('aria-pressed')=='true'
+        assert el('#fxsource').input_value()=='A:7' and el('#fxcap').input_value()=='1'
+        its,_=save('spare')
+        assert its['status']=='possible' and its['keep']['summary']['lost']==0
+        if dest:el('#fxview').screenshot(path=dest/'correct-spare.png')
+        hit('#fxback')
+        for tag in ['pending','over','blank']:
+            demo(tag)
+            assert el('#fxopen').is_disabled() and el('#fxview').is_hidden()
+        demo('match')
+        hit('#fxopen')
+        assert el('#fxeditor').is_hidden() and '无需移动' in content('#fxpaths')
+        met,_=save('match')
+        assert met['status']=='met'
+        hit('#fxback')
+        demo('wrong')
+        assert download('#acsave','boarddelta-after.json')==before
+        print('ok correct UI: 14 widths, protected gap vs loss, cap lock, zero and reset, original input preserved, spare transfer, pending and over blocked, equal, workbook and JSON export')
+    check_correct()
     def check_reconcile():
         expect(el('#acview')).to_be_visible()
         assert el('#bcase').input_value()=='reconcile'

@@ -3,7 +3,7 @@
                 <div id="acbar" class="line">
                   <div class="line"><button id="acback">← 返回试算</button><h3>调剂后复核</h3><small id="acid"></small></div>
                   <div class="line" id="acfiles">
-                    <select id="acdemo" aria-label="调剂后复核演练"><option value="wrong">演练 · 领错批次</option><option value="match">演练 · 与方案相符</option><option value="pending">演练 · 尚未实点</option><option value="over">演练 · 超出可用</option><option value="blank">空白回填</option></select>
+                    <select id="acdemo" aria-label="调剂后复核演练"><option value="wrong">演练 · 领错批次</option><option value="spare">演练 · 有余量可调</option><option value="match">演练 · 与方案相符</option><option value="pending">演练 · 尚未实点</option><option value="over">演练 · 超出可用</option><option value="blank">空白回填</option></select>
                     <button id="actemplate">空白回填表</button><input id="acfile" type="file" accept=".xlsx,.json" hidden><button id="acload">导入实点</button>
                   </div>
                 </div>
@@ -11,6 +11,7 @@
                 <div id="acpreview" class="line" hidden><span id="acchange"></span><div class="line"><button id="accancel">保留当前</button><button id="acuse" class="ok">采用实点</button></div></div>
                 <div id="acwork">
                   <div id="acsummary" aria-live="polite"><div><strong id="acstatus"></strong><p id="acreason"></p></div><div id="acstats"></div></div>
+                  <div class="line" id="fxentry"><small id="fxintro"></small><button id="fxopen">比较纠偏 →</button></div>
                   <div id="acgrid">
                     <section id="acleft">
                       <div class="line"><h3>逐行核对</h3><small id="acprogress"></small></div>
@@ -37,6 +38,36 @@
                     </section>
                   </div>
                   <div class="line gdsave"><small id="acnote">复核只比较数量。关闭页面或修改试算条件前，请保存实点。</small><div class="line"><button id="acsave">保存实点</button><button class="ok" id="acexcel">导出复核表</button></div></div>
+                </div>
+                <div id="fxview" hidden>
+                  <div class="line" id="fxbar">
+                    <div class="line"><button id="fxback">← 返回复核</button><h3>错批纠偏</h3><small id="fxcode"></small></div>
+                    <div class="line"><button id="fxsave">保存比较 JSON</button><button id="fxexcel" class="ok">导出纠偏表</button></div>
+                  </div>
+                  <div id="fxsummary" role="status"><div><strong id="fxstatus"></strong><p id="fxexplain"></p></div><div id="fxstamp">只读试算</div></div>
+                  <div id="fxmodes" role="group" aria-label="切换纠偏目标">
+                    <button id="fxkeep" aria-pressed="true"></button><button id="fxrestore" aria-pressed="false"></button>
+                  </div>
+                  <div id="fxgrid">
+                    <div id="fxleft">
+                      <div class="line"><h3 id="fxtitle">各批可配板数</h3><small id="fxchange"></small></div>
+                      <div id="fxlots"></div>
+                      <div id="fximpact"></div>
+                    </div>
+                    <div id="fxright">
+                      <div class="line"><h3 id="fxroute"></h3><small id="fxqty"></small></div>
+                      <div id="fxpaths"></div>
+                      <div class="line" id="fxpages" hidden><small id="fxrange"></small><div><button id="fxprev" aria-label="上一页">‹</button> <button id="fxnext" aria-label="下一页">›</button></div></div>
+                      <div id="fxeditor">
+                        <label for="fxsource">模拟调出限制</label>
+                        <select id="fxsource" aria-label="选择调出批次和原行"></select>
+                        <div class="line"><label for="fxcap">上限</label><input id="fxcap" inputmode="numeric" maxlength="9" autocomplete="off"><small id="fxmax"></small><button id="fxset" class="ok">重算</button><button id="fxundo" hidden>撤销</button></div>
+                        <small id="fxtip">默认可调出全部多出件数。填 0 表示该行不允许调出。</small>
+                      </div>
+                      <p id="fxerror" role="alert" hidden></p>
+                    </div>
+                  </div>
+                  <div class="line" id="fxfoot"><small id="fxnote"></small><small>两套方案分别从原实点出发。移料前需现场核实可调性，未扣账。</small></div>
                 </div>
               </div>
               <div id="trmain">

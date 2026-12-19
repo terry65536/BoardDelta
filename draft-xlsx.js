@@ -372,6 +372,40 @@ const BoardDraftExcel=(()=>{
         moveHeaders,moveWidths,moveRows(estimateMoves),['合计','','','','','',s.estimateQty],6)],...extra
     ]);
   }
+  function correct(r){
+    ok(r?.schema==='boarddelta.correct/1'&&r.keep&&r.restore,'请先完成实点并核对库存上限');
+    const s=r.summary,sub=r.board.title+'   ·   原方案 '+r.proposalId.slice(0,12)+'   ·   实点 '+s.count+' 件 / 可配 '+s.boards+' 块';
+    const names=(typeof module==='undefined'?BoardCorrect:require('./correct')).names;
+    const modes=[r.keep,r.restore],name=t=>names[t.summary.mode];
+    const blank=x=>x??'';
+    const states={tradeoff:'恢复时有批次减产',infeasible:'两方案均有缺口',met:'已达到板数目标',possible:'可保住现有板数'};
+    return assemble([
+      ['方案比较',sheet('01    错批纠偏    /    '+states[r.status],sub,
+        '两种假设独立比较。按相同原行的正负差额试算最少移动件数。原行合计不符 '+s.excluded+' 行已排除。未核实可调性，未执行。',
+        ['模式','可行性','缺口件数','最少移动件数','步骤数','预计总板数','增配块数','减配块数','仍有差异行数'],
+        [24,20,17,19,15,19,16,16,19],modes.map(({summary:t})=>[names[t.mode],t.feasible?'可行':'不可行',t.missing,blank(t.qty),t.steps,blank(t.projected),blank(t.gained),blank(t.lost),blank(t.remaining)]),null,7)],
+      ['批次得失',sheet('02    各批次板数及影响',sub,
+        '保住现有要求逐批同时达到当前和原试算板数。恢复试算只要求逐批达到原试算板数。不可行时不列预计数。',
+        ['模式','批次','原保底','原试算','当前可配','本方案目标','预计可配','增减块数'],[23,22,16,16,16,18,16,16],
+        modes.flatMap(t=>t.lots.map(j=>[name(t),j.lot,blank(j.minimum),j.target,j.count,j.goal,blank(j.projected),blank(j.change)])),null,7)],
+      ['纠偏步骤',sheet('03    同行纠偏试算    /    不可合并两种方案',sub,
+        '两套方案都从同一实点出发。每套须整体评估，逐行核对批号、质量及可调性。仅为数量推演，不是调拨指令。',
+        ['模式','序号','库存原行','库位','料号','调出批次','接收批次','件数','调出方原有','调出后','接收方原有','接收后'],
+        [20,11,14,17,23,19,19,13,16,13,16,13],modes.flatMap(t=>t.steps.map(x=>[name(t),x.step,'L'+x.line,x.location,x.sku,x.from,x.to,x.qty,x.fromBefore,x.fromAfter,x.toBefore,x.toAfter])),null,7)],
+      ['调出上限',sheet('04    多出件数和假设上限',sub,
+        '仅列整行合计与试算一致但批间有差异的多出行。默认上限为多出量。调低上限可模拟部分受限，0 表示该行不参与调出。',
+        ['调出批次','原行','库位','料号','试算件数','实点件数','多出','假设上限'],[23,15,19,24,16,16,13,17],
+        r.sources.map(x=>[x.lot,'L'+x.line,x.location,x.sku,x.target,x.count,x.diff,x.limit]),null,7)],
+      ['物料缺口',sheet('05    目标所需件数和未覆盖量',sub,
+        '按料号汇总各批达到目标还需要的数量。未覆盖量是可用纠偏路径不足的件数，不能直接当作采购量。',
+        ['模式','料号','各批缺口合计','仍未覆盖件数'],[25,32,24,24],
+        modes.flatMap(t=>t.materials.map(x=>[name(t),x.sku,x.required,x.missing])),null,3)],
+      ['原实点',sheet('06    纠偏前的独立实点',sub,
+        '本表是比较时的记录，不随其他页面变动。请另存复核页的实点 JSON 以便恢复。纠偏试算不会修改原始记录。',
+        ['批次','原行','库位','料号','原试算','原实点','差值'],[24,15,20,25,17,17,15],
+        r.observations.map(x=>[x.lot,'L'+x.line,x.location,x.sku,x.target,x.count,x.diff]),null,6)]
+    ]);
+  }
   function reconcile(r,blank=false){
     ok(r.schema==='boarddelta.reconcile/1','请使用调剂后复核结果');
     const dp=typeof module==='undefined'?BoardDispatch:require('./dispatch');
@@ -481,6 +515,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer,reconcile};
+  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer,reconcile,correct};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;
