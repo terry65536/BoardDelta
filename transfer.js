@@ -3,6 +3,7 @@
 // original inventory row. No observation is changed or marked as executed.
 const BoardTransfer=(()=>{
   const browser=typeof module==='undefined';
+  const balance=browser?BoardBalance:require('./balance');
   const dp=browser?BoardDispatch:require('./dispatch');
   const kit=browser?BoardKit:require('./kit');
   const draft=browser?BoardBomDraft:require('./bom-draft');
@@ -100,7 +101,31 @@ const BoardTransfer=(()=>{
     ok(out.lots.every((j,i)=>j.capacity===null||j.capacity>=r.lots[i].capacity),'调剂影响原批次可配数');
     return {moves,moved,lots:out.lots,capacity:out.summary.capacity};
   }
-  function build(q,audit,checks=new Map()){
+  function optimize(q,audit,state,verified,base,other){
+    const r=audit.report;
+    const {parts,comparison,expected}=balance.solve(q,audit,state,verified,base,other);
+    const projected=new Map(r.rows.map(t=>[dp.key(t),t.actual])),moved=new Map(),spent=new Map();
+    const moves=parts.map(({donor,t,qty})=>{
+      const a=dp.key(donor),b=dp.key(t),g=state.groups.get(donor.lot).get(donor.sku);
+      const fromBefore=projected.get(a),toBefore=projected.get(b);
+      const fromAfter=fromBefore-qty,toAfter=toBefore+qty;
+      moved.set(donor,(moved.get(donor)||0)+qty);
+      spent.set(g,(spent.get(g)||0)+qty);
+      ok(Number.isSafeInteger(qty)&&qty>0&&t.line===donor.line&&donor.sku===t.sku&&t.lot!==donor.lot&&
+        fromAfter>=donor.take&&toAfter<=t.take&&spent.get(g)<=g.actual-g.need&&
+        moved.get(donor)<=(verified?(donor.verified??0):donor.limit),'调剂超出复点或原行范围');
+      projected.set(a,fromAfter);projected.set(b,toAfter);
+      return {sku:t.sku,mpn:t.mpn,line:t.line,location:t.location,from:donor.lot,to:t.lot,
+        qty,fromBefore,fromAfter,toBefore,toAfter};
+    });
+    const out=moves.length?dp.check(q,r.planId,projected).report:r;
+    ok(out.bins.every((b,i)=>b.line===r.bins[i].line&&b.counted===r.bins[i].counted),'库存原行不守恒');
+    ok(out.lots.every((j,i)=>(j.capacity??0)===expected[i]&&expected[i]>=(r.lots[i].capacity??0)),'试算板数独立复核失败');
+    return {moves,moved,lots:out.lots,capacity:out.summary.capacity,comparison};
+  }
+  function build(q,audit,checks=new Map(),strategy='sequence'){
+    ok(['capacity','sequence'].includes(strategy),'调剂策略无效');
+    const compare=strategy==='capacity',comparison={};
     const r=audit.report,s=r.summary;
     ok(r.schema==='boarddelta.dispatch/1'&&checks instanceof Map,'请先完成跨批实领核对');
     const blocked=!!(s.pending||s.over);
@@ -110,16 +135,21 @@ const BoardTransfer=(()=>{
     if(blocked)ok(!checks.size,'存在未填或超可用记录，不能使用复点');
     else{
       const state=model(q,r,checks);
-      const guess=simulate(q,r,state,false),actual=simulate(q,r,state,true);
+      const seq=simulate(q,r,state,false),confirmed=simulate(q,r,state,true);
+      const actual=compare?optimize(q,audit,state,true,confirmed):confirmed;
+      const guess=compare?optimize(q,audit,state,false,seq,actual):seq;
+      if(compare)Object.assign(comparison,{estimate:guess.comparison,verified:actual.comparison});
       estimateMoves=guess.moves;verifiedMoves=actual.moves;
       sources=state.sources.map(x=>({...x,estimateUsed:guess.moved.get(x)||0,verifiedUsed:actual.moved.get(x)||0}));
       lots=r.lots.map((j,i)=>({lot:j.lot,pick:j.pick,deferred:j.deferred,current:j.capacity,estimate:guess.lots[i].capacity,
-        verified:actual.lots[i].capacity,limiter:actual.lots[i].limiter}));
+        verified:actual.lots[i].capacity,limiter:actual.lots[i].limiter,
+        ...(compare?{sequenceEstimate:seq.lots[i].capacity,sequenceVerified:confirmed.lots[i].capacity}:{})}));
       Object.assign(summary,{estimate:guess.capacity,verified:actual.capacity,candidates:sources.length,checked:checks.size,
         estimateQty:sum(estimateMoves,'qty'),verifiedQty:sum(verifiedMoves,'qty')});
     }
     const {board,variant,planId,mode,batch,status}=r;
     const report={schema:'boarddelta.transfer/1',status,board,variant,planId,mode,batch,summary,sources,lots,estimateMoves,verifiedMoves};
+    if(compare)Object.assign(report,{strategy,comparison:blocked?null:comparison});
     function query({scope='verified',lot,sku,line,offset=0,limit=12}={}){
       ok(['estimate','verified','sources','lots'].includes(scope),'请选择调剂明细、来源或批次');
       ok(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=50,'分页无效');

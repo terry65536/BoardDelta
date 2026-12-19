@@ -232,6 +232,16 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def transfer_balance(call):
+    s=await call('summary')
+    assert s['strategy']=='capacity' and s['comparison']['verified']['optimal']
+    assert s['comparison']['verified']['sequence']==2 and s['summary']['verified']==3
+    assert s['summary']['verifiedQty']==2 and s['summary']['current']==1
+    assert (await call('transfer',scope='lots',lot='B'))['items'][0]['sequenceVerified']==1
+    assert (await call('transfer',lot='B'))['total']==0
+    assert (await call('transfer',lot='D'))['items'][0]['sku']=='P-8812'
+    assert (await call('transfer',lot='C'))['items'][0]['sku']=='C-0421'
+
 async def transfer_review(call):
     s=(await call('summary'))['summary']
     assert s['current']==s['verified']==5 and s['estimate']==6
@@ -429,6 +439,7 @@ async def main():
         for dest,mode in [(snapshot,'session'),(patch,'3')]:
             dest.write_bytes(subprocess.check_output(['node','test-session.js','--sample',mode],cwd=BASE))
         await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
+    await session(['--transfer','--demo-balance','--strategy=capacity','--verified=A:L2:1','--verified=A:L7:1'],transfer_balance)
     await session(['--transfer'],transfer_review)
     await session(['--transfer','--verified=YJ-02:L7:1'],transfer_checked)
     await session(['--dispatch'],dispatch_empty)

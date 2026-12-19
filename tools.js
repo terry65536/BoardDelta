@@ -225,8 +225,8 @@ function recover(audit){
   };
 }
 const transferTools=[
-  tool('boarddelta_summary','只读跨批调剂试算。current 为实领可配数，estimate 假设符合条件的余料都能调，verified 只用逐行复点数。没有实物移动或扣账。',{}),
-  tool('boarddelta_transfer','verified 复点试算，estimate 账面试算，sources 多领来源和复点上限，lots 批次对比。按 lot 查涉及该批的调入和调出。',{
+  tool('boarddelta_summary','只读跨批调剂试算。板数优先时 comparison 分列顺序基准和搜索状态，optimal 为 false 时仅为候选。current 为实领可配数，estimate 假设符合条件的余料都能调，verified 只用逐行复点数。没有实物移动或扣账。',{}),
+  tool('boarddelta_transfer','verified 复点试算，estimate 账面试算，sources 多领来源和复点上限，lots 批次对比，板数优先时 sequenceEstimate 和 sequenceVerified 为原顺序板数。按 lot 查涉及该批的调入和调出。',{
     scope:choices(['verified','estimate','sources','lots'],'verified'),lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
 ];
 function transfer(audit){

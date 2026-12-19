@@ -1,9 +1,9 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const draft=require('./draft-open'),stock=require('./stock');
-module.exports=function load(args,demoKit=false){
+module.exports=function load(args,demoKit=false,demoBoards=10){
   const demo=!args.length;
-  const [file,...params]=demo?[path.join(__dirname,'samples',demoKit?'Orbit-kit.csv':'Orbit-stock.csv'),'--boards=10','--spare=5']:args;
+  const [file,...params]=demo?[path.join(__dirname,'samples',demoKit?'Orbit-kit.csv':'Orbit-stock.csv'),'--boards='+demoBoards,'--spare=5']:args;
   if(!file||!/\.(csv|tsv|xlsx)$/i.test(file))throw Error('请先指定库存 CSV、TSV 或 XLSX，再指定工程路径');
   const opt={},rest=[];
   for(const p of params){
