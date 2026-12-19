@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>板差 · 收发核对</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M3 22h8l11-11h11M12 3v8m12 22v-9"/><circle cx="12" cy="13" r="2"/><circle cx="24" cy="22" r="2"/></svg><b>板差</b><span>收发核对</span></div>
+  <nav><input hidden type="file" id="file" accept=".html,.json"><button id="load">载入文件</button><button id="save" disabled>保存进度页</button><button id="excel" disabled>导出核对表</button></nav>
+</div></header>
+<main class="wrap">
+<div id="error" role="alert" hidden></div>
+<section id="empty"><div class="mark" aria-hidden="true">⇄</div><h1>核对每一步的发出与接收</h1>
+<p>载入一份有可行保产步骤的单档复盘，或从已保存的收发进度继续。支持 HTML 和 JSON。</p>
+<button id="start" class="solid">选择本地文件</button>
+<small>全部在本机核对，不会修改原文件或库存。</small></section>
+<div id="work" hidden>
+  <div class="intro"><div><small id="caseName"></small><h1 id="headline"></h1></div>
+    <label id="ticketBox">核对单号<input id="ticket" placeholder="可选，填报前设置" autocomplete="off"></label></div>
+  <div id="balance" aria-live="polite"><div id="totals"></div><div id="gaps"></div></div>
+  <div id="note" role="status"></div>
+  <section id="ledger">
+    <div class="bar"><div><h2>逐步核对</h2><small id="range"></small></div>
+    <div class="tools"><select id="scope" aria-label="筛选步骤"><option value="all">全部步骤</option><option value="unequal">收发不符</option><option value="deviation">偏离计划</option><option value="pending">待填报</option><option value="match">相符</option></select>
+    <input type="search" id="find" placeholder="查料号、批次、库位或原行" aria-label="搜索收发步骤"><button id="clear">重置</button></div></div>
+    <div id="labels" class="row"><span>步骤</span><span>物料 / 库位</span><span>发出方 → 接收方</span><span>计划</span><span>发出</span><span>接收</span><span>核对结果</span></div>
+    <div id="list"></div><div id="pages" hidden><button id="prev">上一页</button><button id="next">下一页</button></div>
+    <p class="hint">填写每一步的累计件数。未知留空，确认没有填 0。差值按接收减发出计算。</p>
+  </section>
+  <section id="forms"><div><h2>两端独立回填</h2><small>下载空白表，各填 I 列。导入前核对单号与变动。</small></div>
+    <div class="tools"><button id="sent">发出模板</button><button id="received">接收模板</button><input type="file" hidden id="sheet" accept=".xlsx"><button class="solid" id="upload">导入回填表</button></div>
+  </section>
+  <footer><div><span id="saved"></span><button id="json">保存进度 JSON</button></div><span>仅核对填报记录，不确认实物交接或扣账。保存的进度含原复盘。</span></footer>
+</div>
+<dialog id="preview" aria-labelledby="pTitle"><h2 id="pTitle"></h2><p id="pSummary"></p><div id="pRows"></div><div class="tools"><button id="cancel">取消</button><button id="accept" class="solid">采用回填</button></div></dialog>
+</main>
+<script id="boarddelta-replay" type="application/json">@@EXCHANGE_DATA@@</script>
+<script>@@APP_BODY@@</script>
+</body></html>
