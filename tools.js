@@ -99,4 +99,21 @@ function cross(audit){
     return audit.query(args);
   };
 }
-module.exports={tools,create,crossTools,cross};
+const variantTools=[
+  tool('boarddelta_summary','查看基础图板和变体检查的范围、数量和问题总数。变体记录不代表实际装配状态。',{}),
+  tool('boarddelta_variants','分页核对装配变体。inventory 列变体，changes 列待核实项，issues 列文件问题，delta 按变体汇总已解析的器件引用变化。单独传 index 查元件与证据行。不是采购清单。',{
+    scope:choices(['changes','all','inventory','issues','delta','missing','conflict','blocked','unknown','swap','same'],'changes'),
+    index:{type:'integer',minimum:0,maximum:100000000},variant:short,ref:short,...paging})
+];
+function variants(audit){
+  const {schema,status,file,board,summary,coverage,baseline}=audit.report;
+  return function invoke(name,args){
+    const t=variantTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {schema,status,file,board,summary,
+      coverage:{complete:coverage.complete,expected:coverage.expected,missing:coverage.missing.length},
+      baseline:{status:baseline.status,summary:baseline.summary,notes:baseline.notes.length}};
+    return audit.query(args);
+  };
+}
+module.exports={tools,create,crossTools,cross,variantTools,variants};

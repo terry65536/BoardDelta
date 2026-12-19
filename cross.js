@@ -12,7 +12,7 @@ const BoardCheck=(()=>{
   function parse(file,kind){
     const {name,raw}=file;
     let doc=null,uuid=null;
-    const entries=new Map(),devices=new Map(),items=[],notes=[],ignored=[];
+    const entries=new Map(),documents=new Map(),devices=new Map(),items=[],notes=[],ignored=[];
     const bad=(i,m)=>name+' · L'+i+'　'+m;
     const lines=raw.replace(/^\uFEFF/,'').split(/\r?\n/);
     for(let n=0;n<lines.length;n++){
@@ -38,6 +38,11 @@ const BoardCheck=(()=>{
       if(h.type==='DOCHEAD'||h.type==='DOCTYPE'){
         need(obj(v)&&text(v.docType)&&text(v.uuid),bad(line,'文档类型或标识缺失'));
         doc=v;
+        if(kind==='VARIANT'){
+          const id=JSON.stringify([doc.docType,doc.uuid]);
+          if(!documents.has(id))documents.set(id,{type:doc.docType,uuid:doc.uuid,line});
+          continue;
+        }
         if(doc.docType===kind){
           need(!uuid||uuid===doc.uuid,bad(line,'请每个文件只提供一个目标文档'));
           uuid=doc.uuid;
@@ -46,7 +51,7 @@ const BoardCheck=(()=>{
       }
       need(doc,bad(line,'文档头缺失'));
       if(h.type==='DELETE_DOC')throw Error(bad(line,'存在整文档删除标记，请提供整理后的日志'));
-      if(!(doc.docType===kind&&['COMPONENT','ATTR','META'].includes(h.type)||doc.docType==='DEVICE'&&h.type==='META'))continue;
+      if(kind!=='VARIANT'&&!(doc.docType===kind&&['COMPONENT','ATTR','META'].includes(h.type)||doc.docType==='DEVICE'&&h.type==='META'))continue;
       need(text(h.id)&&Number.isSafeInteger(h.ticket)&&h.ticket>=0&&(v===''||obj(v)),bad(line,'记录 ID、版本或正文无效'));
       const key=JSON.stringify([doc.docType,doc.uuid,h.type,h.id]),old=entries.get(key),client=String(doc.client??'');
       if(old&&h.ticket===old.ticket&&client===old.client){
@@ -54,6 +59,10 @@ const BoardCheck=(()=>{
       }else if(!old||h.ticket>old.ticket||h.ticket===old.ticket&&client<old.client){
         entries.set(key,{...h,v,line,client,doc:doc.docType,uuid:doc.uuid});
       }
+    }
+    if(kind==='VARIANT'){
+      need(documents.size,name+' 没有可读文档');
+      return {name,lines,documents:[...documents.values()],live:[...entries.values()].filter(r=>r.v!=='')};
     }
     need(uuid,name+' 未找到 '+kind+' 文档');
     const components=new Map(),metadata=[];
@@ -107,7 +116,7 @@ const BoardCheck=(()=>{
       if(!skip&&text(ref)&&ref.includes('?'))item.alerts.push('待分配位号');
       items.push(item);
     }
-    return {name,uuid,title,items,ignored,notes,lines,board:meta.board||null,schematic:meta.schematic||null};
+    return {name,uuid,title,items,ignored,notes,lines,devices,board:meta.board||null,schematic:meta.schematic||null};
   }
   function scope(pcb,sheets,idx){
     const found=new Set(sheets.map(s=>s.uuid)),schemes=new Set(sheets.map(s=>s.schematic).filter(Boolean));
@@ -233,8 +242,27 @@ const BoardCheck=(()=>{
       need(file&&line,'没有对应源行');
       return {file:file.name,line,body:file.lines[line-1]};
     }
-    return {report,query,lineAt};
+    const byPage=new Map(sheets.map(s=>[s.uuid,s]));
+    // Do not resolve replacement parts by name or by borrowing another sheet's DEVICE.
+    function deviceAt(page,id){
+      const sheet=byPage.get(page),r=sheet?.devices.get(id);
+      if(!r)return null;
+      const fields={};
+      for(const k of ['Footprint','Value','Manufacturer Part','Supplier Part','Convert to PCB','Add into BOM']){
+        const value=r.v.attributes?.[k];
+        if(value==null)continue;
+        need(['string','boolean','number'].includes(typeof value),sheet.name+' · L'+r.line+' 器件字段无效 '+k);
+        fields[k]=String(value);
+      }
+      return {id,title:text(r.v.title)?r.v.title:id,file:sheet.name,line:r.line,fields};
+    }
+    function deviceLine(page,id){
+      const t=deviceAt(page,id);
+      need(t,'未找到页面内器件定义');
+      return {file:t.file,line:t.line,body:byPage.get(page).lines[t.line-1]};
+    }
+    return {report,query,lineAt,deviceAt,deviceLine};
   }
-  return {analyze,fields};
+  return {analyze,fields,variantRecords:file=>parse(file,'VARIANT')};
 })();
 if(typeof module!=='undefined')module.exports=BoardCheck;

@@ -1,0 +1,11 @@
+{"type":"DOCHEAD"}||{"docType":"VARIANT","uuid":"v-test","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"重复覆盖","schematicId":"sch"}|
+{"type":"VARIANT_GROUPED","id":"VARIANT_GROUPED","ticket":10}||{"notGrouped":false}|
+{"type":"DOCHEAD"}||{"docType":"COMPONENT_GROUP","uuid":"ga","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"","schematicId":"sch","belong":"v-test","parent":""}|
+{"type":"DOCHEAD"}||{"docType":"COMPONENT_GROUP","uuid":"gb","client":"studio"}|
+{"type":"META","id":"META","ticket":10}||{"title":"","schematicId":"sch","belong":"v-test","parent":""}|
+{"type":"DOCHEAD"}||{"docType":"COMPONENT_GROUP_DATA","uuid":"power@ga","client":"studio"}|
+{"type":"GROUP_DATA","id":"s2","ticket":20}||{"Device":"r47"}|
+{"type":"DOCHEAD"}||{"docType":"COMPONENT_GROUP_DATA","uuid":"power@gb","client":"studio"}|
+{"type":"GROUP_DATA","id":"s2","ticket":20}||{"Device":"r22"}|

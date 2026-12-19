@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--cross':
+            if args[0]=='--variants':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_variants'}
+            elif args[0]=='--cross':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_cross'}
             else:
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_changes','boarddelta_pin','boarddelta_layout','boarddelta_routes','boarddelta_pours','boarddelta_records','boarddelta_footprints'}
@@ -168,9 +170,28 @@ async def partial(call):
     assert (await call('cross',scope='pcbOnly'))['total']==0
     assert (await call('cross',scope='uncovered'))['total']==4
 
+async def variants(call):
+    stats=await call('summary')
+    assert stats['summary']['variants']==2 and stats['baseline']['status']=='match'
+    assert (await call('variants',scope='inventory',limit=1))['nextOffset']==1
+    assert (await call('variants',scope='conflict'))['items'][0]['ref']=='C1'
+    assert (await call('variants',index=0))['item']['requested']=='mcu-v2'
+    assert (await call('variants',scope='changes',ref='R1'))['total']==2
+    assert (await call('variants',scope='changes',variant='v-port',ref='R1'))['total']==1
+    assert [x['net'] for x in (await call('variants',scope='delta',variant='v-port'))['items']]==[-2,2]
+    for bad in [dict(path='other'),dict(scope='other'),dict(index=999),dict(limit=51),dict(variant='unknown'),dict(index=0,ref='C1')]:
+        await call('variants',True,**bad)
+
+async def collision(call):
+    assert (await call('summary'))['status']=='review'
+    assert (await call('variants',scope='blocked'))['total']==2
+    assert (await call('variants',scope='delta'))['total']==0
+
 async def main():
     global target
     print('Python MCP SDK',version('mcp'))
+    await session(['--variants'],variants)
+    await session(['--variants',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'V-Power.esch2',samples/'V-Logic.esch2',samples/'Duplicate.evar'],collision)
     await session(['--cross'],cross)
     await session(['--cross',samples/'Orbit.eprj3',samples/'Aligned.epcb2',samples/'Power.esch2'],partial)
     await session(['--demo'],demo)
