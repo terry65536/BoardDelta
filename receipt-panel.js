@@ -4,7 +4,7 @@ function receiptPanel($,esc,download,trace){
   const recovery=recoveryPanel($,esc,download,(sku,line)=>{
     display(false);$('#hfind').value=sku;$('#hscope').value='all';filter(line);
   },controls);
-  const handoff=handoffPanel($,esc,()=>({kit,key,current:r}),merged=>{
+  const handoff=handoffPanel($,esc,download,()=>({kit,key,current:r}),merged=>{
     const keep=new Map(recovery.checks());
     for(const t of r.items)if(t.actual!==merged.get(t.line))keep.delete(t.line);
     counts=new Map(merged);
@@ -15,7 +15,7 @@ function receiptPanel($,esc,download,trace){
   });
   function display(show,merge=false){
     $('#rview').hidden=!show;$('#hauditbody').hidden=show||merge;
-    $('#jhview').hidden=$('#jhload').hidden=!merge;
+    $('#jhview').hidden=$('#jhload').hidden=$('#jhrestore').hidden=!merge;
     $('#hpick').hidden=$('#rsummary').hidden=merge;
     $('#jhtab').setAttribute('aria-pressed',String(merge));
     $('#hresolve').setAttribute('aria-pressed',String(show));$('#haudit').setAttribute('aria-pressed',String(!show&&!merge));

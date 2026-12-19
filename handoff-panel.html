@@ -1,5 +1,24 @@
             <div id="jhview" hidden>
               <div id="jhmessage" role="status" hidden></div>
+              <input type="file" id="jhpatch" hidden accept=".xlsx,.json">
+              <section id="jhstage" hidden aria-labelledby="jhstageTitle">
+                <div id="jhstageIntro">
+                  <small id="jhstageLot"></small>
+                  <h3 id="jhstageTitle" tabindex="-1"></h3>
+                  <p id="jhstageInfo"></p>
+                </div>
+                <div id="jhstageCounts"></div>
+                <div id="jhdiffs"></div>
+                <div id="jhstagePage" class="line gdpage"><small id="jhstageRange"></small>
+                  <div><button id="jhstagePrev" aria-label="变化上一页">‹</button> <button id="jhstageNext" aria-label="变化下一页">›</button></div>
+                </div>
+                <div class="line gdsave">
+                  <small id="jhstageHelp"></small>
+                  <div class="line">
+                    <button id="jhevidence">下载修订记录</button><button id="jhcancel">取消</button><button class="ok" id="jhcommit">确认</button>
+                  </div>
+                </div>
+              </section>
               <div id="jhempty" hidden>
                 <h3>合并同一批次的班组记录</h3>
                 <p>按同一份模板分工填写 F 列，保留所有库存行。没有经手的物料请留空，实际未领请填 0。</p>
@@ -7,6 +26,7 @@
                 <button id="jhlot">去齐套页设置批次号</button>
               </div>
               <div id="jhcontent" hidden>
+                <div id="jhguide" class="line" hidden><small id="jhguidetext"></small><button id="jhtry" hidden>试用修订示例</button><button id="jhrevlog" hidden>下载本次修订记录</button></div>
                 <div id="jhstats" aria-live="polite"></div>
                 <div class="gdwork">
                   <div class="gdleft">
@@ -19,12 +39,12 @@
                     <div id="jhdetail"></div>
                     <div id="jhchoices"></div>
                     <button id="jhundo" hidden>撤销本行选择</button>
-                    <details id="jhfilesinfo"><summary>查看来源与填报行数</summary><div id="jhsources"></div></details>
+                    <details id="jhfilesinfo" open><summary>来源与修订</summary><div id="jhsources"></div></details>
                   </div>
                 </div>
                 <div class="line gdsave">
                   <small id="jhhint"></small>
-                  <div class="line"><button id="jhexcel">导出交接表</button><button class="ok" id="jhuse">采用到实领明细</button></div>
+                  <div class="line"><button id="jhsave">保存交接进度</button><button id="jhexcel">导出交接表</button><button class="ok" id="jhuse">采用到实领明细</button></div>
                 </div>
               </div>
             </div>

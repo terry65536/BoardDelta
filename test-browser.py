@@ -467,6 +467,119 @@ with sync_playwright() as pw:
         assert el('#rview').is_hidden() and not el('#rlist').inner_html()
         bcase('receipt')
         print('ok recovery: 7 widths, source drilldown, 0/1/2 remainder, bounds, edits, imported recount, invalidation and blocked export')
+    def check_session():
+        import subprocess
+        def sample(n):
+            return subprocess.check_output(['node','test-session.js','--sample',str(n)],cwd=base)
+        def file(name,data):return dict(name=name,mimeType='application/octet-stream',buffer=data)
+        def select(line,source):
+            hit('[data-jhline="'+str(line)+'"]')
+            hit('[data-jhsource="'+str(source)+'"]')
+        def restore(raw):
+            el('#jharchive').set_input_files(file('交接中.json',raw))
+        def revise(n,name,raw):
+            with page.expect_file_chooser() as event:
+                hit('[data-patch="'+str(n)+'"]')
+            event.value.set_files(file(name,raw))
+        def save():return download('#jhsave','boarddelta-handoff-session.json')
+        expect(el('#jhcontent')).to_be_visible()
+        hit('#jhtry')
+        hit('#jhcommit')
+        assert save()==sample('session')
+        hit('#jhtry')
+        hit('#jhcommit')
+        demo_evidence=download('#jhrevlog','boarddelta-handoff-revision.json')
+        assert json.loads(demo_evidence)['summary']['changed']==3
+        assert el('#jhtry').is_hidden()
+        a,b,c=sample(1),sample(2),sample(3)
+        el('#jhfiles').set_input_files([file('甲班初填.xlsx',a),file('乙班.xlsx',b)])
+        expect(el('#jhmessage')).to_contain_text('已校验')
+        assert el('#jhguide').is_hidden()
+        select(5,2)
+        select(7,2)
+        raw=save()
+        assert raw==sample('session')
+        assert json.loads(raw)['decisions']==[[5,2],[7,2]]
+        page.reload()
+        expect(el('#jhcontent')).to_be_visible()
+        restore(raw.replace('甲班'.encode(),'丙班'.encode()))
+        expect(el('#jhmessage')).to_contain_text('校验失败')
+        assert el('#jhstage').is_hidden()
+        restore(raw)
+        expect(el('#jhstage')).to_be_visible()
+        assert el('#jhload').is_disabled() and el('#jhrestore').is_disabled()
+        assert '甲班初填.xlsx' in content('#jhdiffs')
+        hit('#jhcancel')
+        assert '47' in content('#jhstats')
+        restore(raw)
+        hit('#jhcommit')
+        assert save()==raw and el('#jhuse').is_disabled()
+        wrong=subprocess.check_output(['node','test-handoff.js','--sample','1','YJ-043'],cwd=base)
+        revise(1,'错批次.xlsx',wrong)
+        expect(el('#jhmessage')).to_contain_text('批次号不一致')
+        assert save()==raw
+        revise(1,'甲班修订.xlsx',c)
+        expect(el('#jhstageTitle')).to_contain_text('核对来源 #1')
+        assert el('#jhuse').is_disabled() and el('#jhcontent').is_hidden()
+        assert el('#jhstageCounts b').all_inner_texts()==['3','1','1','1','1','2']
+        assert '撤销选择 #2' in content('#jhdiffs') and '未填' in content('#jhdiffs') and '0 件' in content('#jhdiffs')
+        evidence=download('#jhevidence','boarddelta-handoff-revision.json')
+        assert evidence==demo_evidence
+        for width in [1400,320,390,680,768,941,1200]:
+            page.set_viewport_size(dict(width=width,height=1230))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            for selector in ['#jhstage','#jhstageCounts','#jhdiffs','#jhstage .gdsave']:
+                assert el(selector).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),(selector,width)
+            if dest and width in [1400,390]:
+                el('#hr').screenshot(path=dest/('session-'+str(width)+'.png'))
+        page.set_viewport_size(dict(width=1400,height=1010))
+        hit('#jhcancel')
+        assert save()==raw
+        revise(1,'甲班修订.json',sample('03'))
+        expect(el('#jhstage')).to_be_visible()
+        assert el('#jhstageCounts b').all_inner_texts()==['3','1','1','1','1','2']
+        hit('#jhcancel')
+        revise(1,'甲班修订.xlsx',c)
+        hit('#jhcommit')
+        assert el('#jhuse').is_disabled()
+        updated=save()
+        assert json.loads(updated)['decisions']==[[5,2]]
+        select(6,2)
+        assert el('#jhuse').is_disabled()
+        select(7,2)
+        final=save()
+        assert '54' in content('#jhstats') and '6 / 6' in content('#jhstats')
+        hit('#jhuse')
+        assert '6 / 6' in content('#hstats')
+        hit('#jhtab')
+        restore(updated)
+        hit('#jhcommit')
+        select(6,2)
+        select(7,1)
+        hit('#jhuse')
+        expect(el('#jhstageTitle')).to_contain_text('已填')
+        assert 'L7' in content('#jhdiffs') and '6 件' in content('#jhdiffs')
+        hit('#jhcancel')
+        hit('#haudit')
+        assert '54' in content('#hstats')
+        hit('#jhtab')
+        hit('#jhuse')
+        hit('#jhcommit')
+        assert '53' in content('#hstats')
+        hit('#ktab')
+        el('#klot').fill('YJ-043')
+        hit('#kapply')
+        hit('#htab')
+        hit('#jhtab')
+        restore(raw)
+        expect(el('#jhmessage')).to_contain_text('批次号不一致')
+        assert el('#jhempty').is_visible()
+        if dest:
+            for name,data in [('甲班初填.xlsx',a),('甲班修订.xlsx',c),('session-before.json',raw),('session-revision.json',evidence),('session-after.json',updated),('session-done.json',final)]:
+                (dest/name).write_bytes(data)
+        page.reload()
+        print('ok session UI: reload, byte-identical restore, 7 widths, wrong lot, damaged input, XLSX/JSON revision, cancel, source retention, adoption confirmation')
+    check_session()
     def check_handoff():
         import subprocess
         expect(el('#jhcontent')).to_be_visible()

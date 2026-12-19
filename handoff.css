@@ -39,7 +39,39 @@
 #jhfilesinfo{margin-top:14px;font-size:13px}
 #jhfilesinfo summary{cursor:pointer;color:#456472}
 #jhsources>div{padding:8px 0;border-bottom:1px solid var(--line)}
-#jhhint{flex:1 1 290px}
+#jhhint,#jhstageHelp{flex:1 1 265px;line-height:1.6}
+#jhsources>div,.jhresume{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#jhsources small,.jhdiff small{display:block;margin-top:3px}
+#bm #gd #jhsources button{flex-shrink:0;padding:4px 10px;color:#216579;font-size:12px}
+#jhguide{background:#f2f8ff;padding:7px 16px;gap:6px}
+#jhguide small{flex:1 1 180px;color:#315677;line-height:1.6}
+#bm #gd #jhguide button{padding:4px 10px;color:#245989;border-color:#acc7db;background:#fff}
+#jhstageIntro{padding:18px 20px;background:#113847;color:#edfafa}
+#jhstageIntro small{color:#89dbcd;font:500 13px var(--code)}
+#jhstageIntro h3{font-size:20px;line-height:1.5;margin:5px 0;outline:0}
+#jhstageIntro p{margin:0;font-size:14px;color:#d3e6ea}
+#jhstageCounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(119px,1fr));background:#f0f9f6}
+#jhstageCounts>div{border-right:1px solid #daebea;padding:12px 18px}
+#jhstageCounts b{display:block;color:#006657;font:650 24px/1.5 var(--code)}
+#jhstageCounts .caution{color:#ac4515}
+#jhdiffs>div{font-size:14px;padding:12px 20px;border-top:1px solid var(--line)}
+.jhdiff{display:grid;align-items:center;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 20px minmax(0,1fr) 90px minmax(0,1.2fr);gap:15px;font-variant-numeric:tabular-nums}
+.jhdiff>span:nth-child(2){text-align:right;color:#47606e}
+.jhdiff>span:nth-child(3){color:#739291}
+.jhdiff>small{justify-self:end;color:#875025}
+.jhresume small{flex-shrink:0}
+#bm #gd #jhsave,#bm #gd #jhevidence{color:#085c73;background:#f2f9fd;border-color:#abcdd8}
+@media(max-width:780px){
+ #jhstageIntro{padding:13px 12px}
+ #jhstageCounts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #jhstageCounts:has(>div:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #jhstageCounts>div{padding:8px 10px;border-bottom:1px solid #d8e7e7}
+ #jhstageCounts b{font-size:19px}
+ #jhdiffs>div{padding:10px 12px;font-size:13px}
+ .jhdiff{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 12px minmax(0,1fr);gap:6px}
+ .jhdiff>.jhtag{grid-row:2;grid-column:1;justify-self:start}
+ .jhdiff>small{grid-row:2;grid-column:2/-1}
+}
 @media(max-width:940px){
  #jhstats>div{padding:9px 12px}
  #jhstats b{font-size:21px}
