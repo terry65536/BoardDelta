@@ -1,0 +1,27 @@
+$ node demo.js planned
+node cli.js samples/base.epcb2 samples/planned.epcb2 samples/intent.json
+exit 0   /   MATCH
+发现 1 项变化，未匹配 0 项，漏改 0 项
+已匹配    R1 · Value    选型变化    1 项
+  L14  4.7k  →  L22  10k
+
+$ node demo.js extra
+node cli.js samples/base.epcb2 samples/extra.epcb2 samples/intent.json
+exit 1   /   REVIEW
+发现 2 项变化，未匹配 1 项，漏改 0 项
+已匹配    R1 · Value    选型变化    1 项
+  L14  4.7k  →  L22  10k
+待复核    J1.3    焊盘换网    1 项
+  L6  SDA  →  L23  GND
+
+$ node demo.js rename
+node cli.js samples/base.epcb2 samples/rename.epcb2
+exit 1   /   REVIEW
+发现 1 项变化，未匹配 1 项，漏改 0 项
+待复核    网络 SDA    同组改名    3 项
+  L6  SDA  →  L24  I2C_D
+
+$ node demo.js invalid
+node cli.js samples/base.epcb2 samples/intent.json
+exit 2   /   INVALID
+第 1 行 · 日志分隔符或结尾缺失
