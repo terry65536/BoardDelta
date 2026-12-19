@@ -5,6 +5,12 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--queue'){
+    const {report:r}=require('./queue-open')(args.slice(1));
+    fs.writeFileSync(file,require('./draft-xlsx').queue(r),{flag:'wx'});
+    console.log('已创建 '+file+'　分批可配 '+r.summary.boards+' 块，待配 '+r.summary.deferred+' 块，未扣账');
+    return;
+  }
   if(args[0]==='--handoff'){
     const {report:r}=require('./handoff-open')(args.slice(1));
     fs.writeFileSync(file,require('./draft-xlsx').handoff(r),{flag:'wx'});

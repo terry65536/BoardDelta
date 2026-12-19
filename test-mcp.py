@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--handoff':
+            if args[0]=='--queue':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_queue'}
+            elif args[0]=='--handoff':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_handoff'}
             elif args[0]=='--recover':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_recover'}
@@ -226,6 +228,21 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def queue(call):
+    data=await call('summary')
+    assert data['summary']['boards']==6 and data['summary']['buy']==66
+    assert data['order']==['YJ-01','YJ-02','YJ-03']
+    assert (await call('queue',scope='picks',lot='YJ-03',sku='C-0421'))['items'][0]['before']==4
+    assert (await call('queue',scope='short',limit=2))['nextOffset']==2
+    assert (await call('queue',scope='lots',lot='YJ-01'))['items'][0]['deferred']==4
+    for bad in [dict(lot='bad'),dict(scope='order'),dict(scope='short',lot='YJ-01'),dict(limit=51),dict(file='anything')]:
+        await call('queue',True,**bad)
+
+async def queue_split(call):
+    data=await call('summary')
+    assert data['mode']=='split' and data['summary']['required']==104
+    assert (await call('queue',scope='lots',lot='YJ-02'))['items'][0]['pick']==2
+
 async def handoff(call):
     summary=await call('summary')
     assert summary['lot']=='YJ-042' and not summary['summary']['canApply']
@@ -377,6 +394,8 @@ async def main():
         for dest,mode in [(snapshot,'session'),(patch,'3')]:
             dest.write_bytes(subprocess.check_output(['node','test-session.js','--sample',mode],cwd=BASE))
         await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
+    await session(['--queue'],queue)
+    await session(['--queue','--mode=split'],queue_split)
     await session(['--handoff'],handoff)
     await session(['--handoff','--choose=L7:2'],handoff_chosen)
     await session(['--recover'],recover)

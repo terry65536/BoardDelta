@@ -224,6 +224,20 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const queueTools=[
+  tool('boarddelta_summary','同一工程和库存的分批比较。best 穷举整批组合，split 允许部分领料，whole 按顺序跳过不够的整批。仅供试算。',{}),
+  tool('boarddelta_queue','lots 分批结果，items 料号汇总，short 合并采购缺口，picks 按批次查库位余额。每批 gap 为单独补齐该批的缺口，不可累加。',{
+    scope:choices(['lots','items','short','picks'],'lots'),lot:short,sku:short,location:short,...paging})
+];
+function queue(audit){
+  const {lots,items,picks,...meta}=audit.report;
+  return function invoke(name,args){
+    const t=queueTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    if(name==='boarddelta_summary')return {...meta,order:lots.map(x=>x.lot)};
+    return audit.query(args);
+  };
+}
 const handoffTools=[
   tool('boarddelta_summary','只读实领交接。核对批次与来源。canApply 仅表示无待选择行，仍应检查未填或超可用记录。',{}),
   tool('boarddelta_handoff','按库存行查询各份原值和选择依据。conflict 待选择，selected 已选择，same 多份一致，single 单份，pending 未填，attention 需复核，revision 查询替换时的逐行变化。',{
@@ -245,4 +259,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

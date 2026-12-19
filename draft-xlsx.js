@@ -260,6 +260,34 @@ const BoardDraftExcel=(()=>{
     ];
     return ready?receipt(r.receipt,extras):assemble(extras);
   }
+  function queue(r){
+    ok(r?.schema==='boarddelta.queue/1','缺少分批排料结果');
+    const {summary:s,source,strategies,lots,items,picks}=r;
+    const names={whole:'顺序整批',split:'允许拆批',best:'整批最多板'};
+    const title=r.board.title+' / '+(r.variant?.title||'基础设计')+'    ·    '+names[r.mode]+'    ·    备用 '+r.batch.spare+'%    ·    '+source.file+
+      (source.sheet?' / '+source.sheet:'')+'    ·    表头 L'+source.header;
+    return assemble([
+      ['分批安排',sheet('01    分批安排    /    可配 '+s.boards+' 块    ·    待配 '+s.deferred+' 块',title,
+        '按当前分配后的余量单独测算各批缺口，各批缺口不能相加。合并采购请看第 3 页。仅供试算，未占用库存。',
+        ['批次号','优先序','计划板数','本次可配','待配','净件数','备用件','本次领用','单独补齐缺料种数','单独补齐缺件数','首个缺料'],
+        [22,12,14,14,12,14,12,14,21,20,26],lots.map(j=>[j.lot,j.priority,j.boards,j.pick,j.deferred,j.net,j.spare,j.take,j.blockers,j.gap,j.firstShort?.sku||'']),
+        ['合计','',s.target,s.boards,s.deferred,'','',s.take],3)],
+      ['库位分配',sheet('02    库位分配    /    本次 '+s.take+' 件',title,
+        '相同库存原行在不同批次连续扣减。核对每行的分配前后余量。此表仅为模拟，未执行出入库。',
+        ['批次号','供应商料号','制造商料号','库位','原表行','初始可用','分配前','本批领用','分配后'],
+        [22,24,26,20,12,14,14,14,14],picks.map(x=>[x.lot,x.sku,x.mpn,x.location||'未标库位','L'+x.line,x.available,x.before,x.take,x.after]),
+        ['合计','','','','','','',s.take],7)],
+      ['合并缺口',sheet('03    合并缺口    /    分批多备 '+s.extra+' 件    ·    合计建议采购 '+s.buy+' 件',title,
+        '每个批次及拆出的余批分别向上取整备用。待配需求先扣除模拟余量，同料号合并缺口后再按起订量和包装倍数凑整。',
+        ['供应商料号','制造商料号','单板用量','初始可用','一次备料','分批需求','多备','本次领用','模拟余量','待配需求','缺口','起订量','包装倍数','建议采购'],
+        [22,26,13,14,14,14,12,14,14,14,12,12,13,14],items.map(x=>[x.sku,x.mpn,x.perBoard,x.available,x.single,x.total,x.extra,x.take,x.after,x.later,x.gap,x.moq,x.pack,x.buy]),
+        ['合计','','','',s.single,s.required,s.extra,s.take,'',s.later,s.gap,'','',s.buy],13)],
+      ['策略比较',sheet('04    策略比较    /    目标 '+s.target+' 块',title,
+        '整批最多板依次比较板数、完整批次数和原顺序。允许拆批按原顺序尽量多配。批次列中的数值均为可配板数。',
+        ['策略','已选','可配板数','整批完成',...lots.map(x=>x.lot)],[21,11,14,14,...lots.map(()=>18)],
+        strategies.map(x=>[names[x.mode],r.mode===x.mode?'是':'',x.boards,x.complete,...x.picks]),null,2)]
+    ]);
+  }
   function assemble(sheets){
     const types='application/vnd.openxmlformats-officedocument.spreadsheetml.';
     const links=(rows)=>'<Relationships xmlns="'+pack+'">'+rows.map(([type,target],i)=>
@@ -277,6 +305,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt,recovery,handoff};
+  return {build,template,kit,receipt,recovery,handoff,queue};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;
