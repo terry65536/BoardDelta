@@ -1,8 +1,48 @@
-# 板差 BoardDelta 0.11
+# 板差 BoardDelta 0.12
 
 双击 **板差-物料表核对.html** 即可离线使用。默认打开 BOM 核对。另有装配变体、图板联查和 PCB 改版三个模式。文件在本机只读处理，不修改原件，不安装插件，不连接外部服务。
 
-## 0.11 新增 Excel 工作簿核对
+## 0.12 新增 BOM 板上定位
+
+打开页面后，默认展示 **示例 · 双面板定位**。页面会把物料表、原理图及 PCB 的同一位号连起来。在“板上定位”点一个圆点或文字，即可切换下方核对明细。从位号清单选择记录，也会反向切换选中元件及其所在的面。
+
+| 试一试 | 应看到的结果 |
+| --- | --- |
+| 选中 C1 | 顶层，工程料号 C-0421、表中 C-0410。点 Located.epcb2 · L15 查看 X 360、Y 520 mil 的原始记录。换算为 9.144、13.208 mm。 |
+| 点击“底层 2” | 左右镜像，从底面观察。R2 在 R3 右边。数值保留 PCB 原文件方向。两者互为同面近邻。 |
+| 点击“未定位 2” | R8 仅出现在物料表，TP1 标记为不转 PCB。两者都不画在图上。未定位数量与物料表待查数量分开统计。 |
+| 选择“示例 · Excel 多工作表” | 在试产复核表中选择 C1，查看 D6，再点 PCB 源行。选择 J1 后在分组处切换两行，可分别核对第 8、12 行。 |
+| 选择 R1 并放大 | 以 R1 为中心，最多放大到 16 倍。点击中间的倍率恢复全图。切换板面会重置缩放。 |
+
+上方图中显示当前面全部可定位的元件，下方筛选控制位号清单。若点选的元件不在当前筛选中，页面会清空搜索并切回全部位号，翻到对应页。选中元件后可点同面近邻，核实相邻元件的位号和原点直线距离。密集点可能合并显示，文字过密时会省略。可用位号搜索选中后放大，重合的原点仍各自保留记录。
+
+**导出本面 SVG** 保存当前面的全图和选中元件信息，含工程、装配方案、表格来源、PCB 源行和所选的表格行。**导出复核单** 为所有待查位号附上坐标或未定位原因，便于打印。**导出单项证据** 提供 location 与最多三个 nearby 同面近邻。完整报告的 positions.items 按位号序号与 items 对应，保留原始 mil 坐标、换算后的 xMm、yMm、原始角度及层号。导出物可能涉及板上布局和物料数据，请按项目保密要求保存。
+
+### 定位依据和边界
+
+- 读取已载入文件中生效的 PCB COMPONENT 原点。通过原理图与 PCB 的唯一 Unique ID 配对，要求双方位号一致且工程候选唯一。物料表中重复的位号仍可指向唯一元件。只靠同名、身份冲突、缺坐标、未知层等情况会标明原因。无可用原点时，物料核对与原有导出仍可使用。
+- 层 1 作为顶层，层 2 作为底层。两面共用坐标范围，底面横向镜像。Y 正方向朝上，角度使用原数据。原点间距按 1 mil 等于 0.0254 mm 换算。原点图不含板框、器件实体、焊盘或安全间距。请勿用于贴装机编程、碰撞判定或生产放行。
+- 装配变体切换的是待核对物料，坐标始终取自载入的 PCB。能定位不代表选型已核实，不能定位也不会单独改变 BOM 的核对结论。请同时检查图板联查和原理图覆盖范围。
+- 双面数据来自合成测试板 samples/Located.epcb2。工程格式样板只有顶层。已逐条核实样板 12 个元件的 ID、行号、坐标、角度和层号，双面镜像仅经合成样例测试。未在实体板或实际产线验证。
+
+### 复现定位示例
+
+在源码目录运行以下命令。第一条和第二条分别使用 CSV 和 XLSX，均包含故意保留的错料，退出码为 1。第三条只打印配置。为保留旧测试行为，单独运行 node cli.js --bom 时仍使用没有布局坐标的旧示例。
+
+    node cli.js --bom samples/Orbit-review.csv samples/Orbit.eprj3 samples/Located.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2 samples/Orbit.evar
+    node cli.js --bom samples/Orbit.xlsx "--sheet=试产复核" samples/Orbit.eprj3 samples/Located.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2 samples/Orbit.evar
+    node config.js --bom samples/Orbit.xlsx "--sheet=试产复核" samples/Orbit.eprj3 samples/Located.epcb2 samples/V-Power.esch2 samples/V-Logic.esch2
+
+在只读 MCP 中，boarddelta_summary 的 positions 提供顶层、底层、未定位和各自待查计数。boarddelta_bom 增加以下查询方式，未改变原有工具名称。查询返回字段和源行号，源文件正文只在离线页面按需查看。
+
+| 参数 | 用途 |
+| --- | --- |
+| {"scope":"top","ref":"C1"} | 查看指定顶层位号、毫米坐标与 PCB 源行 |
+| {"scope":"bottom","offset":0,"limit":20} | 按页查看底层 |
+| {"scope":"unplaced"} | 查无法定位的位号及原因 |
+| {"index":0} | 取物料、工程、坐标和同面近邻证据 |
+
+## Excel 工作簿核对
 
 在右上角选择 **示例 · Excel 多工作表**，可直接体验工作簿读取。样例和程序都内嵌在 HTML 中。无需安装 Excel。自己的文件只在本地读取。
 
@@ -475,11 +515,12 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-variants.js
     node test-bom.js
     node test-xlsx.js
+    node test-locations.js
     node test-page.js
     python -B test-browser.py
     python -B test-mcp.py
 
-十二个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
+十三个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
 
 ## 本地使用
 
@@ -514,6 +555,7 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-variants.js reference/example/eprj3-example
     node test-bom.js reference/example/eprj3-example
     node test-xlsx.js reference/example/eprj3-example
+    node test-locations.js reference/example/eprj3-example
     python -X utf8 -B test-browser.py capture reference/example/eprj3-example
 
 2026 年 12 月 19 日测试得到 12 个元件、24 个逻辑焊盘、2 个有名网络。同文件零差异，在内存副本中改动一条 VCC 网络后精确定位 C1.2。原件不变。补测中，全部 12 个元件都有完整布局字段。仅在内存中给 C1 增加 3 mil 的 X 坐标、减少 4 mil 的 Y 坐标，旋转并换层。结果仅 C1 发生布局变化，距离 0.127 mm，同网影响数为 0。直线测试只在内存里将样板第 563 行的 GND 线宽从 10 改为 6 mil，结果精确定位到该行的 210.3494 mil 区间。原文件未改，尚未连接真实专业版客户端。
