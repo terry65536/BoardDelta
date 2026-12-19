@@ -1,10 +1,44 @@
-# 板差 BoardDelta 0.15
+# 板差 BoardDelta 0.16
 
 双击 **板差-物料表核对.html** 即可离线使用。默认打开 BOM 核对。另有装配变体、图板联查和 PCB 改版三个模式。文件在本机只读处理，不修改原件，不安装插件，不连接外部服务。
 
+## 0.16 齐套分析与按库位领料
+
+默认打开 **示例 · 齐套与领料**。在不新增采购的条件下，先算当前目标内有多少块板能备齐用料，再查看限制下一块的物料。顶部深色栏是整批需求，下方绿色栏是可齐套数量与本次领用。所有数量来自本地文件，勾选仅用于人工核对，不会扣减或锁定实际库存。
+
+### 用示例走一遍
+
+1. 示例目标 10 块，备用 5%。本次使用模拟库存 Orbit-kit.csv。与 0.15 的 Orbit-stock.csv 相比，只有接插件 J-1120 的账面库存从 0 件变为 10 件。使用原库存示例时仍然不足一套。
+2. 现有库存可配 6 块，合计领用 54 件，其中净用 48 件、备用 6 件。右侧选中 R-2100，每板 3 件，两个库位合计可用 20 件。做 6 块需 19 件，做 7 块需 23 件，还缺 3 件。做完整批 10 块缺 12 件。
+3. 点击“筛选领料行”或搜索 R3。A03 领 10 件、B03 领 9 件，余量分别为 0 和 1。点击两行勾选，选择“只看未核”可检查余下未核对行。点击“查看库存来源”可核对账面库存、占用和安全库存，再返回领料页。
+4. 把本次板数改为 3，点“重算”。每组备用件重新向上取整，共需 30 件。R-2100 从 A03 领取 10 件即可。右侧各料可配板数仍按原库存与目标 10 块计算。“取最大”恢复至 6 块。
+
+### 使用自己的工程
+
+1. 导入单板工程与方案，填好整批板数和备用比例，点“重新计算”。按下文库存表规则下载模板并导入自己的库存。选择“齐套与领料”。
+2. 每种料分别在 0 至目标板数之间查找可配上限。对于板数 N，单组需求为每板用量乘 N，再加这批净用量乘备用比例后向上取整的件数。所有组上限中的最小值就是可齐套数。若目标已经齐套，界面不会推算超过目标的产量。
+3. “补至下一块”以整批可齐套上限加一为准，与本次主动选择的较小领料批次无关。各缺口只表示还缺多少实物件数，采购起订量和整包规则见“库存与缺口”。分批领料时每批分别取整，可能比一次做完整批多用备用件。
+4. 每个料号按库存表原行顺序分配可用件数，用完一行再用下一行。若有指定库位顺序，请先在库存表副本调整行序。最后按库位展示，不推断批次效期或先进先出。未标库位的单行料号仍显示库存表行号，领用前请核实实际库位。
+5. 本次领料板数不得超过齐套上限。缺记录或工程待核实会暂停计算。已确认库存不足一套时显示 0 和首块缺口。两种情况均暂停领料 Excel 导出，可保存 JSON 排查。
+6. 勾选仅保留在当前页面。重新计算工程、更改领料数量、更换方案或库存、关闭页面前，请导出当前核对进度。筛选不会裁剪导出内容。再次领料前需导入最新库存，避免重复使用同一批库存。可齐套仅表示物料数量满足条件，生产前仍需核实原工程、独立 BOM 和实物。
+
+### 交付与只读查询
+
+领料 Excel 含 **领料单、齐套分析、库存来源、位号来源** 四张静态表。第一张包含所有应领行、人工复核标记和预计剩余可用数量。JSON 在勾选后额外记录 checkedLines，值为原库存行号。两个文件均不回写原表。
+
+    node cli.js --kit
+    node cli.js --kit --pick=3
+    node cli.js --kit "库存.xlsx" --stock-sheet=库存表 --boards=10 --spare=5 "工程目录"
+    node export-bom.js "新建领料单.xlsx" --kit "库存.csv" --boards=10 --spare=5 --pick=3 "工程目录"
+    node config.js --kit "库存.csv" --boards=10 --spare=5 "工程目录"
+
+单独使用 --kit 或只加 --pick 时采用示例。其余输入沿用 --stock 规则。未指定 --pick 时默认取可齐套最大值。命令行退出码 0 表示可生成领料单，1 表示暂不可生成，2 表示输入或输出无效。summary.state 中 full 表示可覆盖目标，partial 表示可先做一部分，none 表示不足一套，unknown 表示数据待核实。
+
+只读服务使用 node mcp.js --kit 加相同输入参数。boarddelta_summary 返回本次与目标板数、可齐套上限和首个无法满足的板数。boarddelta_kit 的 scope 可取 groups、blockers、short、picks，分别查询各组、下一块的限制物料、整批缺料和本次领料明细。支持精确 sku 筛选，picks 还可按 location 查库位。没有扣账、下单或写文件工具。
+
 ## 0.15 库存抵扣与采购缺口测算
 
-默认打开 **示例 · 库存与缺口**。上下两栏分别显示含备用的工程需求、抵扣库存后的采购测算。演示库存和供货规则均为模拟数据。程序不查询实时库存，不占用物料，不下单。
+从右上角切换到 **示例 · 库存与缺口**。上下两栏分别显示含备用的工程需求、抵扣库存后的采购测算。演示库存和供货规则均为模拟数据。程序不查询实时库存，不占用物料，不下单。
 
 ### 先看一组结果
 
@@ -664,11 +698,12 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-recheck.js
     node test-draft.js
     node test-stock.js
+    node test-kit.js
     node test-page.js
     python -B test-browser.py
     python -B test-mcp.py
 
-十六个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 python -X utf8 -B test-draft-excel.py 使用 openpyxl 独立检查生成的 Excel。可选 python -X utf8 -B test-stock-excel.py 检查测算工作簿并模拟填写模板再导入。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
+十七个 JavaScript 测试使用 Node.js，无第三方依赖。test-page.js 对打包脚本使用内存 DOM 替身。可选 python -X utf8 -B test-draft-excel.py 使用 openpyxl 独立检查生成的 Excel。可选 python -X utf8 -B test-stock-excel.py 检查测算工作簿并模拟填写模板再导入。可选 python -X utf8 -B test-kit-excel.py 回读领料单并用原库存表独立复算。可选 test-browser.py 使用已安装的 Python Playwright 和独立无界面 Chromium，在离线模式测试导入、点击、定位、切换版本、导出和回读。可选 test-mcp.py 需已有 Python 3.13、mcp 1.30.0 客户端，用一次性测试进程核验真实协议，不需要模型。样例、自动检查和第三方宿主配置不会自动运行。
 
 ## 本地使用
 
@@ -707,6 +742,7 @@ CLI 报告的 routes.lengths 记录整板长度，routes.nets 按网络和层统
     node test-recheck.js reference/example/eprj3-example
     node test-draft.js reference/example/eprj3-example
     node test-stock.js reference/example/eprj3-example
+    node test-kit.js reference/example/eprj3-example
     python -X utf8 -B test-browser.py capture reference/example/eprj3-example
 
 2026 年 12 月 19 日测试得到 12 个元件、24 个逻辑焊盘、2 个有名网络。同文件零差异，在内存副本中改动一条 VCC 网络后精确定位 C1.2。原件不变。补测中，全部 12 个元件都有完整布局字段。仅在内存中给 C1 增加 3 mil 的 X 坐标、减少 4 mil 的 Y 坐标，旋转并换层。结果仅 C1 发生布局变化，距离 0.127 mm，同网影响数为 0。直线测试只在内存里将样板第 563 行的 GND 线宽从 10 改为 6 mil，结果精确定位到该行的 210.3494 mil 区间。原文件未改，尚未连接真实专业版客户端。
