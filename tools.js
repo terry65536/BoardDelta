@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const transferTools=[
+  tool('boarddelta_summary','只读跨批调剂试算。current 为实领可配数，estimate 假设符合条件的余料都能调，verified 只用逐行复点数。没有实物移动或扣账。',{}),
+  tool('boarddelta_transfer','verified 复点试算，estimate 账面试算，sources 多领来源和复点上限，lots 批次对比。按 lot 查涉及该批的调入和调出。',{
+    scope:choices(['verified','estimate','sources','lots'],'verified'),lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+];
+function transfer(audit){
+  const {sources,lots,estimateMoves,verifiedMoves,...meta}=audit.report;
+  return function invoke(name,args){
+    const t=transferTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?meta:audit.query(args);
+  };
+}
 const dispatchTools=[
   tool('boarddelta_summary','跨批实领。over 为已超可用的库存行数，risk 为待填行按计划领用时预计不足的库存行数。capacity 只计排料已分配的批次，待配另列。',{}),
   tool('boarddelta_dispatch','查询批次 lots、库位 bins、全部回填 all、需核实 attention、未填 pending、超额相关行 over、预计不足相关行 risk 或实领差异 difference。line 是库存原行。',{
@@ -272,4 +285,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

@@ -23,5 +23,5 @@ module.exports=function load(args){
     counts=/\.json$/i.test(name)?api.fromJSON(q,id,fs.readFileSync(file,'utf8')):
       api.fromSheet(q,id,require('./xlsx').openSync(name,fs.readFileSync(file)).sheet('分批回填'));
   }
-  return api.check(q,id,counts);
+  return {...api.check(q,id,counts),queue:q};
 };

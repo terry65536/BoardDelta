@@ -260,6 +260,31 @@ const BoardDraftExcel=(()=>{
     ];
     return ready?receipt(r.receipt,extras):assemble(extras);
   }
+  function transfer(r){
+    ok(r?.schema==='boarddelta.transfer/1'&&!r.summary.blocked,'请先处理未填或超可用的实领记录');
+    const {summary:s,lots,sources,estimateMoves,verifiedMoves}=r;
+    const sub=r.board.title+' / '+(r.variant?.title||'基础设计')+'    ·    排料 '+r.planId.slice(0,12)+'    ·    待配 '+s.deferred+' 块另计    ·    仅供试算，未执行调拨';
+    const moveHeaders=['库存原行','库位','供应商料号','制造商料号','调出批次','调入批次','试调件数','调出前','调出后','调入前','调入后'];
+    const moveWidths=[15,18,26,26,22,22,14,14,14,14,14];
+    const moveRows=xs=>xs.map(x=>['L'+x.line,x.location||'未标库位',x.sku,x.mpn,x.from,x.to,x.qty,x.fromBefore,x.fromAfter,x.toBefore,x.toAfter]);
+    return assemble([
+      ['批次对比',sheet('01    跨批调剂    /    原可配 '+s.current+' 块    ·    按复点试算 '+s.verified+' 块',sub,
+        '原实领不变。仅使用同一库存行的净多领量，按批次顺序补足能增加的板数。没有分配的批次不纳入试算。',
+        ['批次号','本次分配','另待配','原实领可配','账面试算','复点试算','复点后增量','仍限制配板的料号','该料补齐缺件'],
+        [22,16,14,17,16,16,17,26,18],lots.map(j=>[j.lot,j.pick,j.deferred,j.current??'',j.estimate??'',j.verified??'',j.pick?j.verified-j.current:'',j.limiter?.sku||'',j.limiter?.missing??'']),
+        ['合计',s.boards,s.deferred,s.current,s.estimate,s.verified,s.verified-s.current],5)],
+      ['复点试算',sheet('02    仅计已复点余料    /    '+verifiedMoves.length+' 条建议    ·    '+s.verifiedQty+' 件',sub,
+        '以下为相同库存行内的建议。每行前后数量按表中原顺序接续计算。请另核对实物、批号与可用状态，不作为出入库凭证。',
+        moveHeaders,moveWidths,moveRows(verifiedMoves),['合计','','','','','',s.verifiedQty],6)],
+      ['余料复点',sheet('03    可调来源    /    已复点 '+s.checked+' 行，共 '+s.candidates+' 行',sub,
+        '复点留空表示尚未确认，0 表示确认无可调量。行上限受本批同料净多领量约束，多行上限不能直接相加。',
+        ['调出批次','库存原行','库位','供应商料号','制造商料号','该行应领','该行实领','行上限','复点可调','账面试调','复点试调'],
+        [22,14,18,26,26,15,15,15,15,15,15],sources.map(x=>[x.lot,'L'+x.line,x.location||'未标库位',x.sku,x.mpn,x.take,x.actual,x.limit,x.verified??'',x.estimateUsed,x.verifiedUsed]),null,8)],
+      ['账面假设',sheet('04    假设候选余料均可用    /    '+s.estimateQty+' 件',sub,
+        '仅用于比较，未采用复点数量。与“复点试算”是两种独立情景，禁止相加。多批争用时按原优先序处理。',
+        moveHeaders,moveWidths,moveRows(estimateMoves),['合计','','','','','',s.estimateQty],6)]
+    ]);
+  }
   function dispatch(r){
     ok(r?.schema==='boarddelta.dispatch/1','没有跨批实领记录');
     const api=typeof module==='undefined'?BoardDispatch:require('./dispatch');
@@ -332,6 +357,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt,recovery,handoff,queue,dispatch};
+  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;

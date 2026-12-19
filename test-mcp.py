@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--dispatch':
+            if args[0]=='--transfer':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_transfer'}
+            elif args[0]=='--dispatch':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_dispatch'}
             elif args[0]=='--queue':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_queue'}
@@ -230,6 +232,22 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def transfer_review(call):
+    s=(await call('summary'))['summary']
+    assert s['current']==s['verified']==5 and s['estimate']==6
+    assert (await call('transfer'))['total']==0
+    assert (await call('transfer',scope='estimate',lot='YJ-03'))['items'][0]['from']=='YJ-02'
+    assert (await call('transfer',scope='sources',line=7))['items'][0]['verified'] is None
+    assert (await call('transfer',scope='lots',limit=1))['nextOffset']==1
+    for bad in [dict(scope='commit'),dict(lot='bad'),dict(scope='lots',line=7),dict(qty=1),dict(limit=51)]:
+        await call('transfer',True,**bad)
+
+async def transfer_checked(call):
+    s=(await call('summary'))['summary']
+    assert s['current']==5 and s['verified']==6 and s['verifiedQty']==1
+    row=(await call('transfer',scope='verified',sku='P-8812'))['items'][0]
+    assert row['fromAfter']==row['toAfter']==4 and row['qty']==1
+
 async def dispatch(call):
     s=await call('summary')
     assert s['summary']['risk']==1 and s['summary']['over']==1 and s['summary']['capacity'] is None
@@ -411,6 +429,8 @@ async def main():
         for dest,mode in [(snapshot,'session'),(patch,'3')]:
             dest.write_bytes(subprocess.check_output(['node','test-session.js','--sample',mode],cwd=BASE))
         await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
+    await session(['--transfer'],transfer_review)
+    await session(['--transfer','--verified=YJ-02:L7:1'],transfer_checked)
     await session(['--dispatch'],dispatch_empty)
     await session(['--dispatch','--demo-fill'],dispatch)
     await session(['--queue'],queue)

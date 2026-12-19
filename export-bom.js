@@ -5,6 +5,13 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--transfer'){
+    const {report:r}=require('./transfer-open')(args.slice(1));
+    if(r.summary.blocked){console.error('有未填或超可用记录，不能导出调剂试算');process.exitCode=1;return}
+    fs.writeFileSync(file,require('./draft-xlsx').transfer(r),{flag:'wx'});
+    console.log('已创建 '+file+'　按复点试算可配 '+r.summary.verified+' 块。未移动实物。');
+    return;
+  }
   if(args[0]==='--dispatch'){
     const {report:r}=require('./dispatch-open')(args.slice(1));
     fs.writeFileSync(file,require('./draft-xlsx').dispatch(r),{flag:'wx'});
