@@ -12,6 +12,8 @@
     <div id="gdresult" hidden>
       <div id="gdsummary"></div>
       <div id="gdnotes" hidden></div>
+      <!--STOCK-->
+      <div id="gdplain">
       <div class="gdwork">
         <div class="gdleft">
           <div class="gdfilter"><select id="gdscope" aria-label="物料草稿分类"></select><input type="search" id="gdfind" aria-label="查找草稿物料" placeholder="查位号、料号、封装"></div>
@@ -29,6 +31,7 @@
         <small id="gdhint"></small>
         <div class="line"><button id="gdjson">导出草稿 JSON</button><button class="ok" id="gdxlsx">导出 Excel 工作簿</button></div>
       </div>
+      </div>
     </div>
-    <div class="line gdfoot"><span>只读工程数据，不使用外部 BOM。各组备用量单独向上取整，未扣库存。</span><button id="gdclose">收起草稿</button></div>
+    <div class="line gdfoot"><span>顶部为抵扣前的工程用量，各组备用件单独向上取整。数据仅在本地处理。</span><button id="gdclose">收起草稿</button></div>
   </div>

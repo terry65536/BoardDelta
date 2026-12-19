@@ -1,0 +1,36 @@
+      <div class="sttools line">
+        <div class="sttabs"><button id="stplain" aria-pressed="true">工程用量</button><button id="sttab" aria-pressed="false">库存与缺口</button></div>
+        <div id="stactions" class="line" hidden>
+          <small id="stname"></small>
+          <button id="sttemplate">下载库存模板</button>
+          <input type="file" id="stfile" hidden accept=".xlsx,.csv,.tsv"><button id="stpick">导入库存表</button>
+        </div>
+      </div>
+      <div id="st" hidden>
+        <div id="stbook" class="line" hidden>
+          <label>库存工作表 <select id="stsheet"></select></label>
+          <label>表头行 <input id="stheader" type="text" inputmode="numeric" placeholder="自动"></label>
+          <button id="stapply">应用</button>
+        </div>
+        <div id="stnotice" role="status" hidden></div>
+        <div id="stresult" hidden>
+          <div id="ststats"></div>
+          <div class="gdwork">
+            <div class="gdleft">
+              <div class="gdfilter"><select id="stscope" aria-label="按采购状态筛选"></select><input type="search" id="stfind" placeholder="查料号、位号或库位" aria-label="查库存"></div>
+              <div class="strow" id="sthead"><span>料号 / 位号</span><span>需求</span><span>抵扣</span><span>缺口</span><span>建议购</span></div>
+              <div id="stlist"></div>
+              <div class="line gdpage"><small id="strange"></small><div><button id="stprev" aria-label="库存上一页">‹</button> <button id="stnext" aria-label="库存下一页">›</button></div></div>
+            </div>
+            <div class="gdright">
+              <div id="stdetail"></div>
+              <div id="stlines"></div>
+              <button id="stjump">查看工程位号与来源 ↗</button>
+            </div>
+          </div>
+          <div class="line gdsave">
+            <small id="sthint"></small>
+            <div class="line"><button id="stjson">导出测算 JSON</button><button class="ok" id="stxlsx">导出 Excel 工作簿</button></div>
+          </div>
+        </div>
+      </div>

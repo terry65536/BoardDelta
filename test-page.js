@@ -31,6 +31,9 @@ const upload=(index,text)=>drops[index].querySelector('input').onchange({target:
 const detail=()=>el('trace').innerHTML;
 (async()=>{
   await vm.runInContext('initialAudit',context);
+  assert.match(el('ststats').innerHTML,/44/);
+  el('stxlsx').onclick();assert.equal(downloaded,'boarddelta-stock.xlsx');
+  el('bcase').onchange({target:{value:'draft'}});
   assert.match(el('gdsummary').innerHTML,/87/);
   el('gdjson').onclick();assert.equal(downloaded,'boarddelta-draft.json');
   assert.equal(JSON.parse(await blob.text()).summary.total,87);

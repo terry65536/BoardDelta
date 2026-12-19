@@ -6,20 +6,27 @@ function draftPanel($,esc,download){
   const fmt=n=>n.toLocaleString('en-US');
   const label=g=>'G'+String(g.index+1).padStart(3,'0');
   const tag=k=>'<span class="gdtag '+k+'">'+BoardBomDraft.labels[k]+'</span>';
+  const stock=stockPanel($,esc,download,i=>{
+    if(!r?.groups[i])return;
+    $('#gdscope').value='groups';$('#gdfind').value='';
+    grouped=true;rows=r.groups;offset=Math.floor(i/size)*size;select(rows[i]);
+  });
   function empty(){
+    stock.invalidate();
     r=active=null;rows=[];offset=member=0;
     $('#gdresult').hidden=true;$('#gderror').hidden=true;$('#gderror').textContent='';
     for(const id of ['gdsummary','gdlist','gdhead','gdrefs','gdrange','gdsource','gddetail','gdnotes','gdscope','gdhint'])$('#'+id).innerHTML='';
     $('#gdfind').value='';$('#gdjson').disabled=$('#gdxlsx').disabled=true;
   }
   function clear(){
-    empty();project=variant=null;$('#gd').hidden=$('#gdopen').hidden=true;$('#gdproject').textContent='';
+    empty();stock.reset();project=variant=null;$('#gd').hidden=$('#gdopen').hidden=true;$('#gdproject').textContent='';
   }
   function reset(demo=false){
     clear();$('#gdboards').value=demo?'10':'1';$('#gdspare').value=demo?'5':'0';
   }
   function show(p,v,auto){
     project=p;variant=v;$('#gdopen').hidden=auto;
+    if($('#bcase').value==='stock')stock.demo();
     if(auto)calculate();
   }
   function message(s){
@@ -44,7 +51,7 @@ function draftPanel($,esc,download){
     $('#gdhint').textContent=s.implicit?s.implicit+' 个元件未明确标记是否加入 BOM，按图板配对计入。':'仅供核对。请结合原工程和独立物料表确认。';
     $('#gdscope').innerHTML=[['groups','物料分组',s.groups],['blocked','待核实',s.blocked],['excluded','已排除',s.excluded]].filter(e=>e[2]).map(([k,n,c])=>'<option value="'+k+'">'+n+' '+c+'</option>').join('');
     $('#gdscope').value=s.blocked?'blocked':s.groups?'groups':'excluded';
-    filter();
+    filter();stock.refresh(r);
   }
   function filter(){
     if(!r)return;
@@ -104,7 +111,7 @@ function draftPanel($,esc,download){
   $('#gdscope').onchange=$('#gdfind').oninput=filter;
   $('#gdsummary').onclick=e=>{
     const btn=e.target.closest('[data-gdstat]');
-    if(r&&btn&&!btn.disabled){$('#gdscope').value=btn.dataset.gdstat;$('#gdfind').value='';filter()}
+    if(r&&btn&&!btn.disabled){stock.plain();$('#gdscope').value=btn.dataset.gdstat;$('#gdfind').value='';filter()}
   };
   $('#gdlist').onclick=e=>{
     const b=e.target.closest('[data-gdi]');
