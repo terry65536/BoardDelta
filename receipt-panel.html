@@ -1,7 +1,7 @@
         <div id="hr" hidden>
           <div id="hnotice" role="status" hidden></div>
           <div id="hview" hidden>
-            <div id="hstats" aria-live="polite"></div>
+            <div class="line rcvnav"><div class="rswitch"><button id="haudit" aria-pressed="true">实领明细</button><button id="hresolve" aria-pressed="false">补退建议</button></div><small id="rsummary"></small></div>
             <div class="line hbar">
               <div><strong id="hplan"></strong><small id="hkey"></small></div>
               <div class="line">
@@ -12,6 +12,9 @@
             <div class="line" id="hpreview" hidden>
               <span id="hpreviewtxt"></span><div class="line"><button id="hcancel">保留当前</button><button id="huse" class="ok">采用回填</button></div>
             </div>
+            <!--RECOVERY-->
+            <div id="hauditbody">
+            <div id="hstats" aria-live="polite"></div>
             <div class="gdwork">
               <div class="gdleft">
                 <div id="hfilter"><select id="hscope" aria-label="实领状态筛选"></select><input type="search" id="hfind" placeholder="查库位、料号、库存行" aria-label="查找实领记录"></div>
@@ -33,6 +36,7 @@
             <div class="line gdsave">
               <small id="hhint">切换工程、库存或重算前请导出记录。差异按库位逐行统计，未执行扣账。</small>
               <div class="line"><button id="hjson">保存实领 JSON</button><button class="ok" id="hxlsx">导出复核 Excel</button></div>
+            </div>
             </div>
           </div>
         </div>

@@ -1,0 +1,27 @@
+            <div id="rview" hidden>
+              <div id="rstats" aria-live="polite"></div>
+              <div id="rnotice" role="status" hidden></div>
+              <div class="gdwork" id="rwork">
+                <div class="gdleft">
+                  <div id="rfilter"><select id="rcvscope" aria-label="补退分类"></select><input type="search" id="rfind" placeholder="查料号、库位或库存行" aria-label="查找补退建议"></div>
+                  <div class="rrow" id="rhead"><span>料号 / 型号</span><span>应领</span><span>实领</span><span>补领</span><span>退回</span><span>仍缺</span></div>
+                  <div id="rlist"></div>
+                  <div class="line gdpage"><small id="rrange"></small><div><button id="rcvprev" aria-label="补退上一页">‹</button> <button id="rcvnext" aria-label="补退下一页">›</button></div></div>
+                  <div id="rrules"></div>
+                </div>
+                <div class="gdright">
+                  <div id="rdetail"></div>
+                  <div id="rbins"></div>
+                  <div id="reditor" hidden>
+                    <label for="rqty" id="rlabel">复点可用余量</label>
+                    <div class="rentry"><input type="text" inputmode="numeric" id="rqty" autocomplete="off" placeholder="未复点"><button class="ok" id="rapply">更新试算</button></div>
+                    <div class="line"><small>填领后可用件数，留空撤销复点</small><button hidden id="rundo">取消编辑</button></div>
+                  </div>
+                  <button id="rorigin">查看实领行 ↗</button>
+                </div>
+              </div>
+              <div class="line gdsave">
+                <small id="rhint">模拟建议，不执行出入库。重算前请保存补退记录。</small>
+                <div class="line"><button id="rjson">保存补退 JSON</button><button class="ok" id="rxlsx">导出建议 Excel</button></div>
+              </div>
+            </div>

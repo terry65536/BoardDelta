@@ -1,6 +1,15 @@
 'use strict';
 function receiptPanel($,esc,download,trace){
   const api=BoardReceipt,fmt=n=>n==null?'—':n.toLocaleString('en-US');
+  const recovery=recoveryPanel($,esc,download,(sku,line)=>{
+    display(false);$('#hfind').value=sku;$('#hscope').value='all';filter(line);
+  },controls);
+  function display(show){
+    $('#rview').hidden=!show;$('#hauditbody').hidden=show;
+    $('#hresolve').setAttribute('aria-pressed',String(show));$('#haudit').setAttribute('aria-pressed',String(!show));
+  }
+  $('#haudit').onclick=()=>display(false);
+  $('#hresolve').onclick=()=>display(true);
   const size=7,rank={conflict:0,short:1,extra:2,pending:3,match:4};
   let kit=null,key='',counts=null,r=null,rows=[],active=null,offset=0,version=0,dirty=false,staged=null,busy=false;
   const diff=n=>n>0?'+'+fmt(n):fmt(n);
@@ -8,7 +17,10 @@ function receiptPanel($,esc,download,trace){
   function message(s=''){$('#hnotice').textContent=s;$('#hnotice').hidden=!s}
   function controls(){
     const locked=dirty||!!staged||busy||!r;
-    for(const id of ['hfind','hscope','hpick','htrace'])$('#'+id).disabled=locked;
+    $('#hresolve').disabled=$('#haudit').disabled=locked||recovery.editing();
+    $('#rwork').inert=busy||!!staged;
+    $('#hpick').disabled=locked||recovery.editing();
+    for(const id of ['hfind','hscope','htrace'])$('#'+id).disabled=locked;
     $('#hjson').disabled=$('#hxlsx').disabled=dirty||busy||!r;
     $('#htemplate').disabled=!r||busy;
     $('#hundo').hidden=!dirty;
@@ -17,6 +29,7 @@ function receiptPanel($,esc,download,trace){
     $('#hpreview').hidden=!staged;
   }
   function clear(){
+    recovery.clear();display(false);
     version++;busy=dirty=false;kit=r=active=counts=staged=null;rows=[];key='';offset=0;
     $('#hview').hidden=true;$('#hfile').value=$('#hqty').value=$('#hfind').value='';
     for(const id of ['hplan','hkey','hscope','hlist','hstats','hdetail','hgroup','hrange','hpreviewtxt'])$('#'+id).innerHTML='';
@@ -31,14 +44,15 @@ function receiptPanel($,esc,download,trace){
       if(stamp!==version)return;
       kit=k;key=id;
       const demo=seed&&k.summary.pick===6&&k.picks.length===7;
-      counts=demo?api.example(k):new Map();
+      counts=demo?(seed==='recover'?BoardRecovery.example(k):api.example(k)):new Map();
       $('#hplan').textContent=(demo?'模拟实领 · ':'')+'本次 '+fmt(kit.summary.pick)+' 块 · 应领 '+fmt(kit.summary.total)+' 件';
       $('#hkey').textContent='计划 '+key.slice(0,12)+' · 备用 '+k.stock.draft.batch.spare+'%';
-      $('#hview').hidden=false;message();render('all');
+      $('#hview').hidden=false;message();render('all');display(seed==='recover');
     }catch(e){if(version===stamp)message(e.message)}
   }
-  function render(scope,prefer){
+  function render(scope,prefer,recounts=new Map()){
     r=api.check(kit,key,counts).report;
+    recovery.refresh(kit,r,recounts);
     const s=r.summary,n=s.counts,attention=s.lines-n.match;
     const total=(label,value,unit,c='')=>'<div class="'+c+'"><small>'+label+'</small><b>'+fmt(value)+'</b> '+unit+'</div>';
     $('#hstats').innerHTML=total('实领可配',s.capacity,'/ '+fmt(s.boards)+' 块','hcap')+
@@ -84,13 +98,16 @@ function receiptPanel($,esc,download,trace){
     try{value=api.qty($('#hqty').value.trim())}catch(e){message(e.message);return}
     const others=rows.filter(t=>t!==active);
     const next=others.find(t=>t.kind==='pending')||others.find(t=>t.kind!=='match')||rows[rows.indexOf(active)+1]||active;
-    counts.set(active.line,value);dirty=false;message();
-    render($('#hscope').value,next.line);
+    const changed=value!==active.actual&&recovery.checks().has(active.line);
+    const keep=new Map(recovery.checks());
+    if(changed)keep.delete(active.line);
+    counts.set(active.line,value);dirty=false;message(changed?'已清除本行原复点值，请重新核实余量。':'');
+    render($('#hscope').value,next.line,keep);
     if(active){$('#hqty').focus({preventScroll:true});$('#hqty').select()}
   }
   $('#hqty').oninput=()=>{
     dirty=$('#hqty').value!==String(active?.actual??'');
-    message(dirty?'编辑中。请确认数量或撤销编辑，统计仍按已确认的记录显示。':'');controls();
+    message(dirty?'请确认数量或撤销编辑。修改实领后，本行原复点值将清除。':'');controls();
   };
   $('#hqty').onkeydown=e=>{if(e.key==='Enter')apply()};
   $('#happly').onclick=apply;
@@ -107,11 +124,11 @@ function receiptPanel($,esc,download,trace){
   $('#hpick').onclick=()=>$('#hfile').click();
   $('#hfile').onchange=async e=>{
     const f=e.target.files[0];e.target.value='';
-    if(!r||!f||dirty||busy||staged)return;
+    if(!r||!f||dirty||busy||staged||recovery.editing())return;
     const stamp=++version;busy=true;controls();message('正在核对计划与库存来源…');
     try{
       api.checkSize(f.name,f.size);
-      let values;
+      let values,checks=new Map(),isRecovery=false;
       if(/\.xlsx$/i.test(f.name)){
         const book=await BoardWorkbook.open(f.name,await f.arrayBuffer());
         if(!book.names.includes('实领回填'))throw Error('请使用实领回填模板');
@@ -121,21 +138,23 @@ function receiptPanel($,esc,download,trace){
       }else if(/\.json$/i.test(f.name)){
         const raw=await f.text();
         if(stamp!==version)return;
-        values=api.fromJSON(kit,key,raw);
+        const restored=BoardRecovery.restore(kit,key,raw);
+        values=restored.counts;checks=restored.checks;isRecovery=restored.saved;
       }else throw Error('请选择实领 XLSX 或 JSON');
       const {summary:s,items}=api.check(kit,key,values).report;
       const changes=items.filter(t=>t.actual!==(counts.get(t.line)??null)).length;
-      staged=values;message();
-      $('#hpreviewtxt').textContent=f.name+' · 已填 '+s.entered+'/'+s.lines+' 行，实领 '+fmt(s.counted)+' 件。采用后将替换当前记录，其中 '+changes+' 行有变化。';
+      staged={values,checks,isRecovery};message();
+      $('#hpreviewtxt').textContent=f.name+' · 已填 '+s.entered+'/'+s.lines+' 行，实领 '+fmt(s.counted)+' 件。采用后将替换当前记录，其中 '+changes+' 行有变化。复点记录将更新为 '+checks.size+' 行。';
     }catch(err){if(version===stamp)message(err.message+' 当前记录已保留。')}
     finally{if(version===stamp){busy=false;controls()}}
   };
   $('#hcancel').onclick=()=>{staged=null;controls();message('已保留当前记录。')};
   $('#huse').onclick=()=>{
     if(!staged)return;
-    counts=staged;staged=null;$('#hfind').value='';
+    const {values,checks,isRecovery}=staged;
+    counts=values;staged=null;$('#hfind').value='';
     $('#hplan').textContent='回填 · 本次 '+fmt(kit.summary.pick)+' 块 · 应领 '+fmt(kit.summary.total)+' 件';
-    render('all');message('已按当前领料计划重新核对，未扣账。');
+    render('all',undefined,checks);display(isRecovery);message('已按当前领料计划重新核对，未扣账。');
   };
   function excel(blank){
     if(!r||busy||(!blank&&dirty))return;
