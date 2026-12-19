@@ -5,6 +5,12 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--reconcile'){
+    const {report,blank}=require('./reconcile-open')(args.slice(1));
+    fs.writeFileSync(file,require('./draft-xlsx').reconcile(report,blank),{flag:'wx'});
+    console.log('已创建 '+file+'　'+(blank?'空白复核回填表。':'调剂后数量复核表。')+'未更改原件。');
+    return;
+  }
   if(args[0]==='--transfer'){
     const {report:r}=require('./transfer-open')(args.slice(1));
     if(r.summary.blocked){console.error('有未填或超可用记录，不能导出调剂试算');process.exitCode=1;return}

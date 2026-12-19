@@ -372,6 +372,43 @@ const BoardDraftExcel=(()=>{
         moveHeaders,moveWidths,moveRows(estimateMoves),['合计','','','','','',s.estimateQty],6)],...extra
     ]);
   }
+  function reconcile(r,blank=false){
+    ok(r.schema==='boarddelta.reconcile/1','请使用调剂后复核结果');
+    const dp=typeof module==='undefined'?BoardDispatch:require('./dispatch');
+    const api=typeof module==='undefined'?BoardReconcile:require('./reconcile');
+    const sub=r.board.title+'    ·    排料 '+r.planId.slice(0,12)+'    ·    复核 '+r.proposalId.slice(0,12);
+    const cells=t=>[...dp.cells(t,r.planId,blank?'':t.count),r.proposalId];
+    const s=r.summary,l='    ·    ',state=api.labels[r.status];
+    const sheets=[['复核回填',sheet('01    调剂后实点    /    只填 F 列',sub,
+      '逐行填调剂后持有的总件数。未核实留空，确认没有填 0。保留其余字段，回到同一试算的复核页导入。报告各表仅为导出时快照。',
+      dp.postHeaders,[18,21,21,16,13,16,14,15,36,36],r.rows.map(cells),null,5)]];
+    if(!blank){
+      const floor={none:'未设置',miss:'未达保底',met:'已达保底',unknown:'待核实'};
+      sheets.push(
+        ['批次保底',sheet('02    '+state+l+'未达保底 '+s.floorMiss+' 批'+l+'保底待核 '+s.floorUnknown+' 批',sub,
+          '按批次实点数量与原备用比例重算板数。缺行未填或库存超可用时，受影响批次的板数留空。相符仅表示数量一致。',
+          ['批次','本次分配','原可配','试算可配','实点可配','保底板数','核对结果','实点限制料号'],[21,17,16,17,17,17,19,24],
+          r.lots.map(j=>[j.lot,j.pick,j.before,j.target,j.count??'',j.minimum??'',floor[j.floor],j.limiter??'']),
+          ['合计',r.lots.reduce((n,t)=>n+t.pick,0),s.boardsBefore,s.boardsTarget,s.boardsCount??''],4)],
+        ['逐行对照',sheet('03    批次实点    /    数量不符 '+s.differences+' 行'+l+'未填 '+s.pending+' 行',sub,
+          '差值为实点减试算。正数表示多，负数表示少。未涉及调剂的行仍需实点。请结合共用库存行核对，不凭差异判断责任。',
+          ['批次','原行','库位','料号','调剂前','试算后','实点','差值','数量状态','超可用','预计步骤'],[17,13,16,24,15,15,15,14,17,14,20],
+          r.rows.map(t=>[t.lot,'L'+t.line,t.location,t.sku,t.before,t.target,t.count??'',t.diff??'',api.kinds[t.kind],t.over?'是':'否',t.steps.join('、')]),
+          ['合计','','','',s.before,s.target,s.count??'',s.count===null?'':s.count-s.target],6)],
+        ['原行合计',sheet('04    库存原行    /    合计相符但批次抵消 '+s.hidden+' 行'+l+'超可用 '+s.over+' 行',sub,
+          '抵消件数取同一库存原行内各批多出和少于试算的较小值。未填或超可用时不计算抵消。请另查逐行对照。',
+          ['原行','库位','料号','初始可用','调剂前','试算后','实点合计','未填','多出件数','少于件数','抵消件数','状态'],[14,19,23,15,14,14,15,11,15,15,15,24],
+          r.bins.map(t=>['L'+t.line,t.location,t.sku,t.available,t.before,t.target,t.count??'',t.pending,t.extra,t.short,t.offsetQty??'',
+            t.over?'超可用':t.pending?'未填':t.hidden?'合计相符，有抵消':t.diff?'合计不符':'相符']),null,10)],
+        ['试算步骤',sheet('05    原试算步骤    /    '+r.steps.length+' 条',sub,
+          '来自调剂方案，仅供追溯预期数量。调剂后的实点无法证明具体交接步骤、人员或时间。',
+          ['步骤','方式','库存原行','料号','来源','接收批次','件数'],[13,16,18,25,24,22,15],
+          r.steps.map(t=>[t.step,t.kind==='shelf'?'补领':'调剂','L'+t.line,t.sku,t.from??'仓余',t.to,t.qty]),null,6)]);
+    }
+    const bytes=assemble(sheets);
+    ok(bytes.length<=8388608,'复核表超过 8 MiB，请使用复核 JSON');
+    return bytes;
+  }
   function dispatch(r){
     ok(r?.schema==='boarddelta.dispatch/1','没有跨批实领记录');
     const api=typeof module==='undefined'?BoardDispatch:require('./dispatch');
@@ -444,6 +481,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer};
+  return {build,template,kit,receipt,recovery,handoff,queue,dispatch,transfer,reconcile};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;

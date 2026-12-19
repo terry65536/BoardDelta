@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),dp=require('./dispatch'),api=require('./transfer');
-module.exports=function load(args){
+module.exports=function load(args,context=false){
   const params=[],edits=new Map();let checksFile,strategy,demo=false,minima=new Map();
   let shelfChecks,seed=false,preset=false;
   for(const arg of args){
@@ -67,5 +67,6 @@ module.exports=function load(args){
     }
   }
   if(minima.size)strategy??='capacity';
-  return api.build(q,audit,checks,strategy,minima,shelfChecks);
+  const result=api.build(q,audit,checks,strategy,minima,shelfChecks);
+  return context?{q,audit,report:result.report}:result;
 };

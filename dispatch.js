@@ -132,19 +132,22 @@ const BoardDispatch=(()=>{
     ok(t.schema==='boarddelta.dispatch/1'&&Array.isArray(t.rows),'请选择跨批实领 JSON');
     return validate(q,t.rows,false);
   }
-  function fromSheet(q,id,sheet){
+  const postHeaders=[...headers.slice(0,5),'调剂后实点','原分配','初始可用','排料校验码','复核校验码'];
+  function fromSheet(q,id,sheet,proposalId){
+    const names=proposalId?postHeaders:headers;
     const t=sheet.select(4);
-    ok(!t.headerHidden&&t.headers.length===headers.length&&headers.every((h,i)=>t.headers[i]===h),'请保留“分批回填”第 4 行表头和列顺序');
-    t.validate(Object.fromEntries(headers.map((n,i)=>[n,i])));
+    ok(!t.headerHidden&&t.headers.length===names.length&&names.every((h,i)=>t.headers[i]===h),'请保留“'+(proposalId?'复核回填':'分批回填')+'”第 4 行表头和列顺序');
+    t.validate(Object.fromEntries(names.map((n,i)=>[n,i])));
     const num=x=>/^(0|[1-9]\d*)$/.test(String(x))?Number(x):null;
     return validate(q,t.rows.map(r=>{
       ok(!r.hidden,'分批回填包含隐藏行');
-      const v=headers.map((_,i)=>r.cells[i]??'');
+      const v=names.map((_,i)=>r.cells[i]??'');
+      if(proposalId)ok(v[9]===proposalId,'复核校验码不符，请核对原实领、复点和试算步骤');
       ok(v[8]===id,'排料校验码不一致，请核对工程、库存、策略与批次顺序');
       ok(/^L[1-9]\d*$/.test(v[4]),'库存原行格式错误');
       return {lot:v[0],sku:v[1],mpn:v[2],location:v[3],line:+v[4].slice(1),actual:v[5],take:num(v[6]),available:num(v[7])};
     }),false);
   }
-  return {key,id,webId,example,check,cells,headers,labels,archive,fromJSON,fromSheet};
+  return {key,id,webId,example,check,cells,headers,postHeaders,labels,archive,fromJSON,fromSheet};
 })();
 if(typeof module!=='undefined')module.exports=BoardDispatch;

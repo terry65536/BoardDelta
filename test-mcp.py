@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--transfer':
+            if args[0]=='--reconcile':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_reconcile'}
+            elif args[0]=='--transfer':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_transfer'}
             elif args[0]=='--dispatch':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_dispatch'}
@@ -231,6 +233,23 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def reconcile_wrong(call):
+    meta=await call('summary')
+    assert 'rows' not in meta and meta['summary']['hidden']==1 and meta['summary']['floorMiss']==1
+    assert meta['summary']['sameCapacity'] and meta['summary']['sameTotal']
+    assert (await call('reconcile',limit=1))['nextOffset']==1
+    assert (await call('reconcile',scope='hidden',sku='P-8812'))['items'][0]['offsetQty']==1
+    assert (await call('reconcile',lot='B'))['items'][0]['diff']==-1
+    assert (await call('reconcile',scope='steps',line=7))['items'][0]['to']=='B'
+    assert (await call('reconcile',scope='lots',lot='B'))['items'][0]['floor']=='miss'
+    await call('reconcile',True,scope='hidden',lot='B')
+    await call('reconcile',True,scope='rows',count=2)
+
+async def reconcile_match(call):
+    meta=await call('summary')
+    assert meta['status']=='match' and meta['summary']['floorMiss']==0
+    assert (await call('reconcile'))['total']==0
 
 async def shelf_pending(call):
     meta=await call('summary')
@@ -474,6 +493,8 @@ async def main():
         await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
     await session(['--transfer','--demo-balance','--strategy=capacity','--verified=A:L2:1','--verified=A:L7:1'],transfer_balance)
     protect=['--transfer','--demo-balance','--verified=A:L2:1','--verified=A:L7:1','--protect=B:1']
+    await session(['--reconcile','--case=wrong'],reconcile_wrong)
+    await session(['--reconcile','--case=match'],reconcile_match)
     await session(['--transfer','--demo-shelf'],shelf_pending)
     await session(['--transfer','--demo-shelf','--shelf=L2:1'],shelf_checked)
     await session(protect,protect_ok)

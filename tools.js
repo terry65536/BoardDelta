@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const reconcileTools=[
+  tool('boarddelta_summary','调剂后独立实点与试算预期的只读对照。pending 为未填，over 为超可用，hidden 为合计相符但批次间差异抵消的库存行数。floorMiss 为未达保底批次。相符仅表示数量一致。',{}),
+  tool('boarddelta_reconcile','attention 为需核对的行，rows 为所有实点，lots 为保底和板数，bins 为库存原行，hidden 为差异抵消，steps 为预计步骤。',{
+    scope:choices(['attention','rows','lots','bins','hidden','steps'],'attention'),lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+];
+function reconcile(audit){
+  const {rows,bins,lots,steps,...meta}=audit.report;
+  return function invoke(name,args){
+    const t=reconcileTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?meta:audit.query(args);
+  };
+}
 const transferTools=[
   tool('boarddelta_summary','只读跨批调剂试算。shelf 为独立的急单补领情景，仅读取已复点仓余，未达保底则无步骤。protection 列明急单最低板数。feasible 为 false 时该情景无调剂建议，可配数为 null。板数优先时 comparison 分列顺序基准和搜索状态，optimal 为 false 时仅为候选。current 为实领可配数，estimate 假设符合条件的余料都能调，verified 只用逐行复点数。没有实物移动或扣账。',{}),
   tool('boarddelta_transfer','shelfRows 仓余复点，shelfMaterials 物料缺口，shelfSteps 联合步骤，shelfLots 保底验证。verified 复点试算，estimate 账面试算，有急单时 verifiedGaps 和 estimateGaps 分别列出复点与账面保底缺口，可按 lot 或 sku 查询，sources 多领来源和复点上限，lots 批次对比，板数优先时 sequenceEstimate 和 sequenceVerified 为原顺序板数。按 lot 查涉及该批的调入和调出。',{
@@ -286,4 +299,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
