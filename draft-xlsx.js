@@ -260,6 +260,33 @@ const BoardDraftExcel=(()=>{
     ];
     return ready?receipt(r.receipt,extras):assemble(extras);
   }
+  function dispatch(r){
+    ok(r?.schema==='boarddelta.dispatch/1','没有跨批实领记录');
+    const api=typeof module==='undefined'?BoardDispatch:require('./dispatch');
+    const {summary:s,lots,rows,bins}=r;
+    const title=r.board.title+' / '+(r.variant?.title||'基础设计')+'    ·    已分配 '+s.boards+' 块    ·    待配 '+s.deferred+' 块    ·    库存 '+r.source.file;
+    const states={over:'已超可用',risk:'预计不足',pending:'有未填',clear:'未超可用'};
+    const bytes=assemble([
+      ['分批回填',sheet('01    分批回填    /    只填 F 列实领数量',title,
+        '未核实留空，核实未领填 0。请保留所有批次行，填写后重新导入跨批实领页。其余表是导出时的快照，不随编辑更新。',
+        api.headers,[22,22,24,18,14,14,14,15,40],rows.map(x=>api.cells(x,r.planId,x.actual)),null,5)],
+      ['共享库存复核',sheet('02    共享库存复核    /    超可用 '+s.over+' 行    ·    预计不足 '+s.risk+' 行',title,
+        '账面余量按初始可用减已填合计估算。预计余量再减未填各批的应领数。负数表示不足，同一库存行只统计一次。未执行扣账。',
+        ['原表行','库位','供应商料号','批次数','初始可用','应领合计','已填合计','未填批次','未填应领','按已填余量','预计余量','复核状态'],
+        [12,17,22,13,14,14,14,14,14,16,15,17],bins.map(b=>['L'+b.line,b.location||'未标库位',b.sku,b.uses,b.available,b.planned,b.counted,b.pending,b.unfilled,b.balance,b.forecast,states[b.state]]),null,10)],
+      ['批次可配',sheet('03    批次可配    /    实领可配 '+(s.capacity===null?'待核实':s.capacity+' 块'),title,
+        '同批同料合计后按备用比例核算，批次之间不互抵。未分配、仍有未填或涉及超可用的批次不显示可配板数。',
+        ['批次号','目标板数','本次分配','待配板数','应领','实领小计','未填行','少领件数','多领件数','涉及超限行','涉及风险行','实领可配板数'],
+        [22,14,14,14,14,14,13,14,14,16,16,18],lots.map(j=>[j.lot,j.boards,j.pick,j.deferred,j.planned,j.counted,j.pending,j.short,j.extra,j.over,j.risk,j.capacity??'']),
+        ['合计',s.boards+s.deferred,s.boards,s.deferred,s.planned,s.counted,s.pending,s.short,s.extra,'','',s.capacity??''],11)],
+      ['跨批明细',sheet('04    跨批明细    /    已填 '+s.entered+' 行，共 '+s.lines+' 行',title,
+        '单行相符也可能涉及跨批超限。请按原表行核实所有相关批次，不推断责任归属。',
+        ['批次号','原表行','库位','供应商料号','应领','实领','偏差','本行状态','库存行状态'],
+        [22,14,17,24,14,14,14,17,18],rows.map(x=>[x.lot,'L'+x.line,x.location||'未标库位',x.sku,x.take,x.actual??'',x.delta??'',api.labels[x.kind],states[x.state]]),null,6)]
+    ]);
+    ok(bytes.length<=8388608,'分批回填工作簿超过 8 MiB，请改用实领 JSON');
+    return bytes;
+  }
   function queue(r){
     ok(r?.schema==='boarddelta.queue/1','缺少分批排料结果');
     const {summary:s,source,strategies,lots,items,picks}=r;
@@ -305,6 +332,6 @@ const BoardDraftExcel=(()=>{
       ['xl/styles.xml',styles()],...worksheets.map((p,i)=>['xl/'+p,sheets[i][1]])
     ]);
   }
-  return {build,template,kit,receipt,recovery,handoff,queue};
+  return {build,template,kit,receipt,recovery,handoff,queue,dispatch};
 })();
 if(typeof module!=='undefined')module.exports=BoardDraftExcel;

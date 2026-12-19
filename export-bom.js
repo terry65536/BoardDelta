@@ -5,6 +5,12 @@ const fs=require('node:fs');
 try{
   const [file,...args]=process.argv.slice(2);
   if(!file||file.startsWith('--')||!/\.xlsx$/i.test(file))throw Error('首个参数应为新建的 .xlsx 文件名');
+  if(args[0]==='--dispatch'){
+    const {report:r}=require('./dispatch-open')(args.slice(1));
+    fs.writeFileSync(file,require('./draft-xlsx').dispatch(r),{flag:'wx'});
+    console.log('已创建 '+file+'　已填 '+r.summary.entered+' 行，超可用 '+r.summary.over+' 个库存行，未扣账');
+    return;
+  }
   if(args[0]==='--queue'){
     const {report:r}=require('./queue-open')(args.slice(1));
     fs.writeFileSync(file,require('./draft-xlsx').queue(r),{flag:'wx'});

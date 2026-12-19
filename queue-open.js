@@ -12,5 +12,6 @@ module.exports=function load(args){
       mode=arg.slice(7);
     }else params.push(arg);
   }
-  return queue.plan(stock(params,true).report,jobs.length?jobs:undefined,mode);
+  const snapshot=stock(params,true).report;
+  return {...queue.plan(snapshot,jobs.length?jobs:undefined,mode),stock:snapshot};
 };

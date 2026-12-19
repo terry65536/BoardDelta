@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const dispatchTools=[
+  tool('boarddelta_summary','跨批实领。over 为已超可用的库存行数，risk 为待填行按计划领用时预计不足的库存行数。capacity 只计排料已分配的批次，待配另列。',{}),
+  tool('boarddelta_dispatch','查询批次 lots、库位 bins、全部回填 all、需核实 attention、未填 pending、超额相关行 over、预计不足相关行 risk 或实领差异 difference。line 是库存原行。',{
+    scope:choices(['lots','bins','all','attention','pending','over','risk','difference'],'attention'),lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+];
+function dispatch(audit){
+  const {rows,bins,lots,...meta}=audit.report;
+  return function invoke(name,args){
+    const t=dispatchTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?meta:audit.query(args);
+  };
+}
 const queueTools=[
   tool('boarddelta_summary','同一工程和库存的分批比较。best 穷举整批组合，split 允许部分领料，whole 按顺序跳过不够的整批。仅供试算。',{}),
   tool('boarddelta_queue','lots 分批结果，items 料号汇总，short 合并采购缺口，picks 按批次查库位余额。每批 gap 为单独补齐该批的缺口，不可累加。',{
@@ -259,4 +272,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

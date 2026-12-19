@@ -1,0 +1,73 @@
+'use strict';
+const a=require('node:assert/strict'),queue=require('./queue-open'),open=require('./dispatch-open'),api=require('./dispatch');
+const {report:q,stock}=queue([]),id=api.id(q,stock),base=JSON.stringify(q);
+const full=new Map(q.picks.map(x=>[api.key(x),x.take]));
+const check=c=>api.check(q,id,c);
+const demo=open(['--demo-fill']);
+a.deepEqual(demo.report.summary,{boards:6,deferred:4,planned:60,lines:12,entered:11,pending:1,counted:58,short:0,extra:2,shared:5,over:1,excess:1,risk:1,atRisk:1,capacity:null});
+a.equal(demo.query({scope:'over'}).total,2);
+a.equal(demo.query({scope:'risk',line:7}).total,2);
+a.equal(demo.query({scope:'attention'}).total,4);
+a.equal(demo.query({scope:'pending'}).total,1);
+a.equal(demo.query({scope:'difference'}).total,2);
+a.equal(demo.query({scope:'lots',lot:'YJ-01'}).items[0].capacity,null);
+a.equal(demo.query({scope:'bins',line:7}).items[0].forecast,-1);
+a.equal(demo.query({scope:'all',limit:3}).nextOffset,3);
+for(const bad of [{limit:51},{lot:'ghost'},{scope:'bins',lot:'YJ-02'},{scope:'lots',line:7},{scope:'lots',sku:'C'},{scope:'xxx'},{line:-1}])a.throws(()=>demo.query(bad));
+a.equal(open([]).report.summary.pending,12);
+a.equal(check(full).report.summary.capacity,6);
+a.equal(check(full).report.status,'match');
+a.equal(check(new Map(full).set('YJ-02:2',5).set('YJ-03:2',3)).report.summary.capacity,5);
+a.equal(check(new Map(full).set('YJ-02:2',0)).report.summary.capacity,3);
+a.equal(check(new Map(full).set('YJ-02:2',null)).report.summary.capacity,null);
+const split=queue(['--mode=split']),k2=api.id(split.report,split.stock);
+const bySku=new Map(split.report.picks.map(p=>[api.key(p),p.take]));
+a.equal(api.check(split.report,k2,bySku).report.summary.capacity,6);
+a.notEqual(k2,id);
+const swapped=queue(['--batch=YJ-01:4','--batch=YJ-03:3','--batch=YJ-02:3']);
+a.notEqual(api.id(swapped.report,swapped.stock),id);
+const changed=JSON.parse(JSON.stringify(stock));changed.items[2].sources[0].reserved++;
+a.notEqual(api.id(q,changed),id);
+a.throws(()=>check(new Map(full).set('YJ-01:3',1)));
+a.throws(()=>api.id({...q,picks:[]},stock));
+a.throws(()=>open(['--demo-fill','--mode=split']));
+a.throws(()=>open(['--filled=']));
+for(const bad of [-1,1.2,'1e8','-1',' ',true,1000000000,undefined])a.throws(()=>check(new Map(full).set('YJ-02:2',bad)));
+const replay=api.archive(demo.report),restore=o=>api.fromJSON(q,id,JSON.stringify(o));
+a.deepEqual(check(restore({...replay,entries:replay.entries.slice().reverse()})).report,demo.report);
+a.deepEqual(check(restore({...demo.report,summary:{capacity:99},bins:[],lots:[]})).report,demo.report);
+for(const edit of [o=>o.entries.pop(),o=>o.entries[0]=o.entries[1],o=>o.entries[0][0]='YJ-01',o=>o.entries[0][1]=999,o=>o.entries[0][2]=1e10,o=>o.planId=k2]){
+  const obj=JSON.parse(JSON.stringify(replay));edit(obj);a.throws(()=>restore(obj));
+}
+const improper=JSON.parse(JSON.stringify(demo.report));improper.rows[0].take=12;
+a.throws(()=>restore(improper));
+const book=require('./draft-xlsx').dispatch(demo.report);
+const sheet=require('./xlsx').openSync('actual.xlsx',book).sheet('分批回填');
+a.deepEqual(api.fromSheet(q,id,sheet),restore(replay));
+let cases=0;
+const values=[null,0,1,3,4,5,8,9];
+const rem=(x,y)=>8-(x??0)-(y??0);
+for(const x of values)for(const y of values)for(const u of values)for(const v of values){
+  const c=new Map(full).set('YJ-02:2',x).set('YJ-03:2',y).set('YJ-02:7',u).set('YJ-03:7',v);
+  const {summary:s,lots,bins}=check(c).report;
+  const pairs=[[x,y],[u,v]],vals=[x,y,u,v];
+  const over=pairs.filter(([a,b])=>rem(a,b)<0).length;
+  const risk=pairs.filter(([a,b])=>rem(a,b)>=0&&(a??4)+(b??4)>8).length;
+  a.equal(s.over,over);a.equal(s.risk,risk);
+  a.equal(s.pending,vals.filter(t=>t===null).length);
+  a.equal(s.counted,44+vals.reduce((n,m)=>n+(m??0),0));
+  a.equal(bins.find(t=>t.line===7).balance,rem(u,v));
+  const cap=(i,j)=>over||i===null||j===null?null:Math.min(3,Math.floor(Math.min(i,j)*100/105));
+  a.equal(lots[1].capacity,cap(x,u));a.equal(lots[2].capacity,cap(y,v));
+  a.equal(s.capacity,s.pending||over?null:cap(x,u)+cap(y,v));
+  cases++;
+}
+a.equal(JSON.stringify(q),base);
+if(process.argv[2]){
+  const ref=queue(['samples/Reference-stock.csv','--boards=10','--spare=5',process.argv[2]]),k=api.id(ref.report,ref.stock);
+  const c=new Map(ref.report.picks.map(p=>[api.key(p),p.take]));
+  const s=api.check(ref.report,k,c).report.summary;
+  a.equal(s.capacity,6);a.equal(s.counted,78);
+  console.log('ok reference dispatch: 78 simulated parts, 6 boards, no stock write');
+}
+console.log('ok dispatch: '+cases+' independent cross-lot scenarios, row pressure vs overdraw, no inter-lot transfer, blank vs zero, full and compact JSON, rejected stale plans');

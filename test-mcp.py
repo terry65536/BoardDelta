@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--queue':
+            if args[0]=='--dispatch':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_dispatch'}
+            elif args[0]=='--queue':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_queue'}
             elif args[0]=='--handoff':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_handoff'}
@@ -228,6 +230,21 @@ async def bom_locations(call):
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
 
+async def dispatch(call):
+    s=await call('summary')
+    assert s['summary']['risk']==1 and s['summary']['over']==1 and s['summary']['capacity'] is None
+    assert (await call('dispatch',scope='bins',line=2))['items'][0]['balance']==-1
+    assert (await call('dispatch',scope='risk',lot='YJ-03'))['items'][0]['actual'] is None
+    assert (await call('dispatch',scope='over',limit=1))['nextOffset']==1
+    assert (await call('dispatch',scope='all',sku='R-2100'))['total']==2
+    for bad in [dict(scope='approve'),dict(lot='bad'),dict(scope='bins',lot='YJ-02'),dict(scope='lots',line=3),dict(actual=9),dict(limit=51)]:
+        await call('dispatch',True,**bad)
+
+async def dispatch_empty(call):
+    s=await call('summary')
+    assert s['summary']['entered']==0 and s['summary']['pending']==12
+    assert (await call('dispatch',scope='over'))['total']==0
+
 async def queue(call):
     data=await call('summary')
     assert data['summary']['boards']==6 and data['summary']['buy']==66
@@ -394,6 +411,8 @@ async def main():
         for dest,mode in [(snapshot,'session'),(patch,'3')]:
             dest.write_bytes(subprocess.check_output(['node','test-session.js','--sample',mode],cwd=BASE))
         await session(['--handoff','--lot=YJ-042','--resume='+str(snapshot),'--replace=1:'+str(patch)],handoff_revised)
+    await session(['--dispatch'],dispatch_empty)
+    await session(['--dispatch','--demo-fill'],dispatch)
     await session(['--queue'],queue)
     await session(['--queue','--mode=split'],queue_split)
     await session(['--handoff'],handoff)
