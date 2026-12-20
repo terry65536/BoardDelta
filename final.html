@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>板差 · 交接终盘</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M3 22h8l11-11h11M12 3v8m12 22v-9"/><circle cx="12" cy="13" r="2"/><circle cx="24" cy="22" r="2"/></svg><b>板差</b><span>交接终盘</span></div>
+  <nav><input hidden type="file" id="file" accept=".html,.json"><button id="load">载入进度</button><button id="save" disabled>保存进度页</button><button id="excel" disabled>导出核验表</button></nav>
+</div></header>
+<main class="wrap">
+<div id="error" role="alert" hidden></div>
+<section id="empty"><div class="mark" aria-hidden="true">✓</div>
+  <h1>交接后，各批能配多少块板？</h1>
+  <p>用收发进度开始盲盘，先按批次和库位记录实物，再对照保产计划与收发推算。也可以继续上次终盘。</p>
+  <button id="start" class="solid">选择收发或终盘进度</button>
+  <small>支持本地 HTML 和 JSON。全程离线，不写入库存。</small></section>
+<div id="work" hidden>
+  <div class="intro"><div><small id="meta"></small><h1 id="headline"></h1></div>
+    <div id="modes"><button id="blind">盲盘录入</button><button id="review">查看核验</button></div></div>
+  <div id="entry" hidden>
+    <section id="instructions"><div><h2>不显示参考数，按实物填写</h2><p>记录交接后每批在每一库存原行的总件数。未盘留空，确认没有填 0。未参与调剂的行也要盘。</p></div>
+      <div class="tools"><button id="blank">下载盲盘模板</button><input hidden type="file" id="sheet" accept=".xlsx"><button class="solid" id="upload">导入实点表</button></div></section>
+    <section id="record"><div class="bar"><div><h2>独立实点</h2><small id="inputRange"></small></div>
+      <div class="tools"><select id="batch" aria-label="选择录入批次"></select><input id="search" type="search" aria-label="查找实点行" placeholder="查料号或库位"><button id="nextBlank">定位未盘</button></div></div>
+      <div id="edit"></div><div id="editNav"><button id="back">上一页</button><button id="more">下一页</button></div>
+    </section>
+  </div>
+  <div id="result" hidden>
+    <div id="metrics"></div>
+    <div class="panes">
+      <section><div class="bar"><h2>批次可配板数</h2><small>选批次查看依据</small></div>
+        <div class="lot head"><span>批次</span><span>目标</span><span>终盘</span><span>结果</span></div>
+        <div id="lots" role="group" aria-label="批次对照"></div>
+      </section>
+      <section id="focus"><div class="bar"><h2 id="who"></h2><button id="look">查本批明细 ↓</button></div>
+        <div id="why"></div></section>
+    </div>
+    <section id="detail">
+      <div class="bar"><div><h2>核对明细</h2><small id="range"></small></div>
+        <div class="tools"><select id="scope" aria-label="查看范围">
+          <option value="differences">终盘差异</option><option value="rows">全部终盘</option><option value="gaps">目标缺料</option>
+          <option value="bins">库存原行</option><option value="steps">收发步骤</option><option value="pending">尚未盘点</option>
+        </select><select id="lot" aria-label="筛选批次"></select><input type="search" id="find" aria-label="查找明细" placeholder="查料号、库位或 L 原行"><button id="reset">重置</button></div>
+      </div>
+      <p id="note"></p><div id="list"></div><div id="pages"><button id="prev">上一页</button><button id="next">下一页</button></div>
+    </section>
+  </div>
+  <footer><div><small id="saved"></small><button id="json">保存进度 JSON</button></div><span>仅核对记录。进度含完整收发和原复盘数据，不能代替实物交接凭证。</span></footer>
+</div>
+<dialog id="preview" aria-labelledby="pTitle"><h2 id="pTitle"></h2><p id="pSummary"></p><div id="changes"></div><div class="tools"><button id="cancel">取消</button><button class="solid" id="accept">采用实点</button></div></dialog>
+</main>
+<script id="boarddelta-replay" type="application/json">@@FINAL_DATA@@</script>
+<script>@@APP_BODY@@</script>
+</body></html>

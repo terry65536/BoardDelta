@@ -9,3 +9,4 @@ fs.mkdirSync(path.join(__dirname,'build'),{recursive:true});
 fs.writeFileSync(path.join(__dirname,'build','index.html'),page);
 fs.writeFileSync(path.join(__dirname,'build','reader.html'),require('./replay').page(viewer,null));
 fs.writeFileSync(path.join(__dirname,'build','exchange.html'),require('./exchange').page(require('./exchange-build')(),null));
+fs.writeFileSync(path.join(__dirname,'build','final.html'),require('./final-count').page(require('./final-build')(),null));
