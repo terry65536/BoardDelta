@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--cutover':
+            if args[0]=='--pool':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_pool'}
+            elif args[0]=='--cutover':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_cutover'}
             elif args[0]=='--final-count':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_final_count'}
@@ -247,6 +249,21 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def pool_limit(call):
+    m=await call('summary')
+    assert m['status']=='review' and m['summary']['next']==3 and m['summary']['upgrade']['gap']==2
+    assert (await call('pool',scope='assigned'))['items'][0]['lot']=='B'
+    assert (await call('pool',scope='curve',limit=2))['nextOffset']==2
+    await call('pool',True,lot='unknown')
+    await call('pool',True,lot='B',scope='curve')
+    await call('pool',True,apply=True)
+
+async def pool_saved(call):
+    m=await call('summary')
+    assert m['summary']['sourceStatus']=='review' and m['summary']['spent']==1
+    assert (await call('pool',lot='B'))['items'][0]['give']==1
+    assert (await call('pool',scope='blocked'))['total']==0
 
 async def cutover_all(call):
     s=await call('summary')
@@ -648,6 +665,12 @@ async def main():
         mixed=Path(tmp)/'改版.json'
         subprocess.check_output(['node','export-cutover.js',mixed,*both,samples/'Split34.json'],cwd=BASE)
         await session(['--cutover',mixed],cutover_split)
+        budget=Path(tmp)/'限量条件.json'
+        budget.write_text('{"sku":"R-4700","quantity":1}',encoding='utf-8')
+        await session(['--pool',mixed,budget],pool_limit)
+        pooled=Path(tmp)/'分配.html'
+        subprocess.check_output(['node','export-pool.js',pooled,mixed,budget],cwd=BASE)
+        await session(['--pool',pooled],pool_saved)
         snapshot=Path(tmp)/'交接中.json'
         patch=Path(tmp)/'甲班修订.xlsx'
         for dest,mode in [(snapshot,'session'),(patch,'3')]:
