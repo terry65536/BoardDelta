@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const cutoverTools=[
+  tool('boarddelta_summary','读取改版试算。min 与 max 是保住各批原目标时新版板数的可行范围，空值表示无可行组合。补料为假设，不能证明替换合规或实际到货。',{}),
+  tool('boarddelta_cutover','按位号查询 changes，按批次查 lots 可行范围，按料号查 materials，逐批查看 gaps 缺料、extra 模拟试补、rows 全量。',{
+    scope:choices(['gaps','rows','lots','materials','changes','extra'],'gaps'),lot:short,sku:short,ref:short,...paging})
+];
+function cutover(audit){
+  const {schema,status,finalId,ticket,board,basisPoints,summary}=audit.report;
+  return function invoke(name,args){
+    const t=cutoverTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,finalId,ticket,board,basisPoints,summary}:audit.query(args);
+  };
+}
 const finalCountTools=[
   tool('boarddelta_summary','终盘独立实点与收发推算及保产目标核对。空值表示依据不完整或超用。收发与实点分别判断，结果不代表实物交接证明。',{}),
   tool('boarddelta_final_count','查询 rows 终盘、differences 计划或推算差异和超用、pending 未盘、bins 库存原行、lots 批次、gaps 目标缺料或 steps 收发步骤。',{
@@ -378,4 +391,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={finalCountTools,finalCount,exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={cutoverTools,cutover,finalCountTools,finalCount,exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

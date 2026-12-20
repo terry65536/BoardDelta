@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--final-count':
+            if args[0]=='--cutover':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_cutover'}
+            elif args[0]=='--final-count':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_final_count'}
             elif args[0]=='--exchange':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_exchange'}
@@ -245,6 +247,21 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def cutover_all(call):
+    s=await call('summary')
+    assert s['summary']['max']==2 and s['summary']['missing']==3
+    assert (await call('cutover',scope='changes',ref='R3'))['items'][0]['next']=='R-4700'
+    assert (await call('cutover',scope='gaps',lot='D'))['items'][0]['missing']==2
+    assert (await call('cutover',scope='extra',sku='R-4700',limit=2))['nextOffset']==2
+    await call('cutover',True,lot='unknown')
+    await call('cutover',True,apply=True)
+async def cutover_split(call):
+    m=await call('summary')
+    assert m['summary']['feasible'] and m['summary']['sourceStatus']=='review'
+    assert (await call('cutover',scope='lots',lot='D'))['items'][0]['next']==0
+    assert (await call('cutover',scope='materials',sku='R-4700'))['items'][0]['need']==4
+    assert (await call('cutover'))['total']==0
 
 async def final_empty(call):
     m=await call('summary')
@@ -624,6 +641,13 @@ async def main():
         finalcode="const a=require('./final-count'),c=a.open(JSON.parse(require('fs').readFileSync(process.argv[1])));process.stdout.write(JSON.stringify(a.save(c,c.report.rows.map(t=>[t.lot,t.line,t.plan+(t.line===7?(t.lot==='A'?1:t.lot==='B'?-1:0):0)]))))"
         counted.write_bytes(subprocess.check_output(['node','-e',finalcode,slip],cwd=BASE))
         await session(['--final-count',counted],final_short)
+        stocked=Path(tmp)/'终盘全数.json'
+        stocked.write_bytes(subprocess.check_output(['node','-e',finalcode.replace("t.plan+(t.line===7?(t.lot==='A'?1:t.lot==='B'?-1:0):0)","t.plan"),slip],cwd=BASE))
+        both=[stocked,samples/'Orbit-clean.tsv',samples/'Orbit-change34.tsv']
+        await session(['--cutover',*both,samples/'Trial34.json'],cutover_all)
+        mixed=Path(tmp)/'改版.json'
+        subprocess.check_output(['node','export-cutover.js',mixed,*both,samples/'Split34.json'],cwd=BASE)
+        await session(['--cutover',mixed],cutover_split)
         snapshot=Path(tmp)/'交接中.json'
         patch=Path(tmp)/'甲班修订.xlsx'
         for dest,mode in [(snapshot,'session'),(patch,'3')]:
