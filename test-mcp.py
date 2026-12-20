@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--pool':
+            if args[0]=='--joint':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_joint'}
+            elif args[0]=='--pool':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_pool'}
             elif args[0]=='--cutover':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_cutover'}
@@ -249,6 +251,22 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def joint_limited(call):
+    m=await call('summary')
+    assert m['status']=='review' and m['summary']['next']==3 and m['summary']['minimum']==2
+    assert (await call('joint',scope='choices',sku='R-4700'))['items'][0]['add']==[['R-4700',2]]
+    assert (await call('joint',scope='rows',lot='B',sku='R-4700'))['items'][0]['give']==1
+    assert (await call('joint',limit=2))['nextOffset']==2
+    await call('joint',True,lot='unknown')
+    await call('joint',True,lot='B',scope='choices')
+    await call('joint',True,apply=True)
+
+async def joint_saved(call):
+    m=await call('summary')
+    assert m['summary']['sourceStatus']=='review' and not m['summary']['met']
+    assert (await call('joint',scope='materials',sku='R-2100'))['items'][0]['left']==5
+    assert (await call('joint',scope='blocked'))['total']==0
 
 async def pool_limit(call):
     m=await call('summary')
@@ -671,6 +689,12 @@ async def main():
         pooled=Path(tmp)/'分配.html'
         subprocess.check_output(['node','export-pool.js',pooled,mixed,budget],cwd=BASE)
         await session(['--pool',pooled],pool_saved)
+        jointopt=Path(tmp)/'联合条件.json'
+        jointopt.write_text('{"supplies":[["R-4700",1],["R-2100",5]],"target":4}',encoding='utf-8')
+        await session(['--joint',mixed,jointopt],joint_limited)
+        joint=Path(tmp)/'联合分配.html'
+        subprocess.check_output(['node','export-joint.js',joint,mixed,jointopt],cwd=BASE)
+        await session(['--joint',joint],joint_saved)
         snapshot=Path(tmp)/'交接中.json'
         patch=Path(tmp)/'甲班修订.xlsx'
         for dest,mode in [(snapshot,'session'),(patch,'3')]:
