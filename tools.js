@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const jointTools=[
+  tool('boarddelta_summary','多料联合分配。next 表示当前最多新版，target 是希望达到的新版数量，minimum 是为达标至少还需的总件数。',{}),
+  tool('boarddelta_joint','查 lots 批次、materials 各料用量、rows 逐批分配、choices 各种补料组合或 blocked 受阻批次。补料均为模拟。',{
+    scope:choices(['lots','materials','rows','choices','blocked'],'lots'),lot:short,sku:{...short,maxLength:2048},...paging})
+];
+function joint(audit){
+  const {schema,status,finalId,ticket,board,basisPoints,summary}=audit.report;
+  return function invoke(name,args){
+    const t=jointTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,finalId,ticket,board,basisPoints,summary}:audit.query(args);
+  };
+}
 const poolTools=[
   tool('boarddelta_summary','只读限量分配。next 为最多可换新版板数，spent 为最少分出件数，upgrade 为再提升所需件数和缺口。保留终盘待核状态。',{}),
   tool('boarddelta_pool','查 lots 各批分配、assigned 分到新增料的批次、blocked 受限批次、curve 各新版板数的最少用量。所有补料为模拟。',{
@@ -404,4 +417,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={poolTools,pool,cutoverTools,cutover,finalCountTools,finalCount,exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={jointTools,joint,poolTools,pool,cutoverTools,cutover,finalCountTools,finalCount,exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

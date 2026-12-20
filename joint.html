@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>板差 · 联合分配</title><style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M3 22h8l11-11h11M12 3v8m12 22v-9"/><circle cx="12" cy="13" r="2"/><circle cx="24" cy="22" r="2"/></svg><b>板差</b><span>联合分配</span></div>
+  <nav><input type="file" id="file" accept=".html,.json" hidden><button id="load">载入方案</button><button id="save" disabled>保存联合页</button><button id="json" disabled>存 JSON</button><button id="excel" disabled>导出核对表</button></nav>
+</div></header>
+<main class="wrap">
+<div id="error" role="alert" hidden></div>
+<section id="empty" hidden>
+  <small>板差 0.36　 /　联合分配</small><h1>几种料一起分，能做多少新版？</h1>
+  <p>载入 0.34 改版档、0.35 限量档或本页存档。最多同时分配 6 种料，保留各批实点与原试补。</p>
+  <button id="choose" class="solid">选择 HTML 或 JSON 存档</button>
+  <small>文件留在本机。第一次使用可打开「联合分配演示」中的 01。</small>
+</section>
+<div id="work" hidden>
+  <div class="intro"><div><small id="meta"></small><h1 id="title"></h1></div><span id="saved"></span></div>
+  <div id="warn" hidden>原终盘仍有待核项。试算只检查数量，不能解除原记录的待核状态。</div>
+  <div class="workspace">
+    <section id="controls">
+      <div class="bar"><h2>本次待分</h2><button id="add">＋ 加料号</button></div>
+      <p class="hint">只填尚未指定批次的新增件数。</p>
+      <datalist id="parts"></datalist>
+      <div class="formrow caption"><span>供应商料号</span><span>件数</span></div>
+      <div id="inputs"></div>
+      <div id="fields">
+        <label>希望至少换几块新版<input id="target" inputmode="numeric" placeholder="自动看下一档" autocomplete="off"></label>
+        <label>同等条件优先<select id="priority"></select></label>
+      </div>
+      <div class="actions"><button class="solid" id="run">联合试算</button><button id="reset" hidden>取消编辑</button></div>
+      <div id="edit" hidden>条件已改，重新试算后才能导出。</div>
+    </section>
+    <div id="result">
+      <section class="hero" aria-live="polite">
+        <div class="score">
+          <span id="scoreTitle">当前最多换新版</span><div id="score"></div>
+          <div id="strip"></div><div id="story"></div>
+        </div>
+        <div class="use"><div class="bar"><b>本次分出 / 待分</b><button id="undo" hidden>上一步</button></div><div id="usage"></div></div>
+      </section>
+      <section class="suggest">
+        <div class="bar"><h2 id="goal"></h2><span id="flag"></span></div>
+        <p class="hint" id="note"></p>
+        <div id="choices"></div>
+        <footer id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></footer>
+      </section>
+      <section id="allocation">
+        <div class="bar"><h2>当前分配</h2><button id="plan">导出改版方案</button></div>
+        <div id="lots"></div>
+        <p id="rule" class="hint"></p>
+        <details><summary>各批用量和其他物料限制</summary><div id="limits"></div></details>
+      </section>
+    </div>
+  </div>
+  <p id="foot">按批次保住总板数，再尽量多换新版，同板数下尽量少分料。仅供数量试算，未核实替换兼容性，未扣账或调拨。</p>
+</div>
+</main>
+<script id="boarddelta-joint" type="application/json">@@JOINT_DATA@@</script>
+<script>@@APP_BODY@@</script>
+</body>
+</html>
