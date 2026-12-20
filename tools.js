@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const poolTools=[
+  tool('boarddelta_summary','只读限量分配。next 为最多可换新版板数，spent 为最少分出件数，upgrade 为再提升所需件数和缺口。保留终盘待核状态。',{}),
+  tool('boarddelta_pool','查 lots 各批分配、assigned 分到新增料的批次、blocked 受限批次、curve 各新版板数的最少用量。所有补料为模拟。',{
+    scope:choices(['lots','assigned','blocked','curve'],'lots'),lot:short,...paging})
+];
+function pool(audit){
+  const {schema,status,finalId,ticket,board,basisPoints,summary}=audit.report;
+  return function invoke(name,args){
+    const t=poolTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,finalId,ticket,board,basisPoints,summary}:audit.query(args);
+  };
+}
 const cutoverTools=[
   tool('boarddelta_summary','读取改版试算。min 与 max 是保住各批原目标时新版板数的可行范围，空值表示无可行组合。补料为假设，不能证明替换合规或实际到货。',{}),
   tool('boarddelta_cutover','按位号查询 changes，按批次查 lots 可行范围，按料号查 materials，逐批查看 gaps 缺料、extra 模拟试补、rows 全量。',{
@@ -391,4 +404,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={cutoverTools,cutover,finalCountTools,finalCount,exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={poolTools,pool,cutoverTools,cutover,finalCountTools,finalCount,exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};

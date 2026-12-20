@@ -11,3 +11,4 @@ fs.writeFileSync(path.join(__dirname,'build','reader.html'),require('./replay').
 fs.writeFileSync(path.join(__dirname,'build','exchange.html'),require('./exchange').page(require('./exchange-build')(),null));
 fs.writeFileSync(path.join(__dirname,'build','final.html'),require('./final-count').page(require('./final-build')(),null));
 fs.writeFileSync(path.join(__dirname,'build','cutover.html'),require('./cutover').page(require('./cutover-build')(),null));
+fs.writeFileSync(path.join(__dirname,'build','pool.html'),require('./pool').page(require('./pool-build')(),null));
