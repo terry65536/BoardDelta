@@ -1,0 +1,68 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f2f7f7;color:#133541;font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+button,select{font:inherit;color:inherit;cursor:pointer;border-radius:8px;border:1px solid #bfd1d5;padding:8px 13px;min-height:38px;min-width:0;background:#fff}
+button{font-weight:600}button:hover,select:hover{border-color:#078176;background:#ebfbf7}
+button:focus-visible,select:focus-visible{outline:3px solid #13b69a;outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+header,nav,.title,#home,#sessions{display:flex;align-items:center;gap:12px}
+header{padding:11px 4%;background:white;border-bottom:1px solid #d7e3e5}
+#home{font-size:21px;padding:0;border:0;color:#123b48;gap:9px}
+#home svg{color:#048571}
+#home small{font-size:15px;font-weight:600}
+#version{padding-left:15px;margin-left:5px;border-left:1px solid #c6d8db;color:#5c7481;font-size:13px}
+#state{margin-left:auto;color:#087164;font-size:13px;font-weight:600;white-space:nowrap}
+nav{flex:1;justify-content:flex-start;gap:8px;margin-left:10px}
+nav select,nav button{font-size:13px;max-width:100%}
+#pass{color:white;background:#026e61;border-color:#026e61;margin-left:8px}
+#notice{color:#783104;background:#fff1de;padding:10px 4%;overflow-wrap:anywhere}
+main{max-width:1180px;margin:26px auto;padding:0 26px}
+.hero{display:grid;grid-template-columns:1.17fr 1fr;align-items:center;background:linear-gradient(111deg,#0d2f40,#10444b);border-radius:20px;color:white;padding:38px 44px;gap:18px}
+.hero small{color:#8ee3cb;letter-spacing:1px;font-size:13px;font-weight:600}
+h1,h2,p{margin:0}
+h1{font-size:clamp(31px,3.35vw,44px);line-height:1.21;margin:14px 0 12px;letter-spacing:-.025em}
+h2{font-size:21px}
+.intro p{font-size:15px;max-width:435px;color:#cbe2e6;margin-bottom:22px}
+.main,.ghost{font-size:14px;padding:10px 17px}
+.main{background:#83ecd2;color:#103d40;border-color:transparent;margin-right:7px}
+.ghost{background:#174354;color:#edffff;border-color:#50717b}
+.ghost:hover{background:#265868}
+.diagram svg{width:100%;height:auto;display:block}
+.title{justify-content:space-between;margin:24px 0 12px}
+.title small,footer{font-size:13px;color:#58727c}
+#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tool{padding:19px;text-align:left;display:flex;flex-direction:column;gap:6px;border-color:#d4e2e6;border-radius:13px}
+.tool small{display:flex;justify-content:space-between;width:100%;font-size:12px;color:#067462;letter-spacing:.06em}
+.tool small i{font-size:16px;font-weight:400;line-height:1;font-style:normal}
+.tool b{font-size:17px}
+.tool span{font-size:13px;font-weight:400;color:#506776;line-height:1.5}
+#sessions{margin:18px 0 0;color:#53717d;font-size:13px;flex-wrap:wrap;gap:6px}
+#sessions button{color:#00695b;border-color:#c0dcd5;min-height:32px;padding:5px 10px}
+footer{text-align:center;margin:20px 0}
+body.active{height:100dvh;display:flex;flex-direction:column}
+#panes{flex:1;min-height:0}
+iframe{width:100%;height:100%;border:0;display:block;background:#f3f7f8}
+@media(max-width:945px){
+#tools{grid-template-columns:repeat(2,1fr)}
+.hero{grid-template-columns:1.2fr 1fr;padding:25px;gap:2px}
+.main,.ghost{font-size:13px;padding:8px 10px;margin-top:5px}
+nav{margin-left:0}
+.active #state{display:none}}
+@media(max-width:740px){
+header{padding:9px 14px;flex-wrap:wrap;gap:9px}
+.active #home{display:none}
+#home small{display:none}
+nav{width:100%;gap:5px;flex-wrap:wrap}
+nav button,nav select{font-size:12px;padding:5px 7px}
+#pass{margin-left:0}nav select{flex:1;max-width:195px}
+main{padding:0 14px;margin:16px auto}
+.hero{display:flex;flex-direction:column-reverse;align-items:stretch;padding:18px 21px}
+.diagram svg{height:135px;margin:0 auto 10px}
+.intro p{font-size:14px;margin-bottom:12px}
+h1{font-size:29px;margin:8px 0}
+#tools{gap:8px}
+.tool{padding:13px}.tool b{font-size:15px}.tool span{font-size:12px}
+.title{margin-top:17px;flex-wrap:wrap;gap:4px}.title small,footer{font-size:12px}
+h2{font-size:18px}
+}
+@media(max-width:380px){#pass{width:100%}.diagram svg{height:104px}.hero{padding:16px}.main,.ghost{font-size:12px;padding:8px}.main{margin-right:3px}}

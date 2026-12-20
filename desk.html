@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>板差 · 离线工作台</title><style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <button id="home" title="返回工作台"><svg width="29" height="29" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M3 22h8l11-11h11M12 3v8m12 22v-9"/><circle cx="12" cy="13" r="2"/><circle cx="24" cy="22" r="2"/></svg>板差 <small>BoardDelta</small></button>
+  <span id="version">0.37　/　完整版</span>
+  <nav id="nav" hidden>
+    <button id="back">‹ 工作台</button>
+    <select id="jump" aria-label="切换工具"></select>
+    <button id="pass" hidden></button>
+  </nav>
+  <span id="state">●　本机运行</span>
+</header>
+<div id="notice" role="alert" hidden></div>
+<main id="landing">
+  <section class="hero">
+    <div class="intro">
+      <small>改版实战　/　ORBIT 模拟工程</small>
+      <h1>再换一块新版，<br>还需要补什么料？</h1>
+      <p>四批各做一块，现有物料能做两块新版。比较两种补料办法，看看交期和预算会怎样改变结果。</p>
+      <button class="main" data-open="demo">试算第 3 块新版　→</button>
+      <button class="ghost" data-open="pcb">看 PCB 改版案例</button>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 448 270" role="img" aria-label="模拟电路板上 C1 与 R3 两处换料位号">
+        <defs><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#a7f2dc" opacity=".19"/></pattern></defs>
+        <rect width="448" height="270" fill="url(#grid)"/>
+        <g transform="translate(85,25)">
+          <rect x="0" y="0" width="275" height="216" rx="15" fill="#0d514f" stroke="#64b7a6" stroke-width="1.5"/>
+          <g stroke="#8edec6" stroke-width="4" fill="#133942"><circle cx="17" cy="17" r="7"/><circle cx="258" cy="17" r="7"/><circle cx="17" cy="199" r="7"/><circle cx="258" cy="199" r="7"/></g>
+          <g fill="none" stroke="#399588" stroke-width="2.3"><path d="M26 65H64L100 101H134M26 76H58L92 110H140M26 87H48L81 120H139M26 104H43L65 126V160H120L157 123H229M26 115H38L54 131V171H118L156 133H211L234 110H275M147 80V39H207L231 63H274M135 80V48H114L84 18H48M123 80V58H107L81 32H48M171 99H197L215 81H275M171 110H201L219 92H275M156 131V172H226M146 131V184H226"/></g>
+          <g stroke="#b7ddcd" stroke-width="4"><path d="M103 88H180M103 98H180M103 108H180M103 118H180M103 128H180M119 69V145M130 69V145M141 69V145M152 69V145M163 69V145"/></g>
+          <rect x="111" y="78" width="61" height="59" rx="4" fill="#102934" stroke="#72adac"/><circle cx="120" cy="87" r="2.5" fill="#a3dfd0"/>
+          <g font-family="Consolas,monospace" fill="#a8d9cf" font-size="12"><text x="125" y="111">ORBIT</text><text x="49" y="198">REV  B</text><text x="187" y="23">U2</text></g>
+          <g fill="#d3b67d"><path d="M0 58H28V69H0ZM0 76H28V87H0ZM0 94H28V105H0ZM0 112H28V123H0Z"/><rect x="57" y="44" width="34" height="17" rx="3"/><rect x="193" y="143" width="37" height="16" rx="3"/></g>
+          <path d="M66 44h16v17H66z" fill="#e49656"/><path d="M202 143h19v16h-19z" fill="#1a3038"/>
+          <g fill="none" stroke="#ffd999" stroke-width="1.8"><rect x="50" y="37" width="48" height="31" rx="6"/><path d="M50 52H21L-6 26H-65"/><rect x="187" y="137" width="49" height="28" rx="6"/><path d="M236 151h26l28 29h49"/></g>
+          <g font-family="Consolas,monospace" font-weight="bold" fill="#ffe5ab" font-size="20"><text x="-65" y="17">C1</text><text x="312" y="170">R3</text></g>
+        </g>
+      </svg>
+    </div>
+  </section>
+  <div id="sessions" hidden></div>
+  <div class="title"><h2>选择工具</h2><small>切换保留本页数据，关闭前请另存</small></div>
+  <div id="tools"></div>
+  <footer>文件只在本机处理。模拟报价与实点仅供演示，工具不会修改原工程或发起采购。</footer>
+</main>
+<div id="panes" hidden></div>
+<script id="bundle" type="application/json">@@DATA@@</script>
+<script>@@SCRIPT@@</script>
+</body></html>

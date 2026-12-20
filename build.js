@@ -14,3 +14,4 @@ fs.writeFileSync(path.join(__dirname,'build','cutover.html'),require('./cutover'
 fs.writeFileSync(path.join(__dirname,'build','pool.html'),require('./pool').page(require('./pool-build')(),null));
 fs.writeFileSync(path.join(__dirname,'build','joint.html'),require('./joint').page(require('./joint-build')(),null));
 fs.writeFileSync(path.join(__dirname,'build','quote.html'),require('./quote').page(require('./quote-build')(),null));
+fs.writeFileSync(path.join(__dirname,'build','desk.html'),require('./desk-build')());
