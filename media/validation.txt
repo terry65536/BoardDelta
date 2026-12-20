@@ -1,0 +1,287 @@
+﻿板差 0.37 完整版 · 本地验收
+交付版本 1f34d506c99543d1476ca5241225fe281f219cf2
+1f34d50 Publish reproducible checks, user instructions and the demo description in the local tree
+6148298 Verify a standalone eight-tool workflow and capture the offline demo
+d9f936b Unify eight offline engineering tools and hand off live allocation, quotes and arrivals
+Git 历史独立恢复通过
+官方格式样例快照 211ebee8cb269a7c7b05950e4f9f1d443b293859
+样例 SHA-256 f0159ea7104ca2ebe747f7f7e388b27d8157db5c8df9cf7ba8ee9c4cdc90c11d
+Node v26.13.1
+Python Python 3.13.14
+
+$ node build.js
+
+exit 0
+
+$ python -X utf8 -B test-browser.py capture reference/example/eprj3-example
+在本轮的独立源码目录完成整页离线回归。打包时核对了构建页面与测试脚本的字节一致性。
+通过  独立复盘页从主工具导出五种情形，正在编辑时禁止导出。复盘页另行测试 15 种宽度、独立目录和空白阅读器。
+通过  保产补料 14 种宽度（320 到 1400 像素），独立仓余复点，0、留空、超量、撤销、恢复预览与取消、实点及限制变化检查、混合调剂、缺口拦截和导出回读。
+通过  错批纠偏 14 种宽度（320 到 1400 像素），保住现有、恢复试算、调出限制、上限重算、拒绝无效输入、原实点保留、余量对照、空白和超可用拦截、双格式导出。
+通过  调剂后复核 12 种宽度（320 到 1400 像素），逐行差异、跨批抵消、空值、零、超量、撤销、编辑锁定、两种格式相互回读、方案校验、手动重建试算。
+通过  仓余补领 12 种宽度（320 到 1400 像素），未核实与零、上限拦截、三步试算、切换、保存、恢复、原始实领保留、旧存档、条件变更。
+通过  急单保底、板数优先、调剂、排料、跨批实领、交接、复核、BOM 核对、图板联查及 PCB 改版回归。没有脚本错误或 HTTP 请求。
+exit 0
+
+$ node test-quote.js
+ok quote exhaustive: 1500 markets, 601 selected, 384 partial availability, 423 tiered, 237 shared freight
+ok decimal half-up rounding, large price, CSV, TSV, comma, repeated tier, shipping mismatch and 10 invalid fields
+exit 0
+
+$ node test-joint.js
+ok joint exhaustive comparison: 1800 cases, 1153 feasible, 65 ties, 137 blocked, 137 alternative sets, 1215 supplement replays
+ok joint guards: omitting one resource, dominated vectors, duplicate/invalid SKU, capacity and exact-work limit
+exit 0
+
+$ node test-pool.js
+ok pool exhaustive comparison: 1600 scenarios, 968 feasible, 42 ties, 500 blocked, 132 short
+ok pool edge cases: tie priority, rounded spares, decreasing demand, 100000 boards, BigInt, limits, invalid inputs
+exit 0
+
+$ node test-cutover.js
+ok cutover: 24500 intervals, 192500 enumerated splits, 8357 infeasible, DNP, rounding, binding, source review, non-sharing, no mutation, saved scenarios and strict BOM checks
+exit 0
+
+$ node test-final.js
+ok final: 2401 count distributions (1203 blocked, 763 partial, 124 offset), 625 independent handover combinations, spare rounding, multi-bin shortages, deferred lot, stale workbook and damaged records
+exit 0
+
+$ node test-exchange.js
+ok exchange: 625 combinations, 369 incomplete, 16 cancelled discrepancies, 1 full match, both sides round-trip, multiple SKUs, tamper rejection and no input edits
+exit 0
+
+$ node test-replay-pair.js
+ok pair: 144 ordered pairs, 528 independently checked matrix cells, 8 classifications plus changed-count isolation, order, tamper, null vs zero, no input edits
+exit 0
+
+$ node test-replay.js
+ok replay: 516 reconstructed capacity cases, 2 non-shelf strategies, 6 presets, 18 malformed and inconsistent inputs rejected, minimal data, per-lot evidence, independent branch totals
+exit 0
+
+$ node test-rescue.js
+ok rescue: 5184 cases, 116964 independent assignments, 2659 feasible, 613 prefer stock conservation, no partial release, cap and observation binding, mixed moves and stock
+exit 0
+
+$ node test-correct.js
+ok correct: 537 four-lot count/cap cases, 12372 enumerated allocations, 56 tradeoffs, 5184 multi-line flow cases, independent minimum quantity, no partial moves, locked rows, unchanged input
+exit 0
+
+$ node test-reconcile.js
+ok reconcile: 2401 complete or partial four-lot combinations, 103 hidden offsets, 8 masked minimum failures, non-movement lines, stale checks and unchanged inputs
+exit 0
+
+$ node test-shelf.js
+ok shelf: 12330 constrained cases, 2246 feasible, 67369 independently enumerated allocations, rerouting, shared stock, blocked steps, stale sessions and replay
+exit 0
+
+$ node test-protect.js
+ok protect: late priority, two competing orders, no silent fallback, partial checks, blocked entry, stale and legacy files, diagnostics paging
+exit 0
+
+$ node test-balance.js
+ok protected search: 2398 scenarios x 2, 177974 independent allocations, 1746 infeasible outcomes, shared split-bin cap, 100k search retains late order
+ok balance: 2398 scenarios in both modes, 177974 independent allocations, 35 board gains, 238 equal-output savings, split bins, 100k-board search limit
+exit 0
+
+$ node test-transfer.js
+ok transfer: 6125 scenarios vs exhaustive allocation, 12 shared lots, same SKU across bins, held surplus, no wasted moves, blocked inputs, original counts intact
+exit 0
+
+$ node test-dispatch.js
+ok dispatch: 4096 independent cross-lot scenarios, row pressure vs overdraw, no inter-lot transfer, blank vs zero, full and compact JSON, rejected stale plans
+exit 0
+
+$ node test-queue.js
+ok queue: 9723 plans vs independent subset enumeration and sequential allocation, up to 12 batches, rounding, MOQ, bin conservation, ties, rejected inputs
+exit 0
+
+$ node test-page.js
+ok bundled UI logic: demo, lookup, trace, upload, escaping, errors, paging, export
+exit 0
+
+$ python -X utf8 -B test-desk.py build/desk.html desk-tests
+ok standalone desk: 8 modules, 21 widths, PCB exception, synthetic and user paths isolated, invalid edit and budget blocked, cancelled replacement retained, arrival JSON/CLI, saved quote reload, offline
+exit 0
+
+$ python -X utf8 -B test-quote-page.py prior-joint quote-tests
+ok quotes: 10 cases, 60 worksheets, 7 arrival plans, byte parity and 8 invalid inputs
+ok quote offline UI: 21 widths, deadline and budget, minimum-only packs, undo, errors, legacy readback and offline byte parity
+exit 0
+
+$ python -X utf8 -B test-quote-mcp.py quote-tests
+ok quote 1 2025-11-25
+ok quote 4 2025-11-25
+ok quote 9 2025-11-25
+exit 0
+
+$ python -X utf8 -B test-joint-page.py prior-revision joint-tests
+ok joint archives: 11 scenarios, 66 worksheets, 8 plans, legacy comparison, nested checks, no overwrites, 12 invalid inputs
+ok joint page: 21 widths, alternate supplements, priority, undo, quantity edits, legacy imports, byte parity, cutover recheck, no network
+exit 0
+
+$ python -X utf8 -B test-pool-page.py prior-cutover pool-tests
+ok pool archives: 9 scenarios, 36 worksheets, 7 cutover plans, nested checks, no overwrites, 11 invalid inputs
+ok pool page: 21 widths, priority, next step, undo, switch SKU, blocked, review retained, bad archive, isolated HTML, CLI byte parity, cutover import, no network
+exit 0
+
+$ python -X utf8 -B test-cutover-page.py prior-counts cutover-tests
+ok cutover workbooks: 8 scenarios, 48 sheets, saved HTML and JSON match CLI, independent XLSX, TSV, CSV, 11 invalid inputs, no overwrites
+ok cutover page: 19 widths, independent workbooks, bounds, trial fill, manual splits, undo, inactive edits, filters, tamper retained, portable HTML/JSON/XLSX byte parity, no network
+exit 0
+
+$ python -X utf8 -B test-final-page.py previous-handover final-tests
+ok final workbooks: 8 scenarios, 48 sheets, blank blind template, sorted rows, 16 invalid or stale books rejected, CLI and archive round-trip
+ok final page: blind entry and review at 18 widths, invalid input lock, zero and blank, batch and bin drilldown, preview cancel, stale progress rejection, offline HTML/JSON/Excel identical, no network
+exit 0
+
+$ python -X utf8 -B test-exchange-page.py previous-replays exchange-tests
+ok exchange sheets: 5 progress cases, 20 report sheets, sorted rows and reversed file order, 14 malformed workbooks rejected, no overwrites
+ok exchange page: 16 widths, separate sides, preview cancel and apply, missing vs zero, retained data, offline HTML/JSON/XLSX byte parity and no network
+exit 0
+
+$ python -X utf8 -B test-pair-page.py previous-replays pair-tests
+ok comparison page: 6 cases, 15 widths, 36 sheets, reverse and inspect, matrix, standalone, retained data, HTML / JSON / Excel identical, no network
+exit 0
+
+$ python -X utf8 -B test-replay-page.py capture reader-tests
+ok portable replay: 5 independent cases, 15 widths, moved single file, HTML and JSON data-only loading, lot/line filters, paging, tamper refusal, retained state, literal labels, byte-identical Excel and no network requests
+exit 0
+
+$ python -X utf8 -B test-rescue-excel.py capture
+ok rescue Excel: 5 outcomes, 6 sheets each, blank vs zero, mixed steps, zero partial steps, no overwrites, browser, archives, CLI and config agree
+exit 0
+
+$ python -X utf8 -B test-correct-excel.py capture
+ok correct Excel: four comparisons, 6 sheets per file, no partial exports or overwrites, quantities and losses, browser, CLI, config and replay match
+exit 0
+
+$ python -X utf8 -B test-reconcile-excel.py capture
+ok reconcile Excel: 5 states, 25 re-ordered rows, B/D offset and floor, 14 invalid edits, no overwrites, browser exports identical
+exit 0
+
+$ python -X utf8 -B test-shelf-excel.py capture
+ok shelf Excel: five sheets, blank/0/1, original bin balance, source and receiver deltas, no blocked steps, existing files unchanged, old and new archives, byte parity
+exit 0
+
+$ python -X utf8 -B test-protect-excel.py capture
+ok protected Excel: five sheets x four stages, infeasible rows blank, counts and conflict checked, no overwrite, legacy and protected JSON, CLI and browser byte parity
+exit 0
+
+$ python -X utf8 -B test-mcp.py
+Python MCP SDK 1.30.0
+ok replay_ready 2025-11-25
+ok replay_short 2025-11-25
+ok pair_stock 2025-11-25
+ok pair_counts 2025-11-25
+ok exchange_blank 2025-11-25
+ok exchange_offset 2025-11-25
+ok final_empty 2025-11-25
+ok final_short 2025-11-25
+ok cutover_all 2025-11-25
+ok cutover_split 2025-11-25
+ok pool_limit 2025-11-25
+ok pool_saved 2025-11-25
+ok joint_limited 2025-11-25
+ok joint_saved 2025-11-25
+ok handoff_revised 2025-11-25
+ok transfer_balance 2025-11-25
+ok rescue_pending 2025-11-25
+ok rescue_zero 2025-11-25
+ok rescue_checked 2025-11-25
+ok correct_tradeoff 2025-11-25
+ok correct_limited 2025-11-25
+ok correct_spare 2025-11-25
+ok reconcile_wrong 2025-11-25
+ok reconcile_match 2025-11-25
+ok shelf_pending 2025-11-25
+ok shelf_checked 2025-11-25
+ok protect_ok 2025-11-25
+ok protect_block 2025-11-25
+ok transfer_review 2025-11-25
+ok transfer_checked 2025-11-25
+ok dispatch_empty 2025-11-25
+ok dispatch 2025-11-25
+ok queue 2025-11-25
+ok queue_split 2025-11-25
+ok handoff 2025-11-25
+ok handoff_chosen 2025-11-25
+ok recover 2025-11-25
+ok recovered 2025-11-25
+ok receipt 2025-11-25
+ok receipt_blank 2025-11-25
+ok kit 2025-11-25
+ok kit_small 2025-11-25
+ok stock 2025-11-25
+ok draft 2025-11-25
+ok draft_plan 2025-11-25
+ok recheck 2025-11-25
+ok recheck_excel 2025-11-25
+ok bom 2025-11-25
+ok bom_locations 2025-11-25
+ok bom_workbook 2025-11-25
+ok bom_variant 2025-11-25
+ok variants 2025-11-25
+ok collision 2025-11-25
+ok cross 2025-11-25
+ok partial 2025-11-25
+ok demo 2025-11-25
+ok placement 2025-11-25
+ok routes 2025-11-25
+ok pours 2025-11-25
+ok records 2025-11-25
+ok footprints 2025-11-25
+ok missing_pad 2025-11-25
+ok confirmed_rule 2025-11-25
+ok orphan 2025-11-25
+ok segmented 2025-11-25
+ok anchored 2025-11-25
+ok locked 2025-11-25
+ok demo 2025-11-25
+ok unchanged_except_name 2025-11-25
+ok missing 2025-11-25
+exit 0
+
+0.25 四组急单样例的 8 份工作簿与记录保留字节一致，四份报告逐字段核对。旧版的独立静态数据样例按文件清单校验后复用。
+0.25 争用存档追加仓余参数，结果与 0.26 三阶段存档逐字段一致。网页与 CLI 的五表工作簿逐字节一致。
+本地模拟，B、C 批各需至少 1 块。仓余留空或 0 时无步骤，确认 L2 余量 1 件后，调剂 2 件，最少补领 1 件，共可配 3 块。仅计算满足最低交付所需的试算量，未改原始数据。
+
+0.27 四组实点演练在网页、命令行、旧版 0.26 复点档案和本包复点档案上的报告逐字段相符。由 JSON 重新导出的四份工作簿与网页下载逐字节一致。
+模拟方案的独立实点与试算均为 55 件、3 块，L7 库存行实点与试算均为 7 件。B 批少 1 件、D 批多 1 件，B 批可配 0 块，未达到 1 块的保底要求。仅复核数量，未执行调剂或写回。
+
+0.28 错批权衡、限制调出、有余量可调、已达标四组样例的浏览器 JSON 与命令行结果逐字段一致。复用 0.27 的方案档案及既有实点，新增余量样例单独回填，六表工作簿逐字节核对。
+示例 B 批和 D 批的错批抵消，恢复试算由 D 调给 B 1 件，总计 3 块，B 批增配 1 块，D 批少配 1 块。若保住各批现有可配板数，仍缺 1 件。D 批上限 0 时两种方案均不可行。独立模拟，不写回库存。
+
+0.29 保产补料五组演练的浏览器复点 JSON、直接命令行参数和 0.28 旧版方案档案回放一致。默认样例使用旧实点，混合样例使用独立新实点。六表工作簿逐字节一致。
+模拟中，L7 库存初始可用 8 件，独立实点合计 7 件。另行核实仓余 1 件后，四批各可配 1 块，持有总量从 55 增至 56 件，仍有 1 行数量差异。混合情形调剂和补料各 1 件，限制 A 批调出时不列部分步骤。没有实际调拨或扣账。
+
+0.37 五份单档复盘 HTML 由离线网页下载，与使用 0.29 原件重新生成的页面逐字节一致。分别从 HTML 和 JSON 重算五阶段数量，结果一致。重新生成的五份补料表与 0.29 原工作簿相同。
+核实一件示例的五个可配板数依次为 1、3、3、3、4。恢复和保产均从独立实点出发。保产后 D 批 L7 仍有 1 件差异。重算一致不证明真实交接或来源身份。
+
+0.37 双档复盘使用 0.30 的 5 份原始存档和独立生成的 1 份模拟基准。6 组对照均经命令行与离线浏览器核对，HTML、JSON、Excel 导出逐字节一致。
+两项都要改的四种组合依次缺 2、1、1、0 件。第 03、04 份单档同为 4 块和 56 件，调剂相差 1 件。两处实点变化，未交叉混用。未复点与已确认的 0 分开记录。
+
+0.37 收发核对使用 0.31 的 04 单档与两端模拟回填表。独立分发的模板经 openpyxl 填报，再用离线浏览器和命令行交叉检查。
+5 组进度均可用本包复盘与填报表逐字节重建。收发各 2 件的例子中，调剂少收 1 件，仓余补领多收 1 件。两端填 0 也会与计划 1 件分开核对。
+已测试导入预览和取消、修订、单独打开进度页、HTML 与 JSON 恢复、错误回填拦截、保留上一次记录和原始文件。
+
+0.37 独立终盘使用 0.32 的收发进度与 openpyxl 填写的模拟实点。8 份终盘进度可用本包内的原收发进度与实点表逐字节重建。
+收发 04 的 25 行实点总数为 56 件。终盘示例 01 中 A 批 L7 多 1 件、B 批少 1 件，按保产目标需要净料 1 件、备用 1 件，少配 1 块。示例 06 预计可配 4 块。
+盲盘模板未包含参考数量。已测试未盘、超出可用、两料同缺、实点达标但收发存疑、旧版回填错配、预览取消、独立进度重开及工作簿逐行核对。
+
+0.37 改版试算使用 0.33 终盘记录与两份单板 BOM。8 个案例都能用本包内的终盘、表格和试算条件逐字节重建。
+R3 换料后，四批各一块，单批需要 1 件净料和 1 件备用。模拟分批补入 5 件，全改仍缺 3 件。保住目标时可切换 A、C 两批。另补 B 批 1 件、D 批 2 件可全部切换。
+演示不涉及实际领料。旧版配方、终盘有效性、位号、DNP、库存归属、备用取整、不可行区间、撤销和多格式复算均通过测试。
+
+0.37 限量分配核对了 9 个方案，均由本包内改版样例和条件逐字节重建 HTML。7 份可行方案由原 0.34 独立命令行读取，逐料缺口为零。另 2 份无可行方案，不生成改版档。
+5 件 R-4700 最多分给两批，每批 2 件，未分 1 件。6 种等优分法。补至 6 件可换 3 块。B 批受 P-8812 限制的示例保留原终盘待核状态。
+仅本地模拟。未改动原件，未连接硬件或外部服务。
+
+0.37 多料联合分配。11 个场景均由包内数据独立重建 HTML，8 个保住批次目标的改版档经原 0.34 逐料复算无缺口。另 3 个场景无可行分配，不导出改版档。
+02 中额外补一个 C-0680 或一个 R-4700 后均可从 2 块升至 3 块新版，前者为 ABC，后者为 ABD。单独载入 0.35 的 5 件限量示例未重复计入。
+已核对旧版散列和原工程，未改写原文件。
+
+完整版本共 119 次真实本地提交，已从 bundle 独立还原。
+单页工作台集成八个工具，包含 PCB 复核与多料分配、报价、到货复算两条演示路径。
+10 个报价案例使用包内的输入重建并对比。7 个有效的到货档从原版 0.36 回读，全部达到目标。
+操作视频已解码通过，编码 h264，时长 73.360000 秒。
+只读本地演示。未连接实体硬件、未发起实际询价或交易。
