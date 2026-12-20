@@ -152,7 +152,9 @@ const BoardReplay=(()=>{
         (sku===undefined||t.sku===sku)&&(line===undefined||t.line===line));
       return {status:z.status,scope,total:list.length,offset,items:list.slice(offset,offset+limit),nextOffset:offset+limit<list.length?offset+limit:null};
     }
-    return {report,query,rescue:run.report,evaluate};
+    // Reuse the exact assigned lots, original bins, and rounding from this verified plan.
+    const checkCounts=observations=>dp.check(p.q,z.planId,observations).report;
+    return {report,query,rescue:run.report,evaluate,checkCounts};
   }
   const marker='<'+'script id="boarddelta-replay" type="application/json">';
   function parse(text,pair=false){

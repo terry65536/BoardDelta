@@ -16,7 +16,9 @@ async def session(args, probe):
             assert handshake.serverInfo.name=='boarddelta'
             await client.send_ping()
             tools=(await client.list_tools()).tools
-            if args[0]=='--exchange':
+            if args[0]=='--final-count':
+                assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_final_count'}
+            elif args[0]=='--exchange':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_exchange'}
             elif args[0]=='--compare-replay':
                 assert {t.name for t in tools}=={'boarddelta_summary','boarddelta_compare_replay'}
@@ -243,6 +245,20 @@ async def bom_locations(call):
     assert detail['records'][0]['addresses']['sku']=='D6'
     assert 'body' not in detail['location'] and 'body' not in detail['location']['source']
     await call('bom',True,scope='bottom',index=0)
+
+async def final_empty(call):
+    m=await call('summary')
+    assert m['status']=='pending' and m['summary']['pending']==25 and m['summary']['boards'] is None
+    assert (await call('final_count',scope='pending',limit=4))['nextOffset']==4
+    await call('final_count',True,scope='bins',lot='A')
+    await call('final_count',True,apply=True)
+async def final_short(call):
+    m=await call('summary')
+    assert m['status']=='review' and m['summary']['boards']==3 and m['summary']['offsetLines']==1
+    assert (await call('final_count',scope='gaps',lot='B'))['items'][0]['missing']==1
+    assert (await call('final_count',scope='bins',line=7))['items'][0]['cancelled']==1
+    assert (await call('final_count',scope='steps',lot='B'))['total']==2
+    await call('final_count',True,scope='lots',line=7)
 
 async def exchange_blank(call):
     m=await call('summary')
@@ -603,6 +619,11 @@ async def main():
         code="const a=require('./exchange'),c=a.open(JSON.parse(require('fs').readFileSync(process.argv[1])));process.stdout.write(JSON.stringify(a.save(c,[[1,1,0],[2,1,2]])))"
         slip.write_bytes(subprocess.check_output(['node','-e',code,alt],cwd=BASE))
         await session(['--exchange',slip],exchange_offset)
+        await session(['--final-count',slip],final_empty)
+        counted=Path(tmp)/'终盘.json'
+        finalcode="const a=require('./final-count'),c=a.open(JSON.parse(require('fs').readFileSync(process.argv[1])));process.stdout.write(JSON.stringify(a.save(c,c.report.rows.map(t=>[t.lot,t.line,t.plan+(t.line===7?(t.lot==='A'?1:t.lot==='B'?-1:0):0)]))))"
+        counted.write_bytes(subprocess.check_output(['node','-e',finalcode,slip],cwd=BASE))
+        await session(['--final-count',counted],final_short)
         snapshot=Path(tmp)/'交接中.json'
         patch=Path(tmp)/'甲班修订.xlsx'
         for dest,mode in [(snapshot,'session'),(patch,'3')]:

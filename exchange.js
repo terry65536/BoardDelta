@@ -82,23 +82,23 @@ const BoardExchange=(()=>{
   function stamp({source,ticket,entries}){
     return {value:{schema,caseId:source.checksum,ticket,entries}};
   }
-  function restore(parts,r,proof){
+  function restore(parts,{report:r,checkCounts},proof){
     const {source,ticket,checksum}=parts;
     ok(!proof||proof.hash===checksum,'收发进度校验失败，请使用完整文件');
     const steps=r.steps.filter(t=>t.phase==='rescue');
     ok(r.status==='ready'&&steps.length>0,'此复盘没有可行的保产步骤，不能填写收发记录');
     const entries=parts.entries??steps.map(t=>[t.step,null,null]);
-    const ctx={source,ticket,entries,r,steps};
+    const ctx={source,ticket,entries,r,steps,checkCounts};
     return {...ctx,...analyze(ctx,entries)};
   }
   function open(doc){
-    const parts=base(doc),r=replay.open(parts.source).report;
+    const parts=base(doc),r=replay.open(parts.source);
     const proof=parts.entries?stamp(parts):null;
     if(proof)digest.sign([proof]);
     return restore(parts,r,proof);
   }
   async function webOpen(doc){
-    const parts=base(doc),r=(await replay.webOpen(parts.source)).report;
+    const parts=base(doc),r=await replay.webOpen(parts.source);
     const proof=parts.entries?stamp(parts):null;
     if(proof)await digest.webSign([proof]);
     return restore(parts,r,proof);

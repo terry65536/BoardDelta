@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const finalCountTools=[
+  tool('boarddelta_summary','终盘独立实点与收发推算及保产目标核对。空值表示依据不完整或超用。收发与实点分别判断，结果不代表实物交接证明。',{}),
+  tool('boarddelta_final_count','查询 rows 终盘、differences 计划或推算差异和超用、pending 未盘、bins 库存原行、lots 批次、gaps 目标缺料或 steps 收发步骤。',{
+    scope:choices(['rows','differences','pending','bins','lots','gaps','steps'],'rows'),lot:short,sku:short,line:{type:'integer',minimum:1},...paging})
+];
+function finalCount(audit){
+  const {schema,status,exchangeId,caseId,ticket,board,summary}=audit.report;
+  return function invoke(name,args){
+    const t=finalCountTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,exchangeId,caseId,ticket,board,summary}:audit.query(args);
+  };
+}
 const exchangeTools=[
   tool('boarddelta_summary','核对同一保产方案的收发记录。收发合计相等仍可能逐步不符。空值表示未填完，不能证明实物已交接。',{}),
   tool('boarddelta_exchange','逐步核对计划和两端累计件数，delta 为接收减发出。rows 可按状态、批次、原行、料号筛选，materials 按料号汇总。',{
@@ -365,4 +378,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={finalCountTools,finalCount,exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
