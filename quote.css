@@ -1,0 +1,80 @@
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--fg:#123447;--muted:#506a7b;--line:#d4e2e7;--teal:#00675d;--light:#e0f5ef;--rust:#96400c;--sand:#fff3e2}
+body{margin:0;background:#f3f7f8;color:var(--fg);font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wrap{width:min(1100px,94%);margin:auto}
+header{background:#102e3c;color:white}
+header .wrap,.brand,nav,.intro,.bar,.tools,#editBar,footer,footer div{display:flex;align-items:center;gap:10px}
+header .wrap,.intro,.bar,#editBar,footer{justify-content:space-between}
+header .wrap{padding:15px 0}
+.brand svg{color:#53e0c3}.brand b{font-size:21px}.brand span{border-left:1px solid #70949c;padding-left:12px;font-size:16px}
+button,select,input{border:1px solid #bfd1da;background:white;color:var(--fg);font:inherit;font-size:13px;border-radius:7px;padding:8px 12px;min-height:37px;min-width:0;max-width:100%}
+button{font-weight:600;cursor:pointer}button:hover{border-color:#188f7d;background:#effaf6}button:disabled{opacity:.57;cursor:default}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #47c9b1;outline-offset:2px}
+input[aria-invalid=true]{border-color:#c0390f;background:#fff0ed}input:read-only{background:#f4f8f9;color:#4b6673}
+nav button{background:#1f4252;border-color:#496676;color:white}nav button:hover{background:#345669}
+#excel{background:#acfae9;color:#103b40}.solid{color:white;background:var(--teal);border-color:var(--teal)}.solid:hover{background:#10493f}
+#empty{max-width:610px;text-align:center;padding:54px 28px;margin:10vh auto}
+#empty small{display:block;margin-top:24px}#empty p{margin:16px auto 28px;max-width:410px}
+.mark{font-size:34px;color:var(--teal);margin-bottom:12px}
+h1,h2,p{margin:0}h1{font-size:27px;line-height:1.35;margin-top:4px}h2{font-size:17px}small,.hint,footer{color:var(--muted);font-size:13px}
+
+main{padding-bottom:34px}
+section{min-width:0;background:white;border:1px solid var(--line);border-radius:13px;padding:18px}
+
+.wrap{max-width:1120px;width:94%}
+.intro{margin:22px 0 16px}.intro>div{min-width:0}#saved{font-size:12px;color:var(--teal);white-space:nowrap}
+#error,#warn{background:var(--sand);padding:11px 15px;border-radius:8px;margin:12px 0;color:#8a380a;border:1px solid #f6d7bc}
+
+.bar{min-height:38px;flex-wrap:wrap;gap:6px}
+.hint{margin:8px 0;font-size:13px}
+.settings{display:grid;grid-template-columns:1fr 1fr auto auto auto;gap:15px;align-items:end}
+label{font-weight:600;display:grid;gap:5px;font-size:13px;min-width:0}
+label input{width:100%;font-size:15px;height:40px}
+.settings button{height:40px;padding:6px 20px}
+.box{display:flex;align-items:center;min-height:40px;color:var(--muted)}
+.box input{height:18px;width:18px;min-height:0;accent-color:var(--teal)}
+#edit{color:var(--rust);margin-top:10px}
+#editor{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+textarea{width:100%;resize:vertical;border:1px solid #b4ccd4;color:var(--fg);background:#f7fbfb;border-radius:8px;font:14px/1.65 Consolas,monospace;padding:12px;white-space:pre;overflow:auto}
+#result[inert]{opacity:.55}
+.hero{margin:16px 0;display:grid;grid-template-columns:1.1fr 1fr 1.14fr;gap:18px;border:0;color:#fff;padding:24px;background:linear-gradient(115deg,#0e3343,#0b4a4b)}
+.hero>div{display:flex;flex-direction:column;justify-content:center;min-width:0;align-items:flex-start}
+.hero>div+div{border-left:1px solid #527675;padding-left:21px}
+.hero span,.hero p{color:#c2e3df;font-size:13px}
+#cost,#boards{font-size:36px;line-height:1.28;font-weight:650;margin:6px 0}
+#cost{color:#81f8d8}#boards span{font-size:16px}#advice{font-size:18px;color:#ffe8af}#detail{margin:5px 0}
+#undo{background:#214e55;color:#fff;border-color:#779a9a;min-height:32px;padding:4px 10px}
+.panels{display:grid;grid-template-columns:1fr 1.26fr;gap:16px;align-items:start}
+#plan{background:#e5f7f1;color:var(--teal);border-color:#b4dbd2}
+#frontier,#other{max-height:385px;overflow:auto;margin:14px 0 0}
+.route{display:grid;grid-template-columns:60px minmax(10px,1fr) auto;gap:8px;align-items:center;text-align:left;width:100%;border-color:#d9e5e8;margin:7px 0;padding:12px;background:#fbfcfd}
+.route b{font-size:16px}.route i{display:block;height:7px;background:#e0ecef;border-radius:10px;overflow:hidden}
+.route i span{display:block;background:#679caa;height:100%;border-radius:8px}
+.route small{grid-column:1/-1;font-weight:400;font-size:12px}
+.route.selected{background:#e5f8f1;border-color:#75bfaf;color:#005f54}
+.route.selected i span{background:#078574}.route.bad i span{background:#d3a155}
+.route:hover{border-color:var(--teal)}
+.line{border-bottom:1px solid #dbe6eb;display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:13px 0}
+.line b{font-size:16px}.line strong{font-size:17px;color:var(--teal)}.line small{grid-column:1/-1}
+.line .price{font-size:14px;text-align:right}
+summary{color:var(--teal);font-size:13px;font-weight:600;cursor:pointer}
+details{margin-top:14px}
+#cover p,#other p{padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
+#cover .bad{color:var(--rust)}
+#foot{text-align:center;color:var(--muted);font-size:12px;margin:16px 0}
+@media(max-width:920px){
+.settings{gap:9px}.settings button{padding:6px 12px}.hero{padding:18px;gap:12px}.hero>div+div{padding-left:14px}
+}
+@media(max-width:815px){
+header .wrap{flex-wrap:wrap}nav{flex-wrap:wrap;gap:6px}nav button{padding:6px 10px}
+.settings{grid-template-columns:1fr 1fr}.box{grid-column:1/-1;min-height:31px}
+.panels{grid-template-columns:1fr}.hero{grid-template-columns:1fr 1fr}
+.hero>div:last-child{grid-column:1/-1;padding:12px 0 0;border-left:0;border-top:1px solid #537775}
+}
+@media(max-width:535px){
+.wrap{width:93%}h1{font-size:22px}.intro{margin:14px 0;flex-wrap:wrap;gap:4px}
+section,.hero{padding:14px}.hero{margin:12px 0}#cost,#boards{font-size:26px}.hero span{font-size:12px}
+.route{padding:10px;grid-template-columns:53px minmax(0,1fr) auto}#advice{font-size:16px}
+nav{width:100%;display:grid;grid-template-columns:1fr 1.15fr .9fr 1.15fr;gap:4px}
+nav button{padding:6px 1px;font-size:12px}
+}

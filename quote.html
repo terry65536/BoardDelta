@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>板差 · 采购比选</title><style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M3 22h8l11-11h11M12 3v8m12 22v-9"/><circle cx="12" cy="13" r="2"/><circle cx="24" cy="22" r="2"/></svg><b>板差</b><span>采购比选</span></div>
+  <nav><input type="file" id="file" accept=".html,.json" hidden><button id="load">载入方案</button><button id="save" disabled>保存比选页</button><button id="json" disabled>存 JSON</button><button id="excel" disabled>导出核对表</button></nav>
+</div></header>
+<main class="wrap">
+<div id="error" role="alert" hidden></div>
+<section id="empty">
+  <small>板差 0.37　 /　采购比选</small><h1>补料怎样买，能按时到齐？</h1>
+  <p>先载入 0.36 联合分配方案，再导入本地报价。也可直接打开已保存的比选页。</p>
+  <button id="choose" class="solid">选择 HTML 或 JSON 方案</button>
+  <small>仅在本机试算。未连接商家，不会下单。</small>
+</section>
+<div id="work" hidden>
+  <div class="intro"><div><small id="meta"></small><h1 id="title"></h1></div><span id="saved"></span></div>
+  <div id="warn" hidden></div>
+  <section id="controls">
+    <div class="settings">
+      <label>到齐上限 · 天<input id="days" inputmode="numeric" placeholder="不限"></label>
+      <label>含运费预算 · 元<input id="budget" inputmode="decimal" placeholder="不限"></label>
+      <label class="box"><input id="minimum" type="checkbox">只买最小包装</label>
+      <button id="editQuote">查看报价</button><button class="solid" id="run">重新比选</button>
+    </div>
+    <div id="editor" hidden>
+      <div class="bar"><b>本地报价表</b><div><input id="upload" type="file" hidden accept=".csv,.tsv"><button id="import">导入 CSV / TSV</button> <button id="template">下载表头</button></div></div>
+      <p class="hint" id="hint"></p>
+      <textarea id="raw" rows="7" spellcheck="false" aria-label="报价内容"></textarea>
+      <small>单价最多 4 位小数，运费最多 2 位。每家同料首档从 1 起，整行按达到的阶梯单价计。到货天数含运输。</small>
+    </div>
+    <div id="edit" hidden>报价或条件有改动，请重新比选。<button id="reset">取消编辑</button></div>
+  </section>
+  <div id="result">
+    <section class="hero" aria-live="polite">
+      <div><span id="headline"></span><div id="cost"></div><span id="sum"></span></div>
+      <div><span>模拟到齐后 · 新版</span><div id="boards"></div><span id="split"></span></div>
+      <div><b id="advice"></b><p id="detail"></p><button id="undo" hidden>返回上一步</button></div>
+    </section>
+    <div class="panels">
+      <section><div class="bar"><h2>交期与总价</h2><small>含运费 · 元</small></div>
+        <p class="hint">点一行按该天数试算，保留当前预算。</p>
+        <div id="frontier"></div>
+        <details><summary>查看各补料选项</summary><div id="other"></div></details>
+      </section>
+      <section><div class="bar"><h2>模拟采购明细</h2><button id="plan">导出到货后方案</button></div>
+        <div id="items"></div><p id="freight" class="hint"></p>
+        <details id="review"><summary>缺口与报价覆盖</summary><div id="cover"></div></details>
+      </section>
+    </div>
+    <p id="foot">仅作本地数量和金额试算，每种料选一家供应商，每家运费只计一次。未询价、未下单，实际库存和交期须另核实。</p>
+  </div>
+</div>
+</main>
+<script id="boarddelta-quote" type="application/json">@@QUOTE_DATA@@</script>
+<script>@@APP_BODY@@</script>
+</body>
+</html>

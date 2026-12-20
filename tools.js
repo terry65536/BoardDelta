@@ -224,6 +224,19 @@ function recover(audit){
     return audit.query(args);
   };
 }
+const quoteTools=[
+  tool('boarddelta_summary','离线报价试算。total、budget、运费与金额用分表示。天数为报价到齐天数。没有实际下单或询价。',{}),
+  tool('boarddelta_quote','查 routes 到齐天数与金额、lines 选中清单、lots 模拟到货后批次、requests 需求、incomplete 遗漏报价。price 单价以万分之一元计。',{
+    scope:choices(['routes','lines','lots','requests','incomplete'],'lines'),sku:{...short,maxLength:2048},...paging})
+];
+function quote(audit){
+  const {schema,status,finalId,ticket,board,basisPoints,summary}=audit.report;
+  return function invoke(name,args){
+    const t=quoteTools.find(t=>t.name===name);if(!t)throw Error('未知工具');
+    validate(t,args);
+    return name==='boarddelta_summary'?{schema,status,finalId,ticket,board,basisPoints,summary}:audit.query(args);
+  };
+}
 const jointTools=[
   tool('boarddelta_summary','多料联合分配。next 表示当前最多新版，target 是希望达到的新版数量，minimum 是为达标至少还需的总件数。',{}),
   tool('boarddelta_joint','查 lots 批次、materials 各料用量、rows 逐批分配、choices 各种补料组合或 blocked 受阻批次。补料均为模拟。',{
@@ -417,4 +430,4 @@ function handoff(audit){
     return audit.query(args);
   };
 }
-module.exports={jointTools,joint,poolTools,pool,cutoverTools,cutover,finalCountTools,finalCount,exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
+module.exports={quoteTools,quote,jointTools,joint,poolTools,pool,cutoverTools,cutover,finalCountTools,finalCount,exchangeTools,exchange,replayPairTools,replayPair,replayTools,replay,rescueTools,rescue,correctTools,correct,reconcileTools,reconcile,transferTools,transfer,dispatchTools,dispatch,queueTools,queue,handoffTools,handoff,recoverTools,recover,receiptTools,receipt,kitTools,kit,stockTools,stock,draftTools,draft,recheckTools,recheck,tools,create,crossTools,cross,variantTools,variants,bomTools,bom};
