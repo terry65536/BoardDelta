@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>板差 · 改版试算</title><style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M3 22h8l11-11h11M12 3v8m12 22v-9"/><circle cx="12" cy="13" r="2"/><circle cx="24" cy="22" r="2"/></svg><b>板差</b><span>改版试算</span></div>
+  <nav><input type="file" id="file" accept=".html,.json" hidden><button id="new">新建试算</button><button id="load">载入方案</button><button id="save" disabled>保存试算页</button><button id="excel" disabled>导出核对表</button></nav>
+</div></header>
+<main class="wrap">
+<div id="error" role="alert" hidden></div>
+<section id="setup" hidden>
+  <small>终盘实点　/　单板 BOM</small>
+  <h1>材料不跨批，能切换多少块新版？</h1>
+  <p>选择一份完整终盘和两版单板 BOM。旧版每种料的单板用量须与终盘配方相同。新料号如未盘点，将按可用 0 件试算。</p>
+  <label>01　终盘进度<input type="file" id="base" accept=".json,.html"><span class="pick">选择文件</span></label>
+  <label>02　旧版 BOM<input type="file" id="before" accept=".tsv,.csv,.xlsx"><span class="pick">选择文件</span></label>
+  <label>03　新版 BOM<input type="file" id="after" accept=".tsv,.csv,.xlsx"><span class="pick">选择文件</span></label>
+  <small>终盘支持 HTML 和 JSON。BOM 支持 CSV、TSV 和 XLSX，须有位号、数量、供应商料号。</small>
+  <div class="tools"><button id="cancel" hidden>返回当前方案</button><button id="run" class="solid">开始试算</button></div>
+</section>
+<div id="work" hidden>
+  <div class="intro"><div><small id="meta"></small><h1 id="headline"></h1></div><div class="tools"><button id="undo">撤销</button><button id="maximum" class="solid">按上限分配</button></div></div>
+  <div id="metrics"></div>
+  <p id="note" role="status"></p>
+  <div class="panes">
+    <section id="batch">
+      <div class="bar"><h2>各批新版板数</h2><div class="tools"><button id="allOld">全用旧版</button><button id="allNew">全换新版</button></div></div>
+      <div class="lot head"><span>批次</span><span>目标</span><span>新版范围</span><span>新版</span><span>旧版</span><span>缺料</span></div>
+      <div id="lots"></div>
+      <p class="help" id="rangeNote"></p>
+    </section>
+    <section id="supply">
+      <div class="bar"><h2>模拟补料</h2><button id="fill">试补当前缺口</button></div>
+      <select id="sku" aria-label="选择试补物料"></select>
+      <div class="stock head"><span>批次</span><span>实点</span><span>需求</span><span>试补</span><span>仍缺</span></div>
+      <div id="extra"></div>
+      <p class="help" id="skuNote"></p><button class="choose" id="trace" hidden>查关联位号</button>
+    </section>
+  </div>
+  <div id="editBar" hidden><span>先应用输入，再查看新结果。</span><div class="tools"><button id="discard">取消编辑</button><button class="solid" id="apply">应用试算</button></div></div>
+  <section id="ledger">
+    <div class="bar"><div><h2>核对明细</h2><small id="range"></small></div>
+      <div class="tools"><select id="scope" aria-label="查看明细"><option value="gaps">缺料清单</option><option value="changes">位号变更</option><option value="materials">料号汇总</option><option value="rows">逐批用量</option><option value="extra">模拟试补</option></select>
+      <select id="lot" aria-label="按批次筛选"></select><input id="find" type="search" placeholder="查位号或料号" aria-label="查位号或料号"><button id="reset">重置</button></div></div>
+    <div id="list"></div><div id="pages"><button id="prev">上一页</button><button id="next">下一页</button></div>
+    <p class="help" id="tip"></p>
+  </section>
+  <footer><div><button id="json">保存方案 JSON</button><span id="saved"></span></div><span>仅做数量试算，不确认替换合规、到货或库存变动。</span></footer>
+  <small id="files"></small>
+</div>
+</main>
+<script id="boarddelta-cutover" type="application/json">@@CUTOVER_DATA@@</script>
+<script>@@APP_BODY@@</script>
+</body></html>
